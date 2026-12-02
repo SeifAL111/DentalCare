@@ -23,8 +23,11 @@ import tn.esprit.dentalcare.plantraitement.dto.CreatePlanRequest;
 import tn.esprit.dentalcare.plantraitement.dto.DevisResponse;
 import tn.esprit.dentalcare.plantraitement.dto.EcheanceResponse;
 import tn.esprit.dentalcare.plantraitement.dto.EtapeRequest;
+import tn.esprit.dentalcare.plantraitement.dto.EtapeResponse;
 import tn.esprit.dentalcare.plantraitement.dto.FactureResponse;
 import tn.esprit.dentalcare.plantraitement.dto.PlanResponse;
+import tn.esprit.dentalcare.plantraitement.dto.UpdatePlanRequest;
+import tn.esprit.dentalcare.plantraitement.repository.EtapePlanRepository;
 import tn.esprit.dentalcare.plantraitement.repository.FactureRepository;
 import tn.esprit.dentalcare.plantraitement.repository.PlanTraitementRepository;
 import tn.esprit.dentalcare.plantraitement.web.ApiException;
@@ -34,27 +37,30 @@ import tn.esprit.dentalcare.plantraitement.web.ApiException;
 public class PlanTraitementService {
 
     private final PlanTraitementRepository planRepository;
+    private final EtapePlanRepository etapePlanRepository;
     private final ActeCatalogueService catalogueService;
     private final FactureRepository factureRepository;
 
     public PlanTraitementService(
             PlanTraitementRepository planRepository,
+            EtapePlanRepository etapePlanRepository,
             ActeCatalogueService catalogueService,
             FactureRepository factureRepository) {
         this.planRepository = planRepository;
+        this.etapePlanRepository = etapePlanRepository;
         this.catalogueService = catalogueService;
         this.factureRepository = factureRepository;
     }
 
     public PlanResponse create(CreatePlanRequest request) {
-        validateEtapes(request.etapes());
+        List<EtapeRequest> etapes = request.etapes() == null ? List.of() : request.etapes();
+        validateEtapes(etapes);
 
         PlanTraitement plan = new PlanTraitement();
         plan.setPatientId(request.patientId());
         plan.setStatut(StatutPlan.BROUILLON);
 
-        BigDecimal total = BigDecimal.ZERO;
-        for (EtapeRequest etapeRequest : sortedEtapes(request.etapes())) {
+        for (EtapeRequest etapeRequest : sortedEtapes(etapes)) {
             ActeCatalogue acte = catalogueService.getEntity(etapeRequest.acteCode());
             EtapePlan etape = new EtapePlan();
             etape.setOrdre(etapeRequest.ordre());
@@ -62,16 +68,9 @@ public class PlanTraitementService {
             etape.setDent(etapeRequest.dent());
             etape.setStatut(StatutEtape.PLANIFIEE);
             plan.addEtape(etape);
-            total = total.add(acte.getTarif());
         }
 
-        Devis devis = new Devis();
-        devis.setPlan(plan);
-        devis.setMontantTotal(total);
-        plan.setDevis(devis);
-
-        buildEcheancier(plan, total);
-
+        recalculateFinancials(plan);
         return PlanResponse.from(planRepository.save(plan));
     }
 
@@ -92,10 +91,88 @@ public class PlanTraitementService {
         return planRepository.findAll().stream().map(PlanResponse::from).toList();
     }
 
+    public PlanResponse update(Long id, UpdatePlanRequest request) {
+        PlanTraitement plan = getEntity(id);
+        ensureEditable(plan);
+        plan.setPatientId(request.patientId());
+        plan.setMisAJourLe(LocalDateTime.now());
+        return PlanResponse.from(planRepository.save(plan));
+    }
+
+    @Transactional(readOnly = true)
+    public List<EtapeResponse> listEtapes(Long planId) {
+        getEntity(planId);
+        return etapePlanRepository.findByPlan_IdOrderByOrdreAsc(planId).stream()
+                .map(EtapeResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public EtapeResponse getEtape(Long planId, Long etapeId) {
+        getEntity(planId);
+        return EtapeResponse.from(getEtapeByPlan(planId, etapeId));
+    }
+
+    public EtapeResponse addEtape(Long planId, EtapeRequest request) {
+        PlanTraitement plan = getEntity(planId);
+        ensureEditable(plan);
+        validateSingleEtape(request, plan, null);
+
+        ActeCatalogue acte = catalogueService.getEntity(request.acteCode());
+        EtapePlan etape = new EtapePlan();
+        etape.setPlan(plan);
+        etape.setOrdre(request.ordre());
+        etape.setActeCode(acte.getCode());
+        etape.setDent(request.dent());
+        etape.setStatut(StatutEtape.PLANIFIEE);
+        EtapePlan saved = etapePlanRepository.saveAndFlush(etape);
+
+        // keep in-memory collection consistent
+        plan.getEtapes().add(saved);
+        recalculateFinancials(plan);
+        plan.setMisAJourLe(LocalDateTime.now());
+        planRepository.save(plan);
+        return EtapeResponse.from(saved);
+    }
+
+    public EtapeResponse updateEtape(Long planId, Long etapeId, EtapeRequest request) {
+        PlanTraitement plan = getEntity(planId);
+        ensureEditable(plan);
+        EtapePlan etape = getEtapeByPlan(planId, etapeId);
+        validateSingleEtape(request, plan, etapeId);
+
+        ActeCatalogue acte = catalogueService.getEntity(request.acteCode());
+        etape.setOrdre(request.ordre());
+        etape.setActeCode(acte.getCode());
+        etape.setDent(request.dent());
+        EtapePlan saved = etapePlanRepository.saveAndFlush(etape);
+
+        recalculateFinancials(plan);
+        plan.setMisAJourLe(LocalDateTime.now());
+        planRepository.save(plan);
+        return EtapeResponse.from(saved);
+    }
+
+    public void deleteEtape(Long planId, Long etapeId) {
+        PlanTraitement plan = getEntity(planId);
+        ensureEditable(plan);
+        EtapePlan etape = getEtapeByPlan(planId, etapeId);
+        plan.getEtapes().removeIf(e -> e.getId().equals(etapeId));
+        etapePlanRepository.delete(etape);
+        etapePlanRepository.flush();
+
+        recalculateFinancials(plan);
+        plan.setMisAJourLe(LocalDateTime.now());
+        planRepository.save(plan);
+    }
+
     public PlanResponse proposer(Long id) {
         PlanTraitement plan = getEntity(id);
         if (plan.getStatut() != StatutPlan.BROUILLON) {
             throw new ApiException(HttpStatus.CONFLICT, "Only BROUILLON plans can be proposed");
+        }
+        if (plan.getEtapes().isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Cannot propose a plan without steps");
         }
         plan.setStatut(StatutPlan.PROPOSE);
         plan.setMisAJourLe(LocalDateTime.now());
@@ -219,6 +296,21 @@ public class PlanTraitementService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Plan not found: " + id));
     }
 
+    private EtapePlan getEtapeByPlan(Long planId, Long etapeId) {
+        return etapePlanRepository.findByIdAndPlan_Id(etapeId, planId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Step not found: " + etapeId));
+    }
+
+    private EtapePlan getEtapeEntity(PlanTraitement plan, Long etapeId) {
+        return getEtapeByPlan(plan.getId(), etapeId);
+    }
+
+    private void ensureEditable(PlanTraitement plan) {
+        if (plan.getStatut() != StatutPlan.BROUILLON) {
+            throw new ApiException(HttpStatus.CONFLICT, "Only BROUILLON plans can be modified");
+        }
+    }
+
     private void validateEtapes(List<EtapeRequest> etapes) {
         Set<Integer> ordres = new HashSet<>();
         for (EtapeRequest etape : etapes) {
@@ -226,14 +318,47 @@ public class PlanTraitementService {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Duplicate step order: " + etape.ordre());
             }
             catalogueService.getEntity(etape.acteCode());
-            if (etape.dent() != null && (etape.dent() < 11 || etape.dent() > 48)) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid FDI tooth number: " + etape.dent());
-            }
+            validateDent(etape.dent());
+        }
+    }
+
+    private void validateSingleEtape(EtapeRequest request, PlanTraitement plan, Long currentEtapeId) {
+        catalogueService.getEntity(request.acteCode());
+        validateDent(request.dent());
+        boolean duplicateOrdre = plan.getEtapes().stream()
+                .filter(e -> currentEtapeId == null || !e.getId().equals(currentEtapeId))
+                .anyMatch(e -> e.getOrdre().equals(request.ordre()));
+        if (duplicateOrdre) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Duplicate step order: " + request.ordre());
+        }
+    }
+
+    private void validateDent(Integer dent) {
+        if (dent != null && (dent < 11 || dent > 48)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid FDI tooth number: " + dent);
         }
     }
 
     private List<EtapeRequest> sortedEtapes(List<EtapeRequest> etapes) {
         return etapes.stream().sorted(Comparator.comparing(EtapeRequest::ordre)).toList();
+    }
+
+    private void recalculateFinancials(PlanTraitement plan) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (EtapePlan etape : plan.getEtapes()) {
+            total = total.add(catalogueService.getEntity(etape.getActeCode()).getTarif());
+        }
+
+        if (plan.getDevis() == null) {
+            Devis devis = new Devis();
+            devis.setPlan(plan);
+            plan.setDevis(devis);
+        }
+        plan.getDevis().setMontantTotal(total);
+        plan.getDevis().setAccepteLe(null);
+
+        plan.getEcheances().clear();
+        buildEcheancier(plan, total);
     }
 
     private void buildEcheancier(PlanTraitement plan, BigDecimal total) {

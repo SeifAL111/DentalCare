@@ -24,6 +24,10 @@ http://localhost:8082/swagger-ui/index.html
 | POST | `/api/plans` | Create draft plan |
 | GET | `/api/plans` | List plans (`?patientId=`) |
 | GET | `/api/plans/{id}` | Get plan |
+| PUT | `/api/plans/{id}` | Update draft plan |
+| DELETE | `/api/plans/{id}` | Delete draft plan |
+| GET/POST | `/api/plans/{id}/etapes` | List / add steps |
+| GET/PUT/DELETE | `/api/plans/{id}/etapes/{etapeId}` | Step CRUD |
 | PATCH | `/api/plans/{id}/proposer` | BROUILLON → PROPOSE |
 | PATCH | `/api/plans/{id}/accepter` | PROPOSE → ACCEPTE |
 | PATCH | `/api/plans/{id}/demarrer` | ACCEPTE → EN_COURS |

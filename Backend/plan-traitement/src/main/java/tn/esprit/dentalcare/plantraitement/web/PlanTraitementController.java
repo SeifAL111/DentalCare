@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -18,8 +19,11 @@ import org.springframework.web.bind.annotation.RestController;
 import tn.esprit.dentalcare.plantraitement.dto.CreatePlanRequest;
 import tn.esprit.dentalcare.plantraitement.dto.DevisResponse;
 import tn.esprit.dentalcare.plantraitement.dto.EcheanceResponse;
+import tn.esprit.dentalcare.plantraitement.dto.EtapeRequest;
+import tn.esprit.dentalcare.plantraitement.dto.EtapeResponse;
 import tn.esprit.dentalcare.plantraitement.dto.FactureResponse;
 import tn.esprit.dentalcare.plantraitement.dto.PlanResponse;
+import tn.esprit.dentalcare.plantraitement.dto.UpdatePlanRequest;
 import tn.esprit.dentalcare.plantraitement.service.PlanTraitementService;
 
 @RestController
@@ -53,6 +57,47 @@ public class PlanTraitementController {
     @Operation(summary = "Get plan by id")
     public PlanResponse get(@PathVariable Long id) {
         return service.getById(id);
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Update draft plan (patientId only)")
+    public PlanResponse update(@PathVariable Long id, @Valid @RequestBody UpdatePlanRequest request) {
+        return service.update(id, request);
+    }
+
+    @GetMapping("/{id}/etapes")
+    @Operation(summary = "List steps of a plan")
+    public List<EtapeResponse> listEtapes(@PathVariable Long id) {
+        return service.listEtapes(id);
+    }
+
+    @GetMapping("/{id}/etapes/{etapeId}")
+    @Operation(summary = "Get one step")
+    public EtapeResponse getEtape(@PathVariable Long id, @PathVariable Long etapeId) {
+        return service.getEtape(id, etapeId);
+    }
+
+    @PostMapping("/{id}/etapes")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Add a step to a draft plan")
+    public EtapeResponse addEtape(@PathVariable Long id, @Valid @RequestBody EtapeRequest request) {
+        return service.addEtape(id, request);
+    }
+
+    @PutMapping("/{id}/etapes/{etapeId}")
+    @Operation(summary = "Update a step on a draft plan")
+    public EtapeResponse updateEtape(
+            @PathVariable Long id,
+            @PathVariable Long etapeId,
+            @Valid @RequestBody EtapeRequest request) {
+        return service.updateEtape(id, etapeId, request);
+    }
+
+    @DeleteMapping("/{id}/etapes/{etapeId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Delete a step from a draft plan")
+    public void deleteEtape(@PathVariable Long id, @PathVariable Long etapeId) {
+        service.deleteEtape(id, etapeId);
     }
 
     @PatchMapping("/{id}/proposer")
