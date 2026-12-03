@@ -26,6 +26,16 @@ public class LaboratoireController {
         return new ResponseEntity<>(service.creerLaboratoire(laboratoire), HttpStatus.CREATED);
     }
 
+    @GetMapping("/laboratoires")
+    public ResponseEntity<List<Laboratoire>> listerLaboratoires() {
+        return ResponseEntity.ok(service.listerLaboratoires());
+    }
+
+    @GetMapping("/laboratoires/{id}")
+    public ResponseEntity<Laboratoire> getLaboratoire(@PathVariable Long id) {
+        return ResponseEntity.ok(service.trouverLaboratoire(id));
+    }
+
     @GetMapping("/laboratoires/{id}/commandes")
     public ResponseEntity<List<CommandeProthese>> listerCommandesParLaboratoire(@PathVariable Long id) {
         return ResponseEntity.ok(service.listerParLaboratoire(id));

@@ -2,6 +2,8 @@
 
 Plateforme d'orchestration des parcours de soins dentaires — architecture microservices (module AWD).
 
+Friday demo and the list of gateway endpoints: [README-DEMO.md](README-DEMO.md).
+
 ## Équipe
 
 * Nour El Houda Trabelsi — Agenda Clinique
@@ -65,10 +67,15 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
 # 1. Eureka
 cd Backend/eureka-server && mvn spring-boot:run
 
-# 2. Un ou plusieurs MS (ex. H2 — démarrent sans Docker)
+# 2. Microservices (H2 par défaut pour dossier, plan, agenda, odontogramme, suivi)
 cd Backend/dossier-medical && mvn spring-boot:run
 cd Backend/plan-traitement && mvn spring-boot:run
 cd Backend/agenda-clinique && mvn spring-boot:run
+cd Backend/odontogramme-actes && mvn spring-boot:run
+cd Backend/suivi-postoperatoire && mvn spring-boot:run
+# PostgreSQL déjà créé : laboratoire_protheses et coordination_intelligente
+cd Backend/laboratoire-protheses && mvn spring-boot:run
+cd Backend/coordination-intelligente && mvn spring-boot:run
 
 # 3. API Gateway
 cd Backend/api-gateway && mvn spring-boot:run

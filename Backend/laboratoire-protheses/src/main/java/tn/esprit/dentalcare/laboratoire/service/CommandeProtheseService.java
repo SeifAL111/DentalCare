@@ -94,8 +94,18 @@ public class CommandeProtheseService {
         return retoucheRepository.save(retouche);
     }
 
+    public List<Laboratoire> listerLaboratoires() {
+        return laboratoireRepository.findAll();
+    }
+
+    public Laboratoire trouverLaboratoire(Long id) {
+        return laboratoireRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Laboratoire introuvable : " + id));
+    }
+
     // 6. Lister les commandes d'un laboratoire spécifique
     public List<CommandeProthese> listerParLaboratoire(Long laboratoireId) {
+        trouverLaboratoire(laboratoireId);
         return commandeRepository.findByLaboratoireId(laboratoireId);
     }
 

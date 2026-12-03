@@ -57,11 +57,12 @@
 			<artifactId>mysql-connector-j</artifactId>
 			<scope>runtime</scope>
 		</dependency>
-		<!-- In-memory database for the tests only, so `mvn test` does not need MySQL -->
+		<!-- H2 is the default local database so the service starts with the rest of the
+		     platform. Set ODONTOGRAMME_DB_URL to use MySQL instead. -->
 		<dependency>
 			<groupId>com.h2database</groupId>
 			<artifactId>h2</artifactId>
-			<scope>test</scope>
+			<scope>runtime</scope>
 		</dependency>
 
 		<dependency>

@@ -39,9 +39,9 @@ Ce microservice a pour mission d'assurer la surveillance médicale du patient ap
 ### B. Variables d'environnement configurables (`application.yml`)
 | Variable | Description | Valeur par défaut |
 | :--- | :--- | :--- |
-| `SPRING_DATASOURCE_URL` | URL JDBC complète de connexion MySQL | `jdbc:mysql://127.0.0.1:3307/suivi_postoperatoire...` |
-| `DB_USER` | Nom d'utilisateur MySQL | `root` |
-| `DB_PASSWORD` | Mot de passe MySQL | *(vide)* |
+| `SPRING_DATASOURCE_URL` | URL JDBC. Sans cette variable le service démarre sur H2 | `jdbc:h2:mem:suivi_postoperatoire;DB_CLOSE_DELAY=-1;MODE=MySQL` |
+| `DB_USER` | Utilisateur de la base | `sa` (H2) ou `root` (MySQL) |
+| `DB_PASSWORD` | Mot de passe de la base | *(vide)* |
 | `EUREKA_CLIENT_SERVICEURL_DEFAULTZONE` | URL d'enregistrement Eureka | `http://127.0.0.1:8761/eureka/` |
 
 > [!NOTE]
@@ -55,21 +55,34 @@ Ce microservice a pour mission d'assurer la surveillance médicale du patient ap
 
 1. **Étape 1 : Lancer Eureka Server (Terminal 1)**
    ```powershell
-   cd c:\Users\ADMIN\Downloads\BackEndRestFul_SpringBoot\DentalCare\Backend\eureka-server
+   cd Backend\eureka-server
    .\mvnw.cmd spring-boot:run
    ```
    *Vérifier sur le navigateur : `http://localhost:8761`.*
 
 2. **Étape 2 : Lancer le microservice Suivi Post-opératoire (Terminal 2)**
    ```powershell
-   cd c:\Users\ADMIN\Downloads\BackEndRestFul_SpringBoot\DentalCare\Backend\suivi-postoperatoire
+   cd Backend\suivi-postoperatoire
    .\mvnw.cmd spring-boot:run
    ```
    *Le service démarre sur le port **8086** et s'enregistre auprès d'Eureka.*
 
-3. **Étape 3 : Accéder à l'interface Swagger UI**
-   Ouvrez votre navigateur sur :  
-   👉 **http://localhost:8086/swagger-ui.html**
+3. **Étape 3 : Lancer l'API Gateway (Terminal 3)**
+   L'API Gateway est déjà configurée dans `Backend/api-gateway/` pour router `/api/protocoles/**` et `/api/suivis/**` vers `lb://suivi-postoperatoire` via Eureka.
+   ```powershell
+   cd Backend\api-gateway
+   .\mvnw.cmd spring-boot:run
+   ```
+   > [!WARNING]
+   > **Si le port `8080` est déjà occupé sur votre PC** (ex: par Oracle `TNSLSNR.EXE`), lancez la Gateway sur le port `8090` sans modifier ses fichiers :
+   > ```powershell
+   > .\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--server.port=8090"
+   > ```
+
+4. **Étape 4 : Vérifications complètes (Validation)**
+   - **Eureka Dashboard :** 👉 `http://localhost:8761` (`API-GATEWAY` et `SUIVI-POSTOPERATOIRE` doivent être `UP`)
+   - **Swagger UI (direct microservice) :** 👉 `http://localhost:8086/swagger-ui.html`
+   - **Test de routage via API Gateway :** 👉 `http://localhost:8080/api/protocoles` *(ou `http://localhost:8090/api/protocoles` si port 8090)*
 
 ---
 
@@ -80,6 +93,7 @@ Au démarrage (`DataInitializer`), si la base est vide, le système insère auto
 - **Jours de suivi :** `[1, 3]`
 - **Question :** *"Quelle est l'intensité de votre douleur de 0 à 10 ?"* (ID: 1, seuil d'alerte : **7**)
 - **Consignes :** Conseils réalistes pour les antalgiques, l'alimentation et le brossage.
+- **Suivi ouvert :** `patient-ahmed`, acte `101`, protocole DEVITALISATION.
 
 ---
 
@@ -248,8 +262,9 @@ Voici la séquence exacte à dérouler dans l'interface Swagger (`http://localho
 
 | Erreur rencontrée | Cause probable | Solution rapide |
 | :--- | :--- | :--- |
-| `Communications link failure` / `Connection refused` | MySQL n'est pas démarré ou n'écoute pas sur le port configuré. | Vérifier dans XAMPP que MySQL est vert (port 3307 ou 3306). Si port 3306, passer `$env:SPRING_DATASOURCE_URL="jdbc:mysql://127.0.0.1:3306/suivi_postoperatoire..."`. |
+| `Communications link failure` / `Unable to determine Dialect without JDBC metadata` | MySQL n'est pas démarré ou n'écoute pas sur le port configuré (`3307`). | Ouvrir **XAMPP Control Panel** et cliquer sur **Start** pour **MySQL** (vérifier qu'il est vert sur le port `3307`). Si votre MySQL est sur `3306`, passer `$env:SPRING_DATASOURCE_URL="jdbc:mysql://127.0.0.1:3306/suivi_postoperatoire?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"`. |
 | `Cannot execute request on any known server` (Eureka) | Le serveur Eureka n'a pas encore été démarré sur le port 8761. | Démarrer `eureka-server` dans un terminal séparé. Le microservice continue de fonctionner en local même si Eureka démarre après. |
 | `ConflictException (409)` lors de la prise en charge | Le suivi n'était pas au statut `EN_ALERTE`. | La prise en charge est strictement réservée aux suivis dont le statut actuel est `EN_ALERTE`. |
 | `ConflictException (409)` à la création de protocole | Le code d'acte (`acteCode`) existe déjà en base de données. | Les codes d'actes sont uniques (ex: `DEVITALISATION`, `EXTRACTION_SAGESSE`). Utiliser un code différent ou réutiliser le protocole existant. |
 | `Whitelabel Error Page` sur Swagger | Mauvaise URL ou chemin non configuré. | Utiliser impérativement l'URL complète : `http://localhost:8086/swagger-ui.html`. |
+| `Whitelabel Error Page` ou `500` sur l'API Gateway (`8090`) | Soit vous avez appelé `/` sans `/api/...`, soit `suivi-postoperatoire` n'est pas démarré dans Eureka. | Vérifier que `SUIVI-POSTOPERATOIRE` est **`UP`** sur `http://localhost:8761`, puis appeler une vraie route comme `http://localhost:8090/api/protocoles`. |

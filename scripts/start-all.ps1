@@ -75,7 +75,12 @@ if (-not (Wait-Healthy "eureka-server" 8761)) { exit 1 }
 Start-DentalService "dossier-medical" 8081
 Start-DentalService "plan-traitement" 8082
 Start-DentalService "agenda-clinique" 8083
-Start-DentalService "odontogramme-actes" 8084
+# The service defaults to H2. This script keeps the MySQL database the Windows demo expects.
+$odontoUrl = if ($env:ODONTOGRAMME_DB_URL) { $env:ODONTOGRAMME_DB_URL } else {
+    "jdbc:mysql://127.0.0.1:3306/odontogramme_actes?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC" }
+$odontoUser = if ($env:ODONTOGRAMME_DB_USER) { $env:ODONTOGRAMME_DB_USER } else { "dentalcare" }
+$odontoPwd = if ($null -ne $env:ODONTOGRAMME_DB_PASSWORD) { $env:ODONTOGRAMME_DB_PASSWORD } else { "change-me-mysql" }
+Start-DentalService "odontogramme-actes" 8084 @{ ODONTOGRAMME_DB_URL = $odontoUrl; ODONTOGRAMME_DB_USER = $odontoUser; ODONTOGRAMME_DB_PASSWORD = $odontoPwd }
 $labo = @{}
 if ($env:LABO_DB_USER) { $labo["LABO_DB_USER"] = $env:LABO_DB_USER }
 if ($env:LABO_DB_PASSWORD) { $labo["LABO_DB_PASSWORD"] = $env:LABO_DB_PASSWORD }

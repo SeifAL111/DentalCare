@@ -5,10 +5,11 @@ spring:
   application:
     name: suivi-postoperatoire
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://127.0.0.1:3307/suivi_postoperatoire?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
-    username: ${DB_USER:root}
+    # H2 in MySQL mode so the service starts with the platform. The Windows start script
+    # sets SPRING_DATASOURCE_URL to MySQL on port 3306.
+    url: ${SPRING_DATASOURCE_URL:jdbc:h2:mem:suivi_postoperatoire;DB_CLOSE_DELAY=-1;MODE=MySQL}
+    username: ${DB_USER:sa}
     password: ${DB_PASSWORD:}
-    driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
       ddl-auto: update
