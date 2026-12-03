@@ -2,6 +2,7 @@ package tn.esprit.dentalcare.suivi.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.esprit.dentalcare.suivi.client.RisquePatient;
 import tn.esprit.dentalcare.suivi.dto.ConsignesResponse;
 import tn.esprit.dentalcare.suivi.dto.SuiviRequest;
 import tn.esprit.dentalcare.suivi.dto.SuiviResponse;
@@ -26,10 +27,13 @@ public class SuiviService {
 
     private final SuiviRepository suiviRepository;
     private final ProtocoleRepository protocoleRepository;
+    private final RisquePatient risquePatient;
 
-    public SuiviService(SuiviRepository suiviRepository, ProtocoleRepository protocoleRepository) {
+    public SuiviService(SuiviRepository suiviRepository, ProtocoleRepository protocoleRepository,
+                        RisquePatient risquePatient) {
         this.suiviRepository = suiviRepository;
         this.protocoleRepository = protocoleRepository;
+        this.risquePatient = risquePatient;
     }
 
     public SuiviResponse openSuivi(SuiviRequest request) {
@@ -42,6 +46,9 @@ public class SuiviService {
                 protocole
         );
 
+        if (risquePatient.protocoleRenforce(request.getPatientId(), protocole.getActeCode())) {
+            suivi.setRenforce(true);
+        }
         Suivi saved = suiviRepository.save(suivi);
         return mapToResponse(saved);
     }

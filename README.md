@@ -30,7 +30,9 @@ Selon le planning du mini-projet :
 | Enregistrement des MS dans Eureka | Configuré |
 | Routage Gateway → services | Configuré |
 
-**Pas encore (séances suivantes) :** OpenFeign (S6), RabbitMQ (S7), Keycloak (S8), Dockerisation complète (S9).
+**Appels entre services (OpenFeign) :** Odontogramme interroge Dossier Médical (consentement, contre-indication) et ouvre un suivi quand un protocole existe. Suivi lit les facteurs de risque du dossier. Agenda lit la durée des actes dans Plan de Traitement, avec une copie locale si le plan ne répond pas.
+
+**Pas encore (séances suivantes) :** RabbitMQ (S7), Keycloak (S8), Dockerisation complète (S9).
 
 ## Structure
 

@@ -2,17 +2,22 @@ package tn.esprit.dentalcare.odontogramme.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.esprit.dentalcare.odontogramme.client.DossierMedicalPort;
+import tn.esprit.dentalcare.odontogramme.client.SuiviPort;
 import tn.esprit.dentalcare.odontogramme.domain.Acte;
 import tn.esprit.dentalcare.odontogramme.domain.EtatDent;
 import tn.esprit.dentalcare.odontogramme.domain.EvenementDentaire;
+import tn.esprit.dentalcare.odontogramme.domain.TypeActe;
 import tn.esprit.dentalcare.odontogramme.dto.ActeRequest;
 import tn.esprit.dentalcare.odontogramme.dto.ActeResponse;
 import tn.esprit.dentalcare.odontogramme.repository.ActeRepository;
 import tn.esprit.dentalcare.odontogramme.repository.EvenementDentaireRepository;
 
 import java.time.LocalDateTime;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -24,12 +29,21 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class ActeService {
 
+    /** Invasive acts that Dossier Médical knows. The others do not need a signed consent. */
+    private static final Set<TypeActe> ACTES_AVEC_CONSENTEMENT = EnumSet.of(
+            TypeActe.DEVITALISATION, TypeActe.EXTRACTION, TypeActe.IMPLANT);
+
     private final ActeRepository actes;
     private final EvenementDentaireRepository evenements;
+    private final DossierMedicalPort dossier;
+    private final SuiviPort suivi;
 
-    public ActeService(ActeRepository actes, EvenementDentaireRepository evenements) {
+    public ActeService(ActeRepository actes, EvenementDentaireRepository evenements,
+                       DossierMedicalPort dossier, SuiviPort suivi) {
         this.actes = actes;
         this.evenements = evenements;
+        this.dossier = dossier;
+        this.suivi = suivi;
     }
 
     @Transactional
@@ -56,8 +70,9 @@ public class ActeService {
         EtatDent etatAvant = ReglesCliniques.rejouer(historique);
         ReglesCliniques.verifierCompatibilite(requete.typeActe(), etatAvant, requete.dent());
 
-        // TODO S6: for an invasive act, ask Dossier Médical (OpenFeign) whether a valid consent exists:
-        //   GET /api/dossiers/patient/{patientId}/consentements/verifier?acte={typeActe}
+        if (ACTES_AVEC_CONSENTEMENT.contains(requete.typeActe())) {
+            dossier.verifierConsentement(requete.patientId(), requete.typeActe().name());
+        }
 
         // Rule 5: the plan step is stored as an ID only, no call to Plan de Traitement
         Acte acte = actes.save(new Acte(requete.patientId(), requete.dentisteId(), requete.dent(),
@@ -68,7 +83,9 @@ public class ActeService {
                 ReglesCliniques.etatApres(requete.typeActe(), etatAvant),
                 date, acte.getId(), "Acte n°" + acte.getId() + " : " + requete.typeActe()));
 
-        // TODO S7: publish ActeRealise on RabbitMQ (consumed by Plan de Traitement and Suivi Post-opératoire)
+        if (ACTES_AVEC_CONSENTEMENT.contains(requete.typeActe())) {
+            suivi.ouvrirApresActe(requete.patientId(), acte.getId(), requete.typeActe().name());
+        }
 
         return ActeResponse.from(acte, evenement);
     }

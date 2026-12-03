@@ -94,7 +94,7 @@ recherche de créneaux, urgence.
 
 ## Séances suivantes
 
-- **S6 · OpenFeign** : `CatalogueActes` appellera plan-traitement (`GET /api/actes-catalogue/{code}`) ;
+- **S6 · OpenFeign** : `CatalogueActesDistant` appelle plan-traitement (`GET /api/actes-catalogue/{code}`) et retombe sur `CatalogueActesLocal` si le plan ne répond pas ;
   la copie locale `CatalogueActesLocal` reste le cache de repli (sinon `503`, l'agenda reste consultable).
 - **S7 · RabbitMQ** : publier `CreneauLibere` (dans `proposerCreneauLibere`) ; consommer `PlanAccepte`
   (planifier les séances), `ProthesePrete` (rendez-vous de pose), `ComplicationSuspectee` (urgence).

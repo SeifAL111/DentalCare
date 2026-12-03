@@ -50,6 +50,28 @@ Proposition **4** is the one still waiting (`EN_ATTENTE`).
    The answer is `La proposition 4 est déjà APPROUVEE`.
    Say that a decision is taken only once.
 
+6. Show that one service calls another. This prescription is refused and nothing is saved:
+
+   ```bash
+   curl -s -X POST http://localhost:8080/api/ordonnances \
+     -H 'Content-Type: application/json' \
+     -d '{"patientId":"patient-ahmed","dentisteId":"praticien-moreau","lignes":[{"medicament":"Amoxicilline 1 g","posologie":"1 g matin et soir","duree":"6 jours"}]}'
+   ```
+
+   The answer is HTTP 409: Amoxicilline is contraindicated.
+   Say that Odontogramme asked Dossier Médical, through Eureka, before saving the prescription.
+   Ahmed is allergic to penicillin, and amoxicillin is in that family.
+
+   A second proof, also refused, so tooth 36 stays healthy:
+
+   ```bash
+   curl -s -X POST http://localhost:8080/api/actes \
+     -H 'Content-Type: application/json' \
+     -d '{"patientId":"patient-julien-roux","dentisteId":"praticien-moreau","dent":16,"typeActe":"DEVITALISATION","notes":"Test de consentement"}'
+   ```
+
+   Julien has no signed consent for a root canal, so Dossier Médical refuses the act.
+
 If a page fails just after a restart, wait a few seconds and reload it.
 The gateway needs a moment to see the services in Eureka.
 
@@ -249,5 +271,5 @@ Save proposition 4 for the demo. To test reject, create another proposition and 
 
 - The browser talks only to the gateway. The gateway asks Eureka for the service name. No service address is written in the client.
 - Each service has its own database. Dossier, Plan, Agenda, Odontogramme, and Suivi use H2 so this laptop starts without MySQL. Laboratoire and Coordination use PostgreSQL.
-- The services do not call each other yet. OpenFeign is séance 6, RabbitMQ séance 7, Keycloak séance 8, Docker séance 9.
-- Suivi is reached through the gateway and uses the same patient id, `patient-ahmed`. Recording an act does not open a follow-up by itself. That link is séance 6.
+- Odontogramme asks Dossier Médical before an invasive act and before a prescription. Suivi asks Dossier Médical whether the follow-up must be reinforced. Agenda reads the act duration from Plan de Traitement and keeps a local copy if the plan is down. The calls use OpenFeign and the service name in Eureka. RabbitMQ is séance 7, Keycloak séance 8, Docker séance 9.
+- Suivi is reached through the gateway and uses the same patient id, `patient-ahmed`. Recording a dévitalisation also opens a follow-up when that protocol exists. Extraction and implant have no protocol yet, so those acts stay in the odontogram only.

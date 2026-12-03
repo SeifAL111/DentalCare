@@ -66,6 +66,8 @@ public class DonneesDemo implements CommandLineRunner {
         consentement(ahmed, TypeActe.DEVITALISATION, "Ahmed", "praticien-moreau",
                 "J'ai été informé du déroulement de la dévitalisation de la dent 36, de ses risques "
                         + "(douleurs post-opératoires, fracture de la dent) et des alternatives.");
+        consentement(ahmed, TypeActe.EXTRACTION, "Ahmed", "praticien-moreau",
+                "J'ai été informé de l'extraction de la dent de sagesse 48 et de ses suites.");
 
         // Élodie Mercier — extraction de la 38 ; sous anticoagulant (explique l'alerte « saignement persistant »).
         Long elodie = dossier("patient-elodie-mercier", "A+", null);
@@ -76,6 +78,8 @@ public class DonneesDemo implements CommandLineRunner {
         consentement(elodie, TypeActe.EXTRACTION, "Élodie Mercier", "praticien-moreau",
                 "J'ai été informée du déroulement de l'extraction de la dent 38 et du risque de saignement "
                         + "prolongé lié à mon traitement anticoagulant.");
+        consentement(elodie, TypeActe.IMPLANT, "Élodie Mercier", "praticien-moreau",
+                "J'ai été informée de la pose d'implant en remplacement de la dent 21.");
 
         // Camille Dubois — pose d'implant (36) ; allergie au latex (matériau dentaire).
         Long camille = dossier("patient-camille-dubois", "B+", null);

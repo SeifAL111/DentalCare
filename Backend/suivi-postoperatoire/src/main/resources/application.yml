@@ -18,6 +18,13 @@ spring:
       hibernate:
         format_sql: true
 
+dentalcare:
+  feign:
+    enabled: true
+
+spring.cloud.openfeign.client.config.default.connectTimeout: 2000
+spring.cloud.openfeign.client.config.default.readTimeout: 4000
+
 eureka:
   client:
     service-url:

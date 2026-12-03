@@ -140,7 +140,7 @@ Patient and dentist ids are the ones of the Dossier Médical demo data.
 
 | Séance | Work |
 |---|---|
-| S6 | OpenFeign to Dossier Médical: contraindication check before a prescription, consent check before an invasive act (`TODO S6` in the services) |
+| S6 | Done: before a prescription, Dossier Médical is asked about contraindications. Before an invasive act, it is asked about consent. A matching Suivi protocol is opened afterwards. |
 | S7 | Publish `ActeRealise` on RabbitMQ (consumed by Plan de Traitement and Suivi Post-opératoire) |
 | S8 | Keycloak: prescriptions reserved to the DENTISTE role, `dentisteId` taken from the token |
 | S9 | Dockerfile and docker-compose entry with MySQL |
