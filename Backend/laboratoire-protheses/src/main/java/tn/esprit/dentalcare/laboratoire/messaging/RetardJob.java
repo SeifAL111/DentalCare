@@ -10,7 +10,7 @@ import tn.esprit.dentalcare.laboratoire.repository.CommandeProtheseRepository;
 import tn.esprit.dentalcare.laboratoire.service.CommandeProtheseService;
 
 /**
- * Chaque minute : annonce une seule fois chaque commande en retard. Elle n'est marquée « signalée »
+ * Toutes les 20 secondes : annonce une seule fois chaque commande en retard. Elle n'est marquée « signalée »
  * que si RabbitMQ a reçu le message ; sinon elle est retentée à la vérification suivante.
  */
 @Component
