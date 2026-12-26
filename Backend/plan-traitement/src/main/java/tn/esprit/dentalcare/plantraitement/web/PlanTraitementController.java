@@ -132,6 +132,12 @@ public class PlanTraitementController {
         return service.realiserEtape(id, etapeId);
     }
 
+    @PatchMapping("/{id}/etapes/{etapeId}/debloquer")
+    @Operation(summary = "Unlock a step that waits for healing (409 if it does not wait)")
+    public EtapeResponse debloquer(@PathVariable Long id, @PathVariable Long etapeId) {
+        return service.debloquer(id, etapeId);
+    }
+
     @GetMapping("/{id}/devis")
     @Operation(summary = "Get quotation for plan")
     public DevisResponse devis(@PathVariable Long id) {

@@ -20,7 +20,7 @@ import tn.esprit.dentalcare.plantraitement.messaging.PlanEvent.EtapePlanifiee;
 import tn.esprit.dentalcare.plantraitement.service.PlanTraitementService;
 
 /** RabbitTemplate est simulé : ce test n'envoie rien à un RabbitMQ qui tourne. */
-@SpringBootTest(properties = "eureka.client.enabled=false")
+@SpringBootTest(properties = {"eureka.client.enabled=false", "spring.rabbitmq.listener.simple.auto-startup=false"})
 class PlanEventsTest {
 
     @Autowired

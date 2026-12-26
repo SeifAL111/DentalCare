@@ -6,13 +6,17 @@ import java.util.List;
 /**
  * Message publié sur RabbitMQ (chapitre 7 — communication asynchrone).
  *
- * <p>Le même format JSON sert pour trois faits métier :
+ * <p>Le même format JSON sert pour quatre faits métier :
  * <ul>
  *   <li>{@code plan.accepte} : le patient a accepté son plan de traitement ;</li>
  *   <li>{@code plan.etape.realisee} : le praticien a réalisé une étape du plan ;</li>
- *   <li>{@code plan.abandonne} : le plan est abandonné, ses étapes restantes ne se feront pas.</li>
+ *   <li>{@code plan.abandonne} : le plan est abandonné, ses étapes restantes ne se feront pas ;</li>
+ *   <li>{@code plan.acceptation.annulee} : le laboratoire a refusé la commande, le plan n'est plus accepté.</li>
  * </ul>
- * Les consommateurs (agenda-clinique, suivi-postoperatoire) ont leur propre copie de cette
+ * {@code acteId} est l'acte de l'odontogramme à l'origine de l'étape réalisée, ou null si elle a été
+ * marquée réalisée à la main.
+ *
+ * <p>Les consommateurs (agenda-clinique, suivi-postoperatoire, laboratoire-protheses) ont leur propre copie de cette
  * classe : aucun code n'est partagé entre les microservices, seul le contrat JSON l'est.
  */
 public record PlanEvent(
@@ -25,13 +29,16 @@ public record PlanEvent(
         Integer dent,
         List<String> actesPlanifies,
         LocalDateTime date,
-        List<EtapePlanifiee> etapesPlanifiees) {
+        List<EtapePlanifiee> etapesPlanifiees,
+        Long acteId) {
 
     public static final String PLAN_ACCEPTE = "plan.accepte";
     public static final String ETAPE_REALISEE = "plan.etape.realisee";
     public static final String PLAN_ABANDONNE = "plan.abandonne";
 
+    public static final String ACCEPTATION_ANNULEE = "plan.acceptation.annulee";
+
     /** L'identifiant distingue deux étapes du même acte dans un plan. */
-    public record EtapePlanifiee(Long etapeId, String acteCode) {
+    public record EtapePlanifiee(Long etapeId, String acteCode, Integer dent) {
     }
 }

@@ -47,6 +47,18 @@ public class PlanTraitement {
     @OrderBy("dateLimite ASC")
     private List<Echeance> echeances = new ArrayList<>();
 
+    /** Pourquoi le laboratoire a refusé la commande ; effacé à la prochaine acceptation. */
+    @Column(length = 255)
+    private String motifRefusLabo;
+
+    public String getMotifRefusLabo() {
+        return motifRefusLabo;
+    }
+
+    public void setMotifRefusLabo(String motifRefusLabo) {
+        this.motifRefusLabo = motifRefusLabo;
+    }
+
     public Long getId() {
         return id;
     }

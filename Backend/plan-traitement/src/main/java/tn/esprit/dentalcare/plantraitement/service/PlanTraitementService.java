@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -37,6 +38,9 @@ import tn.esprit.dentalcare.plantraitement.web.ApiException;
 @Service
 @Transactional
 public class PlanTraitementService {
+
+    /** Actes suivis d'une vraie cicatrisation (le délai du catalogue sert aussi, par exemple, au laboratoire). */
+    private static final Set<String> ACTES_AVEC_CICATRISATION = Set.of("DEVIT", "EXTRACTION");
 
     private final PlanTraitementRepository planRepository;
     private final EtapePlanRepository etapePlanRepository;
@@ -185,7 +189,8 @@ public class PlanTraitementService {
     }
 
     /**
-     * Accept quotation. Saga orchestration comes in S7; here we freeze the plan and mark schedule.
+     * Accept quotation: the plan is frozen, then Agenda and Laboratoire are told by RabbitMQ (Saga).
+     * If the lab refuses the order, {@link #refuserParLaboratoire} cancels the acceptance.
      */
     public PlanResponse accepter(Long id) {
         PlanTraitement plan = getEntity(id);
@@ -193,6 +198,7 @@ public class PlanTraitementService {
             throw new ApiException(HttpStatus.CONFLICT, "Only PROPOSE plans can be accepted");
         }
         plan.setStatut(StatutPlan.ACCEPTE);
+        plan.setMotifRefusLabo(null);
         plan.setMisAJourLe(LocalDateTime.now());
         if (plan.getDevis() != null) {
             plan.getDevis().setAccepteLe(LocalDate.now());
@@ -210,8 +216,9 @@ public class PlanTraitementService {
                 saved.getEtapes().stream().map(EtapePlan::getActeCode).toList(),
                 LocalDateTime.now(),
                 saved.getEtapes().stream()
-                        .map(e -> new PlanEvent.EtapePlanifiee(e.getId(), e.getActeCode()))
-                        .toList()));
+                        .map(e -> new PlanEvent.EtapePlanifiee(e.getId(), e.getActeCode(), e.getDent()))
+                        .toList(),
+                null));
         return PlanResponse.from(saved);
     }
 
@@ -244,11 +251,64 @@ public class PlanTraitementService {
                 null,
                 null,
                 LocalDateTime.now(),
+                null,
                 null));
         return PlanResponse.from(saved);
     }
 
+    /**
+     * Compensation de la Saga : le laboratoire a refusé la commande. Si aucun soin n'a commencé, le plan
+     * revient à PROPOSE et l'agenda est prévenu. Sinon le plan continue : on garde seulement le motif.
+     */
+    public boolean refuserParLaboratoire(Long planId, String motif) {
+        PlanTraitement plan = planRepository.findById(planId).orElse(null);
+        if (plan == null || (plan.getStatut() != StatutPlan.ACCEPTE && plan.getStatut() != StatutPlan.EN_COURS)) {
+            return false; // plan inconnu, abandonné, ou message déjà traité
+        }
+        plan.setMotifRefusLabo(motif);
+        plan.setMisAJourLe(LocalDateTime.now());
+        if (plan.getStatut() == StatutPlan.EN_COURS) {
+            return false;
+        }
+        plan.setStatut(StatutPlan.PROPOSE);
+        if (plan.getDevis() != null) {
+            plan.getDevis().setAccepteLe(null);
+        }
+        events.publishEvent(new PlanEvent(
+                PlanEvent.ACCEPTATION_ANNULEE,
+                plan.getId(),
+                plan.getPatientId(),
+                plan.getStatut().name(),
+                null,
+                null,
+                null,
+                null,
+                LocalDateTime.now(),
+                null,
+                null));
+        return true;
+    }
+
     public FactureResponse realiserEtape(Long planId, Long etapeId) {
+        return realiserEtape(planId, etapeId, null);
+    }
+
+    /** L'acte vient de l'odontogramme : il doit correspondre à l'étape, puis les règles habituelles s'appliquent. */
+    public FactureResponse realiserDepuisActe(Long etapeId, String patientId, String typeActe, Long acteId) {
+        EtapePlan etape = etapePlanRepository.findById(etapeId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Step not found: " + etapeId));
+        PlanTraitement plan = etape.getPlan();
+        if (!plan.getPatientId().equals(patientId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "L'étape appartient à un autre patient");
+        }
+        String acteCode = "DEVITALISATION".equals(typeActe) ? "DEVIT" : typeActe; // même acte, deux codes
+        if (!etape.getActeCode().equals(acteCode)) {
+            throw new ApiException(HttpStatus.CONFLICT, "L'étape prévoit " + etape.getActeCode() + ", pas " + typeActe);
+        }
+        return realiserEtape(plan.getId(), etapeId, acteId);
+    }
+
+    private FactureResponse realiserEtape(Long planId, Long etapeId, Long acteId) {
         PlanTraitement plan = getEntity(planId);
         if (plan.getStatut() != StatutPlan.EN_COURS && plan.getStatut() != StatutPlan.ACCEPTE) {
             throw new ApiException(HttpStatus.CONFLICT, "Plan must be ACCEPTE or EN_COURS");
@@ -274,8 +334,17 @@ public class PlanTraitementService {
             throw new ApiException(HttpStatus.CONFLICT, "Previous steps must be completed first");
         }
 
+        if (etape.attendCicatrisation()) {
+            throw new ApiException(HttpStatus.CONFLICT, "En attente de cicatrisation de la dent " + etape.getDent()
+                    + " jusqu'au " + etape.getBloqueeJusquau() + ", ou jusqu'à la clôture du suivi");
+        }
+
         ActeCatalogue acte = catalogueService.getEntity(etape.getActeCode());
         etape.setStatut(StatutEtape.REALISEE);
+        if (ACTES_AVEC_CICATRISATION.contains(acte.getCode())) {
+            etapeSuivanteMemeDent(etape).ifPresent(suivante ->
+                    suivante.bloquerJusquau(LocalDate.now().plusDays(acte.getDelaiCicatrisationJours())));
+        }
 
         Facture facture = new Facture();
         facture.setPlanId(plan.getId());
@@ -301,9 +370,37 @@ public class PlanTraitementService {
                 etape.getDent(),
                 null,
                 LocalDateTime.now(),
-                null));
+                null,
+                acteId));
 
         return FactureResponse.from(saved);
+    }
+
+    /** Le suivi de cette étape est clôturé : l'étape suivante sur la même dent est débloquée. */
+    public boolean confirmerCicatrisation(Long etapeId) {
+        Optional<EtapePlan> enAttente = etapePlanRepository.findById(etapeId)
+                .flatMap(this::etapeSuivanteMemeDent)
+                .filter(e -> e.getStatut() == StatutEtape.EN_ATTENTE_CICATRISATION);
+        enAttente.ifPresent(EtapePlan::debloquer);
+        return enAttente.isPresent();
+    }
+
+    /** PATCH /api/plans/{id}/etapes/{etapeId}/debloquer : le dentiste décide sans attendre. */
+    public EtapeResponse debloquer(Long planId, Long etapeId) {
+        EtapePlan etape = getEtapeByPlan(planId, etapeId);
+        if (etape.getStatut() != StatutEtape.EN_ATTENTE_CICATRISATION) {
+            throw new ApiException(HttpStatus.CONFLICT, "Cette étape n'attend pas de cicatrisation");
+        }
+        etape.debloquer();
+        return EtapeResponse.from(etape);
+    }
+
+    /** Première étape restante après celle-ci, sur la même dent. Sans numéro de dent, rien n'attend. */
+    private Optional<EtapePlan> etapeSuivanteMemeDent(EtapePlan etape) {
+        return etape.getPlan().getEtapes().stream()
+                .filter(e -> etape.getDent() != null && etape.getDent().equals(e.getDent()))
+                .filter(e -> e.getOrdre() > etape.getOrdre() && e.getStatut() != StatutEtape.REALISEE)
+                .min(Comparator.comparing(EtapePlan::getOrdre));
     }
 
     @Transactional(readOnly = true)

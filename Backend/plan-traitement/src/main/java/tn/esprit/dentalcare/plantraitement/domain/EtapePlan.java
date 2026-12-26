@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "etape_plan")
@@ -36,6 +37,33 @@ public class EtapePlan {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 40)
     private StatutEtape statut = StatutEtape.PLANIFIEE;
+
+    /** Fin du délai de cicatrisation de l'étape précédente ; null si l'étape n'a jamais attendu. */
+    private LocalDate bloqueeJusquau;
+
+    /** L'étape attend que la même dent cicatrise, et le délai n'est pas encore passé. */
+    public boolean attendCicatrisation() {
+        return statut == StatutEtape.EN_ATTENTE_CICATRISATION
+                && (bloqueeJusquau == null || LocalDate.now().isBefore(bloqueeJusquau));
+    }
+
+    public void bloquerJusquau(LocalDate date) {
+        this.statut = StatutEtape.EN_ATTENTE_CICATRISATION;
+        this.bloqueeJusquau = date;
+    }
+
+    public void debloquer() {
+        this.statut = StatutEtape.PLANIFIEE;
+        this.bloqueeJusquau = null;
+    }
+
+    public LocalDate getBloqueeJusquau() {
+        return bloqueeJusquau;
+    }
+
+    public void setBloqueeJusquau(LocalDate bloqueeJusquau) {
+        this.bloqueeJusquau = bloqueeJusquau;
+    }
 
     public Long getId() {
         return id;
