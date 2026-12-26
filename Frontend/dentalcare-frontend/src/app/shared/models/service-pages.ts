@@ -15,6 +15,8 @@ export interface ServicePage {
   path: string;
   empty: string;
   columns: Column[];
+  /** Affiche « Prendre rendez-vous » sur chaque ligne (patientId + acteCode). */
+  booking?: boolean;
 }
 
 export const SERVICE_PAGES: ServicePage[] = [
@@ -48,7 +50,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     ],
   },
   {
-    key: 'a-planifier', title: 'Actes à planifier', service: 'agenda-clinique', path: '/api/rdv/a-planifier',
+    key: 'a-planifier', title: 'Actes à planifier', service: 'agenda-clinique', path: '/api/rdv/a-planifier', booking: true,
     description: 'Actes des plans acceptés, reçus par RabbitMQ, sans rendez-vous.',
     empty: 'Aucun acte en attente. La liste se remplit quand un plan est accepté.',
     columns: [

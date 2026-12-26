@@ -7,6 +7,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { take, timer } from 'rxjs';
 import { describeHttpError } from '../../core/services/http-error';
+import { BookingDialog } from '../../shared/ui/booking-dialog';
 import { ConfirmData, ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { StatusBadge } from '../../shared/ui/status-badge';
 import { codeLabel, personName } from '../../shared/util/format';
@@ -83,10 +84,10 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
           <tbody>
             @for (etape of p.etapes; track etape.id) {
               <tr>
-                <td>{{ etape.ordre }}</td>
-                <td>{{ acteLabel(etape.acteCode) }}</td>
-                <td>{{ etape.dent ?? '–' }}</td>
-                <td><app-status [value]="etape.statut" /></td>
+                <td data-label="Ordre">{{ etape.ordre }}</td>
+                <td data-label="Acte">{{ acteLabel(etape.acteCode) }}</td>
+                <td data-label="Dent">{{ etape.dent ?? '–' }}</td>
+                <td data-label="Statut"><app-status [value]="etape.statut" /></td>
                 <td>
                   @if (etape.id === nextEtapeId()) {
                     <button mat-stroked-button (click)="realiser(etape)" [disabled]="busy()">Marquer réalisée</button>
@@ -104,7 +105,10 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
           <p class="muted">Envoyés à l'agenda par RabbitMQ quand le plan est accepté.</p>
           <ul class="list">
             @for (acte of rdvAPrendre(); track acte.id) {
-              <li><span>{{ acteLabel(acte.acteCode) }}</span><span class="muted">reçu le {{ acte.recuLe | date: 'd MMM, HH:mm' }}</span></li>
+              <li class="booking">
+                <span>{{ acteLabel(acte.acteCode) }} <span class="muted">· reçu le {{ acte.recuLe | date: 'd MMM, HH:mm' }}</span></span>
+                <button mat-stroked-button type="button" (click)="book(acte)">Prendre rendez-vous</button>
+              </li>
             } @empty {
               <li class="muted">{{ agendaDown() ? 'Agenda indisponible pour le moment.' : 'Aucun acte en attente de rendez-vous.' }}</li>
             }
@@ -158,11 +162,15 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
     .danger:not(:disabled) { color: var(--mat-sys-error); }
     .parcours { display: flex; gap: 0.5rem; list-style: none; padding: 0; margin: 1.25rem 0; overflow-x: auto; }
     .parcours li {
-      flex: 1; min-width: 78px; padding-top: 0.5rem; border-top: 4px solid var(--mat-sys-outline-variant);
+      flex: 1; min-width: 0; padding-top: 0.5rem; border-top: 4px solid var(--mat-sys-outline-variant);
       color: var(--mat-sys-on-surface-variant);
     }
     .parcours .done { border-color: var(--mat-sys-primary); }
     .parcours .current { border-color: var(--mat-sys-primary); color: var(--mat-sys-primary); font-weight: 500; }
+    @media (max-width: 700px) {
+      .parcours { gap: 0.25rem; font: var(--mat-sys-label-small); }
+    }
+    .booking { flex-wrap: wrap; align-items: center; }
     .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 1.5rem; }
     .columns p { margin: -0.25rem 0 0.75rem; }
     .list { list-style: none; margin: 0; padding: 0; }
@@ -256,6 +264,16 @@ export class PlanDetail {
         this.refreshAfterEvent(plan);
       },
       error: (err) => this.fail(err),
+    });
+  }
+
+  protected book(acte: ActeAPlanifier): void {
+    BookingDialog.open(this.dialog, { patientId: acte.patientId, acteCode: acte.acteCode }).subscribe((message) => {
+      const plan = this.plan();
+      if (message && plan) {
+        this.info(message);
+        this.loadRelated(plan);
+      }
     });
   }
 

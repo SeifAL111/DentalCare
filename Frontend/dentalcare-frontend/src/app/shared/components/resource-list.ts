@@ -1,12 +1,14 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ApiClient } from '../../core/services/api-client';
 import { describeHttpError } from '../../core/services/http-error';
 import { Column, SERVICE_PAGES } from '../models/service-pages';
+import { BookingDialog } from '../ui/booking-dialog';
 import { StatusBadge } from '../ui/status-badge';
 import { formatCell, statutLabel } from '../util/format';
 
@@ -29,6 +31,9 @@ type Row = Record<string, unknown>;
       @if (loading()) {
         <mat-progress-bar mode="indeterminate" aria-label="Chargement" />
       }
+      @if (done()) {
+        <p class="notice" role="status">{{ done() }}</p>
+      }
       @if (error()) {
         <p class="notice error" role="alert">{{ error() }}</p>
       } @else if (rows().length > 0) {
@@ -43,13 +48,16 @@ type Row = Record<string, unknown>;
                 @for (col of columns(); track col.key) {
                   <th scope="col">{{ col.label }}</th>
                 }
+                @if (p.booking) {
+                  <th scope="col">Action</th>
+                }
               </tr>
             </thead>
             <tbody>
               @for (row of visibleRows(); track $index) {
                 <tr>
                   @for (col of columns(); track col.key) {
-                    <td>
+                    <td [attr.data-label]="col.label">
                       @if (col.type === 'status' && row[col.key]) {
                         <app-status [value]="$any(row[col.key])" />
                       } @else {
@@ -57,9 +65,12 @@ type Row = Record<string, unknown>;
                       }
                     </td>
                   }
+                  @if (p.booking) {
+                    <td><button mat-stroked-button type="button" (click)="book(row)">Prendre rendez-vous</button></td>
+                  }
                 </tr>
               } @empty {
-                <tr><td [attr.colspan]="columns().length" class="muted">Aucun résultat pour « {{ search() }} ».</td></tr>
+                <tr><td [attr.colspan]="columns().length + (p.booking ? 1 : 0)" class="muted">Aucun résultat pour « {{ search() }} ».</td></tr>
               }
             </tbody>
           </table>
@@ -78,6 +89,7 @@ type Row = Record<string, unknown>;
 })
 export class ResourceList {
   private readonly api = inject(ApiClient);
+  private readonly dialog = inject(MatDialog);
   private request?: Subscription;
 
   /** Paramètre de route :key */
@@ -88,6 +100,7 @@ export class ResourceList {
   protected readonly loading = signal(false);
   protected readonly error = signal('');
   protected readonly search = signal('');
+  protected readonly done = signal('');
 
   /** Colonnes déclarées dans SERVICE_PAGES, limitées à celles que le service renvoie. */
   protected readonly columns = computed<Column[]>(() =>
@@ -108,6 +121,7 @@ export class ResourceList {
       if (p) {
         this.rows.set([]);
         this.search.set('');
+        this.done.set('');
         this.load(p.path);
       }
     });
@@ -116,6 +130,17 @@ export class ResourceList {
   protected text(row: Row, col: Column): string {
     const value = row[col.key];
     return col.type === 'status' ? (value ? statutLabel(String(value)) : '–') : formatCell(value, col.type);
+  }
+
+  protected book(row: Row): void {
+    BookingDialog.open(this.dialog, { patientId: String(row['patientId']), acteCode: String(row['acteCode']) }).subscribe(
+      (message) => {
+        if (message) {
+          this.done.set(message);
+          this.load(this.page()!.path);
+        }
+      },
+    );
   }
 
   protected load(path: string): void {
