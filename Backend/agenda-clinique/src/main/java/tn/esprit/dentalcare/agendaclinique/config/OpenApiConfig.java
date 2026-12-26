@@ -14,7 +14,7 @@ public class OpenApiConfig {
         return new OpenAPI().info(new Info()
                 .title("DentalCare — Agenda Clinique")
                 .description("Praticiens, fauteuils, créneaux, rendez-vous et liste d'attente. "
-                        + "Base H2, enregistré dans Eureka, exposé via l'API Gateway (port 8080).")
+                        + "Base PostgreSQL en Docker (H2 sinon), enregistré dans Eureka, exposé via l'API Gateway (port 8080).")
                 .version("1.0.0")
                 .contact(new Contact().name("Nour El Houda Trabelsi")));
     }

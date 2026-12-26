@@ -1,6 +1,7 @@
 package tn.esprit.dentalcare.agendaclinique.repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -11,6 +12,9 @@ import tn.esprit.dentalcare.agendaclinique.domain.StatutRdv;
 public interface RendezVousRepository extends JpaRepository<RendezVous, Long> {
 
     List<RendezVous> findAllByOrderByDebutAsc();
+
+    boolean existsByPatientIdAndActeCodeAndCreeLeAfterAndStatutIn(
+            String patientId, String acteCode, LocalDateTime creeLe, Collection<StatutRdv> statuts);
 
     List<RendezVous> findByDebutGreaterThanEqualAndDebutLessThanOrderByDebutAsc(LocalDateTime from, LocalDateTime to);
 

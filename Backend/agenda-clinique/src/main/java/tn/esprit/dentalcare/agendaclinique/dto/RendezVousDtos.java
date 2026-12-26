@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
+import tn.esprit.dentalcare.agendaclinique.domain.ActeAPlanifier;
 import tn.esprit.dentalcare.agendaclinique.domain.RendezVous;
 import tn.esprit.dentalcare.agendaclinique.domain.StatutRdv;
 
@@ -82,5 +83,13 @@ public final class RendezVousDtos {
             LocalDateTime debut,
             LocalDateTime fin,
             int dureeMinutes) {
+    }
+
+    /** Acte d'un plan accepté (événement RabbitMQ « plan.accepte ») sans rendez-vous pour l'instant. */
+    public record ActeAPlanifierResponse(Long id, Long planId, String patientId, String acteCode, LocalDateTime recuLe) {
+
+        public static ActeAPlanifierResponse from(ActeAPlanifier a) {
+            return new ActeAPlanifierResponse(a.getId(), a.getPlanId(), a.getPatientId(), a.getActeCode(), a.getRecuLe());
+        }
     }
 }

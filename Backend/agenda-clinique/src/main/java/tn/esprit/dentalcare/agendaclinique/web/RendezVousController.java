@@ -16,10 +16,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import tn.esprit.dentalcare.agendaclinique.dto.RendezVousDtos.ActeAPlanifierResponse;
 import tn.esprit.dentalcare.agendaclinique.dto.RendezVousDtos.DeplacementRequest;
 import tn.esprit.dentalcare.agendaclinique.dto.RendezVousDtos.RendezVousResponse;
 import tn.esprit.dentalcare.agendaclinique.dto.RendezVousDtos.ReservationRequest;
 import tn.esprit.dentalcare.agendaclinique.dto.RendezVousDtos.UrgenceRequest;
+import tn.esprit.dentalcare.agendaclinique.service.ActeAPlanifierService;
 import tn.esprit.dentalcare.agendaclinique.service.RendezVousService;
 
 @RestController
@@ -28,9 +30,11 @@ import tn.esprit.dentalcare.agendaclinique.service.RendezVousService;
 public class RendezVousController {
 
     private final RendezVousService service;
+    private final ActeAPlanifierService actesAPlanifier;
 
-    public RendezVousController(RendezVousService service) {
+    public RendezVousController(RendezVousService service, ActeAPlanifierService actesAPlanifier) {
         this.service = service;
+        this.actesAPlanifier = actesAPlanifier;
     }
 
     @GetMapping
@@ -40,6 +44,12 @@ public class RendezVousController {
             @RequestParam(name = "praticien", required = false) String praticienId,
             @RequestParam(name = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return service.lister(patientId, praticienId, date);
+    }
+
+    @GetMapping("/a-planifier")
+    @Operation(summary = "Actes des plans acceptés (événement RabbitMQ plan.accepte) qui attendent un rendez-vous")
+    public List<ActeAPlanifierResponse> aPlanifier() {
+        return actesAPlanifier.lister();
     }
 
     @GetMapping("/{id}")

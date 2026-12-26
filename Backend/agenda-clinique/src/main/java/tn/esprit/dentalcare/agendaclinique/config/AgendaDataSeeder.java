@@ -11,7 +11,7 @@ import tn.esprit.dentalcare.agendaclinique.repository.DisponibiliteRepository;
 import tn.esprit.dentalcare.agendaclinique.repository.FauteuilRepository;
 
 /**
- * Données de démonstration (base H2 en mémoire, recréée à chaque démarrage) :
+ * Données de démonstration (ajoutées seulement si la base est vide) :
  * 3 fauteuils et les horaires de 2 praticiens. Données fictives.
  */
 @Configuration
