@@ -19,4 +19,14 @@ public class Laboratoire {
     private String adresse;
     private String telephone;
     private String email;
+
+    private Boolean suspendu; // null (ancienne ligne) équivaut à false
+
+    public boolean accepteDesCommandes() {
+        return !Boolean.TRUE.equals(suspendu);
+    }
+
+    public String getStatut() {
+        return accepteDesCommandes() ? "EN_SERVICE" : "SUSPENDU";
+    }
 }

@@ -42,13 +42,13 @@ public class DonneesDemo implements CommandLineRunner {
                 .build());
 
         service.creerCommande(CommandeProthese.builder()
-                .patientId(1L)
+                .patientId("patient-ahmed")
                 .typeProthese("Couronne céramique dent 36")
                 .datePromesse(LocalDate.now().plusDays(7))
                 .build(), lab.getId());
 
         service.creerCommande(CommandeProthese.builder()
-                .patientId(2L)
+                .patientId("patient-elodie-mercier")
                 .typeProthese("Bridge 14-16")
                 .datePromesse(LocalDate.now().minusDays(3))
                 .build(), lab.getId());

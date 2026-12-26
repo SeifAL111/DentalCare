@@ -41,7 +41,22 @@ public class LaboratoireController {
         return ResponseEntity.ok(service.listerParLaboratoire(id));
     }
 
+    @PatchMapping("/laboratoires/{id}/suspendre")
+    public ResponseEntity<Laboratoire> suspendre(@PathVariable Long id) {
+        return ResponseEntity.ok(service.suspendre(id));
+    }
+
+    @PatchMapping("/laboratoires/{id}/reprendre")
+    public ResponseEntity<Laboratoire> reprendre(@PathVariable Long id) {
+        return ResponseEntity.ok(service.reprendre(id));
+    }
+
     // --- Endpoints Prothèses ---
+
+    @GetMapping("/protheses")
+    public ResponseEntity<List<CommandeProthese>> listerCommandes() {
+        return ResponseEntity.ok(service.listerCommandes());
+    }
 
     @PostMapping("/protheses")
     public ResponseEntity<CommandeProthese> creerCommande(

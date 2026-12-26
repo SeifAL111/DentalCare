@@ -8,5 +8,6 @@ public enum StatutProthese {
     PRETE,
     LIVREE,
     POSEE,
-    RETOUCHE
+    RETOUCHE,
+    ANNULEE
 }

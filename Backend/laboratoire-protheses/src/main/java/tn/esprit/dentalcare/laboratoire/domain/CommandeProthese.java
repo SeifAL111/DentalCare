@@ -3,6 +3,7 @@ package tn.esprit.dentalcare.laboratoire.domain;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 @Getter
@@ -16,7 +17,13 @@ public class CommandeProthese {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private Long patientId; // Référence externe stockée uniquement par ID (règle inter-services)
+    @Column(length = 80)
+    private String patientId; // Référence externe stockée uniquement par ID (règle inter-services)
+
+    // Renseignés quand la commande vient d'un plan accepté (événement RabbitMQ)
+    private Long planId;
+    private Long etapePlanId;
+    private Integer dent;
 
     private String typeProthese;
 
@@ -25,6 +32,8 @@ public class CommandeProthese {
 
     private LocalDate dateDemande;
     private LocalDate datePromesse; // Nécessaire pour la détection de retard
+
+    private LocalDateTime retardSignaleLe; // Le retard n'est annoncé qu'une fois
 
     @ManyToOne
     @JoinColumn(name = "laboratoire_id")
