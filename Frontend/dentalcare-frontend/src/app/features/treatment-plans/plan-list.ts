@@ -119,12 +119,12 @@ const DENT_FDI = /^[1-4][1-8]$/;
           <tbody>
             @for (plan of plans(); track plan.id) {
               <tr>
-                <td><a [routerLink]="['/plans', plan.id]">Plan n° {{ plan.id }}</a></td>
-                <td>{{ name(plan.patientId) }}</td>
-                <td><app-status [value]="plan.statut" /></td>
-                <td>{{ done(plan) }} / {{ plan.etapes.length }} étapes</td>
-                <td class="num">{{ plan.devis ? (plan.devis.montantTotal | number: '1.2-2') + ' TND' : '–' }}</td>
-                <td>{{ plan.creeLe | date: 'd MMM yyyy, HH:mm' }}</td>
+                <td data-label="Plan"><a [routerLink]="['/plans', plan.id]">Plan n° {{ plan.id }}</a></td>
+                <td data-label="Patient">{{ name(plan.patientId) }}</td>
+                <td data-label="Statut"><app-status [value]="plan.statut" /></td>
+                <td data-label="Avancement">{{ done(plan) }} / {{ plan.etapes.length }} étape{{ plan.etapes.length > 1 ? 's' : '' }}</td>
+                <td class="num" data-label="Devis">{{ plan.devis ? (plan.devis.montantTotal | number: '1.2-2') + ' TND' : '–' }}</td>
+                <td data-label="Créé le">{{ plan.creeLe | date: 'd MMM yyyy, HH:mm' }}</td>
               </tr>
             }
           </tbody>

@@ -19,6 +19,7 @@ describe('format', () => {
   it('formate les cellules selon leur type', () => {
     expect(formatCell(null)).toBe('–');
     expect(formatCell('PROPOSITION_CREEE', 'code')).toBe('Proposition créée');
+    expect(formatCell('HYGIENE', 'code')).toBe('Hygiène');
     expect(formatCell(false)).toBe('Non');
     expect(formatCell([1, 3], 'days')).toBe('J+1, J+3');
     expect(formatCell({ id: 1, nom: 'Labo Sfax' })).toBe('Labo Sfax');

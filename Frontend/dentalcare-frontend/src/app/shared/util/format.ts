@@ -49,6 +49,7 @@ const ACCENTS: Record<string, string> = {
   devit: 'dévitalisation',
   devitalisation: 'dévitalisation',
   detartrage: 'détartrage',
+  hygiene: 'hygiène',
   prothese: 'prothèse',
   creee: 'créée',
   approuvee: 'approuvée',

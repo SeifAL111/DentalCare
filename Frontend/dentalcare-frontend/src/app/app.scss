@@ -60,6 +60,11 @@ main {
     order: 3;
     width: 100%;
     flex-wrap: nowrap;
-    overflow-x: auto;
+    justify-content: space-between;
+    overflow: auto hidden;
+  }
+  nav .mdc-button {
+    padding-inline: 0.5rem;
+    font-size: 0.8125rem;
   }
 }

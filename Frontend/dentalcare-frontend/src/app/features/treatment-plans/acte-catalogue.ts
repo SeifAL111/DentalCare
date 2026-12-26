@@ -33,12 +33,12 @@ import { PlanService } from './plan.service';
           <tbody>
             @for (acte of actes(); track acte.code) {
               <tr>
-                <td>{{ acte.libelle }}</td>
-                <td><code>{{ acte.code }}</code></td>
-                <td class="num">{{ acte.dureeMinutes }} min</td>
-                <td class="num">{{ acte.tarif | number: '1.2-2' }} TND</td>
-                <td class="num">{{ acte.delaiCicatrisationJours ? acte.delaiCicatrisationJours + ' jours' : '–' }}</td>
-                <td>{{ acte.competenceRequise ? label(acte.competenceRequise) : '–' }}</td>
+                <td data-label="Acte">{{ acte.libelle }}</td>
+                <td data-label="Code"><code>{{ acte.code }}</code></td>
+                <td class="num" data-label="Durée">{{ acte.dureeMinutes }} min</td>
+                <td class="num" data-label="Tarif">{{ acte.tarif | number: '1.2-2' }} TND</td>
+                <td class="num" data-label="Cicatrisation">{{ acte.delaiCicatrisationJours ? acte.delaiCicatrisationJours + ' jours' : '–' }}</td>
+                <td data-label="Compétence">{{ acte.competenceRequise ? label(acte.competenceRequise) : '–' }}</td>
               </tr>
             }
           </tbody>
