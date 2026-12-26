@@ -15,5 +15,6 @@ public record PlanEvent(
         String acteCode,
         Integer dent,
         List<String> actesPlanifies,
-        LocalDateTime date) {
+        LocalDateTime date,
+        Long acteId) {
 }

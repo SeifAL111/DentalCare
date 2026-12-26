@@ -1,5 +1,6 @@
 package tn.esprit.dentalcare.suivi.service;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.dentalcare.suivi.dto.AlerteResponse;
@@ -9,6 +10,7 @@ import tn.esprit.dentalcare.suivi.entity.*;
 import tn.esprit.dentalcare.suivi.exception.BadRequestException;
 import tn.esprit.dentalcare.suivi.exception.ConflictException;
 import tn.esprit.dentalcare.suivi.exception.ResourceNotFoundException;
+import tn.esprit.dentalcare.suivi.messaging.SuiviEvent;
 import tn.esprit.dentalcare.suivi.repository.AlerteRepository;
 import tn.esprit.dentalcare.suivi.repository.QuestionSuiviRepository;
 import tn.esprit.dentalcare.suivi.repository.ReponsePatientRepository;
@@ -29,11 +31,14 @@ public class ReponseService {
     private final SuiviRepository suiviRepository;
     private final QuestionSuiviRepository questionSuiviRepository;
     private final AlerteRepository alerteRepository;
+    private final ApplicationEventPublisher events;
 
     public ReponseService(ReponsePatientRepository reponsePatientRepository,
                           SuiviRepository suiviRepository,
                           QuestionSuiviRepository questionSuiviRepository,
-                          AlerteRepository alerteRepository) {
+                          AlerteRepository alerteRepository,
+                          ApplicationEventPublisher events) {
+        this.events = events;
         this.reponsePatientRepository = reponsePatientRepository;
         this.suiviRepository = suiviRepository;
         this.questionSuiviRepository = questionSuiviRepository;
@@ -92,6 +97,10 @@ public class ReponseService {
 
             suivi.setStatut(StatutSuivi.EN_ALERTE);
             suiviRepository.save(suivi);
+            // Envoyé à RabbitMQ après le commit : l'agenda réserve une urgence, le dentiste est prévenu
+            events.publishEvent(SuiviEvent.de(SuiviEvent.COMPLICATION_SUSPECTEE, suivi, request.getJour(), motifAlerte));
+        } else if (suivi.getStatut() == StatutSuivi.SANS_REPONSE) {
+            suivi.setStatut(StatutSuivi.ACTIF); // le patient répond de nouveau
         }
 
         return new ReponseResponse(

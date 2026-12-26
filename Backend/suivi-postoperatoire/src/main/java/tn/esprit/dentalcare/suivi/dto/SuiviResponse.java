@@ -31,10 +31,18 @@ public class SuiviResponse {
     @Schema(description = "Date et heure d'ouverture du suivi", example = "2026-11-19T21:30:00")
     private LocalDateTime dateOuverture;
 
+    @Schema(description = "Étape du plan de traitement, si l'acte en fait partie", example = "12")
+    private Long etapePlanId;
+
     public SuiviResponse() {
     }
 
-    public SuiviResponse(Long id, String patientId, Long acteId, boolean renforce, StatutSuivi statut, Long protocoleId, String acteCode, LocalDateTime dateOuverture) {
+    public Long getEtapePlanId() {
+        return etapePlanId;
+    }
+
+    public SuiviResponse(Long id, String patientId, Long acteId, boolean renforce, StatutSuivi statut, Long protocoleId, String acteCode, LocalDateTime dateOuverture, Long etapePlanId) {
+        this.etapePlanId = etapePlanId;
         this.id = id;
         this.patientId = patientId;
         this.acteId = acteId;

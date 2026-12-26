@@ -13,12 +13,20 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:h2:mem:suivi_postoperatoire;DB_CLOSE_DELAY=-1;MODE=MySQL}
     username: ${DB_USER:sa}
     password: ${DB_PASSWORD:}
-  # Chapitre 7 — RabbitMQ (Consumer de « plan.etape.realisee »). En Docker : SPRING_RABBITMQ_HOST=rabbitmq
+  # Chapitre 7 — RabbitMQ (Producer et Consumer). En Docker : SPRING_RABBITMQ_HOST=rabbitmq
   rabbitmq:
     host: ${SPRING_RABBITMQ_HOST:localhost}
     port: ${SPRING_RABBITMQ_PORT:5672}
     username: ${SPRING_RABBITMQ_USERNAME:guest}
     password: ${SPRING_RABBITMQ_PASSWORD:guest}
+    # Un message qui échoue est retenté 3 fois (1 s, 2 s, 4 s), puis rangé dans la queue dentalcare.erreurs
+    listener:
+      simple:
+        retry:
+          enabled: true
+          max-retries: 3
+          initial-interval: 1000ms
+          multiplier: 2
   jpa:
     hibernate:
       ddl-auto: update

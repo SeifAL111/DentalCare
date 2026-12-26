@@ -19,7 +19,23 @@ public class SuiviRequest {
     @Schema(description = "Identifiant du protocole post-opératoire à appliquer", example = "1")
     private Long protocoleId;
 
+    @Schema(description = "Étape du plan de traitement, si l'acte en fait partie", example = "12")
+    private Long etapePlanId;
+
     public SuiviRequest() {
+    }
+
+    public SuiviRequest(String patientId, Long acteId, Long protocoleId, Long etapePlanId) {
+        this(patientId, acteId, protocoleId);
+        this.etapePlanId = etapePlanId;
+    }
+
+    public Long getEtapePlanId() {
+        return etapePlanId;
+    }
+
+    public void setEtapePlanId(Long etapePlanId) {
+        this.etapePlanId = etapePlanId;
     }
 
     public SuiviRequest(String patientId, Long acteId, Long protocoleId) {

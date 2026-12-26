@@ -19,8 +19,13 @@ public class Suivi {
     @Column(name = "patient_id", nullable = false)
     private String patientId;
 
-    @Column(name = "acte_id", nullable = false)
+    /** Acte de l'odontogramme ; null si l'étape du plan a été marquée réalisée à la main. */
+    @Column(name = "acte_id")
     private Long acteId;
+
+    /** Étape du plan de traitement ; null pour un acte fait en dehors d'un plan. */
+    @Column(name = "etape_plan_id")
+    private Long etapePlanId;
 
     @Column(nullable = false)
     private boolean renforce = false;
@@ -79,6 +84,14 @@ public class Suivi {
 
     public void setPatientId(String patientId) {
         this.patientId = patientId;
+    }
+
+    public Long getEtapePlanId() {
+        return etapePlanId;
+    }
+
+    public void setEtapePlanId(Long etapePlanId) {
+        this.etapePlanId = etapePlanId;
     }
 
     public Long getActeId() {

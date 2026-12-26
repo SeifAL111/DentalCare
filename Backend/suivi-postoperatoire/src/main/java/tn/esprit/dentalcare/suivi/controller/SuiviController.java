@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -15,6 +16,7 @@ import tn.esprit.dentalcare.suivi.exception.ErrorResponse;
 import tn.esprit.dentalcare.suivi.service.ReponseService;
 import tn.esprit.dentalcare.suivi.service.SuiviService;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -97,6 +99,15 @@ public class SuiviController {
                                                               @Valid @RequestBody ReponseRequest request) {
         ReponseResponse response = reponseService.enregistrerReponse(id, request);
         return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
+
+    @PostMapping("/verifier-reponses")
+    @Operation(summary = "Signaler les patients qui n'ont pas répondu",
+            description = "Fait aussi chaque heure tout seul. suiviId : un seul suivi. date : faire comme si on était ce jour-là (démo).")
+    public List<SuiviResponse> verifierReponses(
+            @RequestParam(name = "suiviId", required = false) Long suiviId,
+            @RequestParam(name = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return suiviService.verifierReponses(suiviId, date == null ? LocalDate.now() : date);
     }
 
     @PatchMapping("/{id:[0-9]+}/prendre-en-charge")

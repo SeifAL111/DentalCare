@@ -1,5 +1,6 @@
 package tn.esprit.dentalcare.suivi.service;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.dentalcare.suivi.client.RisquePatient;
@@ -11,10 +12,16 @@ import tn.esprit.dentalcare.suivi.entity.StatutSuivi;
 import tn.esprit.dentalcare.suivi.entity.Suivi;
 import tn.esprit.dentalcare.suivi.exception.ConflictException;
 import tn.esprit.dentalcare.suivi.exception.ResourceNotFoundException;
+import tn.esprit.dentalcare.suivi.messaging.SuiviEvent;
 import tn.esprit.dentalcare.suivi.repository.ProtocoleRepository;
+import tn.esprit.dentalcare.suivi.repository.ReponsePatientRepository;
 import tn.esprit.dentalcare.suivi.repository.SuiviRepository;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -28,9 +35,17 @@ public class SuiviService {
     private final SuiviRepository suiviRepository;
     private final ProtocoleRepository protocoleRepository;
     private final RisquePatient risquePatient;
+    private final ReponsePatientRepository reponseRepository;
+    private final ApplicationEventPublisher events;
+
+    /** Codes du catalogue de plan-traitement → code du protocole de suivi correspondant. */
+    private static final Map<String, String> ALIAS = Map.of("DEVIT", "DEVITALISATION");
 
     public SuiviService(SuiviRepository suiviRepository, ProtocoleRepository protocoleRepository,
-                        RisquePatient risquePatient) {
+                        RisquePatient risquePatient, ReponsePatientRepository reponseRepository,
+                        ApplicationEventPublisher events) {
+        this.reponseRepository = reponseRepository;
+        this.events = events;
         this.suiviRepository = suiviRepository;
         this.protocoleRepository = protocoleRepository;
         this.risquePatient = risquePatient;
@@ -40,17 +55,74 @@ public class SuiviService {
         Protocole protocole = protocoleRepository.findById(request.getProtocoleId())
                 .orElseThrow(() -> new ResourceNotFoundException("Protocole introuvable avec l'identifiant : " + request.getProtocoleId()));
 
-        Suivi suivi = new Suivi(
-                request.getPatientId(),
-                request.getActeId(),
-                protocole
-        );
+        if (request.getEtapePlanId() != null) {
+            Optional<Suivi> existant = suiviDeLActe(request.getPatientId(), request.getActeId(), request.getEtapePlanId());
+            if (existant.isPresent()) {
+                return mapToResponse(existant.get()); // l'étape avait déjà été marquée réalisée dans le plan
+            }
+        }
+        return mapToResponse(creer(request.getPatientId(), request.getActeId(), request.getEtapePlanId(), protocole));
+    }
 
-        if (risquePatient.protocoleRenforce(request.getPatientId(), protocole.getActeCode())) {
+    /**
+     * Ouverture par événement : renvoie false si l'acte n'a pas de protocole, ou si son suivi existe déjà
+     * (message livré deux fois, ou acte annoncé à la fois par l'odontogramme et par le plan).
+     */
+    public boolean ouvrirUneFois(String patientId, String acteCode, Long acteId, Long etapePlanId) {
+        Optional<Protocole> protocole = protocoleRepository.findByActeCode(ALIAS.getOrDefault(acteCode, acteCode));
+        if (protocole.isEmpty() || suiviDeLActe(patientId, acteId, etapePlanId).isPresent()) {
+            return false;
+        }
+        creer(patientId, acteId, etapePlanId, protocole.get());
+        return true;
+    }
+
+    /** Cherche par l'acte, puis par l'étape, et complète le numéro que le suivi ne connaissait pas encore. */
+    private Optional<Suivi> suiviDeLActe(String patientId, Long acteId, Long etapePlanId) {
+        Optional<Suivi> suivi = acteId == null ? Optional.empty()
+                : suiviRepository.findFirstByPatientIdAndActeId(patientId, acteId);
+        if (suivi.isEmpty() && etapePlanId != null) {
+            suivi = suiviRepository.findFirstByEtapePlanId(etapePlanId);
+        }
+        suivi.ifPresent(s -> {
+            s.setActeId(s.getActeId() == null ? acteId : s.getActeId());
+            s.setEtapePlanId(s.getEtapePlanId() == null ? etapePlanId : s.getEtapePlanId());
+        });
+        return suivi;
+    }
+
+    private Suivi creer(String patientId, Long acteId, Long etapePlanId, Protocole protocole) {
+        Suivi suivi = new Suivi(patientId, acteId, protocole);
+        suivi.setEtapePlanId(etapePlanId);
+        if (risquePatient.protocoleRenforce(patientId, protocole.getActeCode())) {
             suivi.setRenforce(true);
         }
-        Suivi saved = suiviRepository.save(suivi);
-        return mapToResponse(saved);
+        return suiviRepository.save(suivi);
+    }
+
+    /**
+     * Un suivi ACTIF dont un jour de contrôle est dépassé de plus d'un jour, sans réponse, passe à
+     * SANS_REPONSE et le patient est signalé une seule fois. Appelée par SansReponseJob et par
+     * POST /api/suivis/verifier-reponses. Seul le dernier contrôle dépassé compte.
+     */
+    public List<SuiviResponse> verifierReponses(Long suiviId, LocalDate date) {
+        List<SuiviResponse> signales = new ArrayList<>();
+        for (Suivi suivi : suiviRepository.findByStatut(StatutSuivi.ACTIF)) {
+            if (suiviId != null && !suiviId.equals(suivi.getId())) {
+                continue;
+            }
+            LocalDate ouverture = suivi.getDateOuverture().toLocalDate();
+            Optional<Integer> jour = suivi.getProtocole().getJours().stream()
+                    .filter(j -> date.isAfter(ouverture.plusDays(j + 1L)))
+                    .max(Integer::compare);
+            if (jour.isPresent() && !reponseRepository.existsBySuiviIdAndJour(suivi.getId(), jour.get())) {
+                suivi.setStatut(StatutSuivi.SANS_REPONSE);
+                events.publishEvent(SuiviEvent.de(SuiviEvent.PATIENT_SANS_REPONSE, suivi, jour.get(),
+                        "Aucune réponse au contrôle J+" + jour.get()));
+                signales.add(mapToResponse(suivi));
+            }
+        }
+        return signales;
     }
 
     @Transactional(readOnly = true)
@@ -105,6 +177,8 @@ public class SuiviService {
 
         suivi.setStatut(StatutSuivi.CLOTURE);
         Suivi updated = suiviRepository.save(suivi);
+        // Envoyé à RabbitMQ après le commit : le plan débloque l'étape suivante sur cette dent
+        events.publishEvent(SuiviEvent.de(SuiviEvent.CICATRISATION_CONFIRMEE, updated, null, null));
         return mapToResponse(updated);
     }
 
@@ -130,7 +204,8 @@ public class SuiviService {
                 suivi.getStatut(),
                 suivi.getProtocole().getId(),
                 suivi.getProtocole().getActeCode(),
-                suivi.getDateOuverture()
+                suivi.getDateOuverture(),
+                suivi.getEtapePlanId()
         );
     }
 }

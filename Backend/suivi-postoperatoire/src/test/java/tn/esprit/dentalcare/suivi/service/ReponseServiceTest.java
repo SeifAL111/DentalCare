@@ -7,6 +7,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import tn.esprit.dentalcare.suivi.dto.ReponseRequest;
 import tn.esprit.dentalcare.suivi.dto.ReponseResponse;
 import tn.esprit.dentalcare.suivi.entity.*;
@@ -39,6 +40,9 @@ class ReponseServiceTest {
 
     @Mock
     private AlerteRepository alerteRepository;
+
+    @Mock
+    private ApplicationEventPublisher events;
 
     @InjectMocks
     private ReponseService reponseService;
