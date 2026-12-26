@@ -23,6 +23,6 @@ public final class AvisDossier {
     public record Protocole(Long id, String acteCode) {
     }
 
-    public record OuvertureSuivi(String patientId, Long acteId, Long protocoleId) {
+    public record OuvertureSuivi(String patientId, Long acteId, Long protocoleId, Long etapePlanId) {
     }
 }

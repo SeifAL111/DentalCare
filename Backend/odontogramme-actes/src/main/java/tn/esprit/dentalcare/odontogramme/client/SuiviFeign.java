@@ -23,9 +23,9 @@ public class SuiviFeign implements SuiviPort {
     }
 
     @Override
-    public void ouvrirApresActe(String patientId, Long acteId, String typeActe) {
+    public void ouvrirApresActe(String patientId, Long acteId, Long etapePlanId, String typeActe) {
         disjoncteur.run(() -> {
-            ouvrirSuivi(patientId, acteId, typeActe);
+            ouvrirSuivi(patientId, acteId, etapePlanId, typeActe);
             return null;
         }, panne -> {
             log.warn("Suivi post-opératoire injoignable après l'acte {} : {}", acteId, panne.getMessage());
@@ -33,7 +33,7 @@ public class SuiviFeign implements SuiviPort {
         });
     }
 
-    private void ouvrirSuivi(String patientId, Long acteId, String typeActe) {
+    private void ouvrirSuivi(String patientId, Long acteId, Long etapePlanId, String typeActe) {
         List<AvisDossier.Protocole> protocoles = client.protocoles();
         Long protocoleId = protocoles == null ? null : protocoles.stream()
                 .filter(protocole -> typeActe.equals(protocole.acteCode()))
@@ -44,7 +44,7 @@ public class SuiviFeign implements SuiviPort {
             log.info("Aucun protocole de suivi pour {}", typeActe);
             return;
         }
-        client.ouvrir(new AvisDossier.OuvertureSuivi(patientId, acteId, protocoleId));
+        client.ouvrir(new AvisDossier.OuvertureSuivi(patientId, acteId, protocoleId, etapePlanId));
         log.info("Suivi ouvert pour {} après l'acte {}", patientId, acteId);
     }
 }

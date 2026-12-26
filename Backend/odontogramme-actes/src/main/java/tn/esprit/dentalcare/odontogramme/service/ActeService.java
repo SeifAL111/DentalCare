@@ -1,5 +1,6 @@
 package tn.esprit.dentalcare.odontogramme.service;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.dentalcare.odontogramme.client.DossierMedicalPort;
@@ -10,6 +11,7 @@ import tn.esprit.dentalcare.odontogramme.domain.EvenementDentaire;
 import tn.esprit.dentalcare.odontogramme.domain.TypeActe;
 import tn.esprit.dentalcare.odontogramme.dto.ActeRequest;
 import tn.esprit.dentalcare.odontogramme.dto.ActeResponse;
+import tn.esprit.dentalcare.odontogramme.messaging.ActeEvent;
 import tn.esprit.dentalcare.odontogramme.repository.ActeRepository;
 import tn.esprit.dentalcare.odontogramme.repository.EvenementDentaireRepository;
 
@@ -37,9 +39,11 @@ public class ActeService {
     private final EvenementDentaireRepository evenements;
     private final DossierMedicalPort dossier;
     private final SuiviPort suivi;
+    private final ApplicationEventPublisher events;
 
     public ActeService(ActeRepository actes, EvenementDentaireRepository evenements,
-                       DossierMedicalPort dossier, SuiviPort suivi) {
+                       DossierMedicalPort dossier, SuiviPort suivi, ApplicationEventPublisher events) {
+        this.events = events;
         this.actes = actes;
         this.evenements = evenements;
         this.dossier = dossier;
@@ -84,8 +88,11 @@ public class ActeService {
                 date, acte.getId(), "Acte n°" + acte.getId() + " : " + requete.typeActe()));
 
         if (ACTES_AVEC_CONSENTEMENT.contains(requete.typeActe())) {
-            suivi.ouvrirApresActe(requete.patientId(), acte.getId(), requete.typeActe().name());
+            suivi.ouvrirApresActe(requete.patientId(), acte.getId(), requete.etapePlanId(), requete.typeActe().name());
         }
+
+        // Sent to RabbitMQ after the commit: Plan marks the step done, Suivi opens the follow-up if it was down
+        events.publishEvent(ActeEvent.realise(acte));
 
         return ActeResponse.from(acte, evenement);
     }

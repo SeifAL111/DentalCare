@@ -8,6 +8,6 @@ import org.springframework.stereotype.Component;
 public class SuiviHorsLigne implements SuiviPort {
 
     @Override
-    public void ouvrirApresActe(String patientId, Long acteId, String typeActe) {
+    public void ouvrirApresActe(String patientId, Long acteId, Long etapePlanId, String typeActe) {
     }
 }
