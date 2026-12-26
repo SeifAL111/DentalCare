@@ -10,7 +10,11 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { AuthService } from '../../core/auth/auth.service';
 import { ApiClient } from '../../core/services/api-client';
 import { describeHttpError } from '../../core/services/http-error';
-import { Column, RowAction, SERVICE_PAGES } from '../models/service-pages';
+import { ReponseDialog } from '../../features/follow-up/reponse-dialog';
+import { VerificationDialog } from '../../features/follow-up/verification-dialog';
+import { CommandeDialog } from '../../features/laboratory/commande-dialog';
+import { ActeDialog } from '../../features/odontogram/acte-dialog';
+import { Column, FormButton, RowAction, SERVICE_PAGES } from '../models/service-pages';
 import { BookingDialog } from '../ui/booking-dialog';
 import { ConfirmDialog } from '../ui/confirm-dialog';
 import { RecordDialog } from '../ui/record-dialog';
@@ -18,6 +22,8 @@ import { StatusBadge } from '../ui/status-badge';
 import { formatCell, statutLabel } from '../util/format';
 
 type Row = Record<string, unknown>;
+
+const FORMULAIRES = { acte: ActeDialog, reponse: ReponseDialog, verification: VerificationDialog, commande: CommandeDialog };
 
 /** Affiche en tableau la réponse JSON d'un endpoint GET d'un microservice. */
 @Component({
@@ -30,7 +36,12 @@ type Row = Record<string, unknown>;
           <h1 class="page-title">{{ p.title }}</h1>
           <p class="muted">{{ p.description }}</p>
         </div>
-        <button mat-stroked-button type="button" (click)="load(p.path)" [disabled]="loading()">Actualiser</button>
+        <div class="row-actions">
+          @if (p.create; as create) {
+            <button mat-flat-button type="button" (click)="openForm(create)">{{ create.label }}</button>
+          }
+          <button mat-stroked-button type="button" (click)="load(p.path)" [disabled]="loading()">Actualiser</button>
+        </div>
       </header>
 
       @if (loading()) {
@@ -82,6 +93,9 @@ type Row = Record<string, unknown>;
                         @if (p.record) {
                           <button mat-stroked-button type="button" (click)="openRecord(row)">Ouvrir</button>
                         }
+                        @for (form of formsFor(row); track form.label) {
+                          <button mat-stroked-button type="button" (click)="openForm(form, row)">{{ form.label }}</button>
+                        }
                         @for (action of actionsFor(row); track action.label) {
                           <button mat-stroked-button type="button" (click)="run(action, row)" [disabled]="busy()">{{ action.label }}</button>
                         }
@@ -129,7 +143,7 @@ export class ResourceList {
   protected readonly busy = signal(false);
   protected readonly hasActions = computed(() => {
     const p = this.page();
-    return !!(p?.booking || p?.record || p?.actions);
+    return !!(p?.booking || p?.record || p?.actions || p?.forms);
   });
 
   /** Colonnes déclarées dans SERVICE_PAGES, limitées à celles que le service renvoie. */
@@ -165,7 +179,24 @@ export class ResourceList {
   }
 
   protected actionsFor(row: Row): RowAction[] {
-    return (this.page()?.actions ?? []).filter((action) => action.statut === row['statut']);
+    return (this.page()?.actions ?? []).filter((action) => [action.statut].flat().includes(String(row['statut'])));
+  }
+
+  protected formsFor(row: Row): FormButton[] {
+    return (this.page()?.forms ?? []).filter((form) => form.statuts?.includes(String(row['statut'])));
+  }
+
+  /** Le formulaire se ferme avec un message si l'enregistrement a réussi. */
+  protected openForm(button: FormButton, row?: Row): void {
+    this.dialog
+      .open<unknown, Row | undefined, string>(FORMULAIRES[button.form], { data: row, width: '480px' })
+      .afterClosed()
+      .subscribe((message) => {
+        if (message) {
+          this.done.set(message);
+          this.load(this.page()!.path);
+        }
+      });
   }
 
   protected openRecord(row: Row): void {

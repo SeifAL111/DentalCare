@@ -11,13 +11,21 @@ export interface Column {
 /** Bouton d'une ligne : appelle un PATCH du microservice après confirmation. */
 export interface RowAction {
   label: string;
-  /** Statut dans lequel le bouton est proposé. */
-  statut: string;
+  /** Statuts dans lesquels le bouton est proposé. */
+  statut: string | string[];
   /** Adresse appelée ; user = utilisateur connecté (Keycloak). */
   path: (id: unknown, user: string) => string;
   title: string;
   text: string;
   done: string;
+}
+
+/** Bouton qui ouvre un petit formulaire (voir FORMULAIRES dans resource-list.ts). */
+export interface FormButton {
+  label: string;
+  form: 'acte' | 'reponse' | 'verification' | 'commande';
+  /** Sur une ligne : statuts dans lesquels le bouton est proposé. */
+  statuts?: string[];
 }
 
 /** Pages de consultation des autres microservices (toutes via l'API Gateway). */
@@ -34,6 +42,10 @@ export interface ServicePage {
   /** Affiche « Ouvrir » : le dossier médical complet, en lecture seule. */
   record?: boolean;
   actions?: RowAction[];
+  /** Formulaire de création, en haut de la page. */
+  create?: FormButton;
+  /** Formulaires proposés sur chaque ligne. */
+  forms?: FormButton[];
 }
 
 /** Fait passer une commande de prothèse d'un statut au suivant. */
@@ -43,6 +55,8 @@ function commande(label: string, statut: string, suivant: string, text: string):
     title: `${label} ?`, done: 'Commande mise à jour.',
   };
 }
+
+const SUIVI_OUVERT = ['ACTIF', 'SANS_REPONSE', 'EN_ALERTE', 'PRIS_EN_CHARGE'];
 
 export const SERVICE_PAGES: ServicePage[] = [
   {
@@ -63,6 +77,13 @@ export const SERVICE_PAGES: ServicePage[] = [
     key: 'rendez-vous', title: 'Rendez-vous', service: 'agenda-clinique', path: '/api/rdv',
     description: 'Créneaux réservés, par patient et par praticien.',
     empty: 'Aucun rendez-vous réservé.',
+    actions: [
+      {
+        label: 'Annuler le rendez-vous', statut: 'CONFIRME', path: (id) => `/api/rdv/${id}/annuler`,
+        title: 'Annuler ce rendez-vous ?', text: "Le créneau est libéré et offert 15 minutes au premier patient de la liste d'attente qui convient.",
+        done: 'Rendez-vous annulé (événement RabbitMQ creneau.libere).',
+      },
+    ],
     columns: [
       { key: 'patientId', label: 'Patient', type: 'person' },
       { key: 'acteCode', label: 'Acte', type: 'code' },
@@ -97,6 +118,21 @@ export const SERVICE_PAGES: ServicePage[] = [
     ],
   },
   {
+    key: 'actes', title: 'Actes réalisés', service: 'odontogramme-actes', path: '/api/actes/recents',
+    description: 'Les 50 derniers actes enregistrés sur les dents des patients.',
+    empty: 'Aucun acte enregistré.',
+    create: { label: 'Enregistrer un acte', form: 'acte' },
+    columns: [
+      { key: 'id', label: 'N°' },
+      { key: 'patientId', label: 'Patient', type: 'person' },
+      { key: 'dent', label: 'Dent' },
+      { key: 'typeActe', label: 'Acte', type: 'code' },
+      { key: 'date', label: 'Date', type: 'datetime' },
+      { key: 'etapePlanId', label: 'Étape du plan' },
+      { key: 'dentisteId', label: 'Dentiste', type: 'person' },
+    ],
+  },
+  {
     key: 'laboratoires', title: 'Laboratoires', service: 'laboratoire-protheses', path: '/api/laboratoires',
     description: 'Laboratoires partenaires et leurs coordonnées.',
     empty: 'Aucun laboratoire.',
@@ -122,6 +158,7 @@ export const SERVICE_PAGES: ServicePage[] = [
   {
     key: 'protheses', title: 'Commandes de prothèses', service: 'laboratoire-protheses', path: '/api/protheses',
     description: 'Créées par RabbitMQ quand un plan avec couronne est accepté.',
+    create: { label: 'Nouvelle commande', form: 'commande' },
     empty: 'Aucune commande.',
     actions: [
       commande('Accepter', 'EN_ATTENTE', 'ACCEPTEE', 'Le laboratoire prend la commande.'),
@@ -163,6 +200,30 @@ export const SERVICE_PAGES: ServicePage[] = [
       { key: 'jours', label: 'Jours de contrôle', type: 'days' },
       { key: 'consignes', label: 'Consignes' },
       { key: 'questions', label: 'Questions', type: 'count' },
+    ],
+  },
+  {
+    key: 'suivis', title: 'Suivis post-opératoires', service: 'suivi-postoperatoire', path: '/api/suivis',
+    description: 'Ouverts quand un acte est réalisé et qu’un protocole existe.',
+    empty: 'Aucun suivi.',
+    forms: [
+      { label: 'Enregistrer une réponse', form: 'reponse', statuts: SUIVI_OUVERT },
+      { label: 'Vérifier les réponses', form: 'verification', statuts: ['ACTIF'] },
+    ],
+    actions: [
+      {
+        label: 'Clôturer', statut: SUIVI_OUVERT, path: (id) => `/api/suivis/${id}/cloturer`,
+        title: 'Clôturer ce suivi ?', text: "La cicatrisation est confirmée : l'étape suivante du plan sur cette dent est débloquée. Un suivi clôturé ne peut pas être rouvert.",
+        done: 'Suivi clôturé (événement RabbitMQ suivi.cicatrisation.confirmee).',
+      },
+    ],
+    columns: [
+      { key: 'id', label: 'N°' },
+      { key: 'patientId', label: 'Patient', type: 'person' },
+      { key: 'acteCode', label: 'Acte', type: 'code' },
+      { key: 'renforce', label: 'Suivi renforcé' },
+      { key: 'dateOuverture', label: 'Ouvert le', type: 'datetime' },
+      { key: 'statut', label: 'Statut', type: 'status' },
     ],
   },
   {

@@ -157,4 +157,17 @@ describe('ResourceList', () => {
   it('permet d’ouvrir un dossier médical', async () => {
     expect((await lignes(dossiers, 'dossiers', true))[0].at(-1)).toBe('Ouvrir');
   });
+
+  it('propose les formulaires sur les suivis encore ouverts', async () => {
+    const suivis = ['ACTIF', 'SANS_REPONSE', 'CLOTURE'].map((statut, id) => ({ id, statut }));
+    const actions = (await lignes(suivis, 'suivis')).map((l) => l.at(-1)?.replace(/\s+/g, ' '));
+    expect(actions[0]).toBe('Enregistrer une réponseVérifier les réponsesClôturer');
+    expect(actions[1]).toBe('Enregistrer une réponseClôturer');
+    expect(actions[2]).toBe('');
+  });
+
+  it('permet d’annuler un rendez-vous confirmé seulement', async () => {
+    const rdv = ['CONFIRME', 'ANNULE'].map((statut, id) => ({ id, statut }));
+    expect((await lignes(rdv, 'rendez-vous')).map((l) => l.at(-1))).toEqual(['Annuler le rendez-vous', '']);
+  });
 });
