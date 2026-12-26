@@ -15,6 +15,34 @@ Dental care pathway platform — microservices (AWD module).
 | Ahmed Guesmi | Odontogramme & Actes |
 | Youssef Ayachi | Suivi Post-opératoire |
 
+## Run everything with Docker (recommended)
+
+Needs Docker Desktop only. The first build takes several minutes (Maven and npm download everything once).
+
+```bash
+cd "/Users/ahmedbejaoui/Desktop/projet awd/DentalCare"
+docker compose up -d --build
+docker compose ps          # wait until the services are running
+docker compose logs -f plan-traitement   # follow one service
+docker compose down        # stop (add -v to also delete the databases)
+```
+
+| What | URL | Login |
+|---|---|---|
+| Angular front-end | http://localhost:4200 | `ahmed` / `ahmed123` (admin) or `amine` / `amine123` (user) |
+| API Gateway | http://localhost:8080 | Bearer token from Keycloak |
+| Eureka | http://localhost:8761 | - |
+| Keycloak console | http://localhost:8180 | `admin` / `admin` |
+| RabbitMQ console | http://localhost:15672 | `guest` / `guest` |
+
+In Docker, Odontogramme and Suivi use **MySQL**, Labo and Coordination use **PostgreSQL**, and the other services keep H2. Each service has its own database.
+
+To run the services with Maven instead, start only the infrastructure in Docker:
+
+```bash
+docker compose up -d keycloak rabbitmq mysql postgres
+```
+
 ## What you need
 
 - **Java 17**
@@ -46,7 +74,23 @@ OpenFeign (service-to-service):
 - Suivi → Dossier (risk factors)
 - Agenda → Plan (act duration; local fallback if Plan is down)
 
-Not in this sprint: RabbitMQ (S7), Keycloak (S8), full Docker (S9).
+RabbitMQ (asynchronous, topic exchange `dentalcare.plan.events`):
+
+| Event (routing key) | Producer | Consumer | Effect |
+|---|---|---|---|
+| `plan.accepte` | Plan de Traitement (`PATCH /api/plans/{id}/accepter`) | Agenda Clinique (queue `agenda.plans-acceptes`) | Agenda is told which acts must be booked |
+| `plan.etape.realisee` | Plan de Traitement (`POST /api/plans/{id}/etapes/{etapeId}/realiser`) | Suivi Post-opératoire (queue `suivi.etapes-realisees`) | A follow-up is opened automatically when a protocol exists for the act (e.g. `DEVIT` → `DEVITALISATION`) |
+
+Events are sent after the database commit. If RabbitMQ is down, the plan action still succeeds and the failure is logged. Consumers ignore duplicates (idempotent).
+
+Keycloak (security, realm `dentalcare`, see [keycloak/README.md](keycloak/README.md)):
+
+- The gateway is an OAuth2 resource server: no token or a bad token gives **401**.
+- `DELETE /api/**` needs the `admin` role, otherwise **403**.
+- Swagger, `/docs/**`, `/eureka/**` and `/actuator/health` stay public.
+- For a demo without Keycloak: start the gateway with `SECURITY_ENABLED=false`.
+
+Docker: one Dockerfile per service, `docker-compose.yml` at the root (see above).
 
 ## Ports
 
@@ -106,7 +150,9 @@ cd Backend/api-gateway && mvn spring-boot:run
 
 Background (no windows): `./scripts/start-s5.sh`
 
-### Frontend (optional)
+### Frontend
+
+Needs Keycloak running (`docker compose up -d keycloak`) and the gateway.
 
 ```bash
 cd Frontend/dentalcare-frontend
@@ -114,6 +160,9 @@ npm install
 npm start
 # http://localhost:4200  (use localhost, not 127.0.0.1)
 ```
+
+You are sent to the Keycloak login page first. The app then calls only the gateway, with your token.
+Screens: treatment plans (create, propose, accept, realise steps, invoices), act catalog, and read-only pages for the other services.
 
 ## Second instance (load balancing demo)
 
@@ -148,8 +197,13 @@ Show Eureka `(2)` for the load-balancing story, then stop the extras before CRUD
 
 Prefer **Chrome** or `curl` for JSON. Safari / some IDE previews show a blank page.
 
+The gateway now asks for a Keycloak token. Get one, then call the gateway:
+
 ```bash
-curl -s http://localhost:8080/api/actes-catalogue | python3 -m json.tool
+TOKEN=$(curl -s -d client_id=dentalcare-gateway -d client_secret=dentalcare-gateway-secret \
+  -d grant_type=password -d username=ahmed -d password=ahmed123 \
+  http://localhost:8180/realms/dentalcare/protocol/openid-connect/token | python3 -c 'import sys,json;print(json.load(sys.stdin)["access_token"])')
+curl -s -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/actes-catalogue | python3 -m json.tool
 ```
 
 After a restart, wait ~5–10 s before calling the Gateway so it refreshes Eureka.
@@ -178,6 +232,9 @@ DentalCare/
 │   ├── coordination-intelligente/
 │   └── config-server/
 ├── Frontend/dentalcare-frontend/
+├── keycloak/          (realm export, imported by Docker)
+├── docker/            (database init scripts)
+├── docker-compose.yml
 ├── Documentation/
 ├── README.md
 └── README-DEMO.md
@@ -186,6 +243,7 @@ DentalCare/
 ## Stack
 
 - Java 17 · Spring Boot 4.1.2 · Spring Cloud 2025.1.4
-- Eureka · Spring Cloud Gateway · OpenFeign
-- H2 (demo) · PostgreSQL (Labo, Coordination)
-- Angular frontend
+- Eureka · Spring Cloud Gateway · OpenFeign · RabbitMQ · Keycloak
+- H2 · MySQL (Odontogramme, Suivi) · PostgreSQL (Labo, Coordination)
+- Angular frontend (keycloak-js)
+- Docker · Docker Compose

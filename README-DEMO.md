@@ -1,6 +1,8 @@
 # Friday demo and endpoint tests
 
 Everything below goes through the API Gateway: `http://localhost:8080`.
+
+Since the Keycloak step, the gateway needs a token. For this script either add `-H "Authorization: Bearer $TOKEN"` to each `curl` (see README, Quick checks), or start the gateway with `SECURITY_ENABLED=false`.
 Eureka is only to show that the services are registered: `http://localhost:8761`.
 
 A browser often shows a blank page for these URLs because the response is JSON.
