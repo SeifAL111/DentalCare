@@ -1,134 +1,245 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { AuthService } from '../../core/auth/auth.service';
+import { MatDialog } from '@angular/material/dialog';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { take, timer } from 'rxjs';
 import { describeHttpError } from '../../core/services/http-error';
-import { Echeance, Etape, Facture, Plan } from './plan.models';
+import { ConfirmData, ConfirmDialog } from '../../shared/ui/confirm-dialog';
+import { StatusBadge } from '../../shared/ui/status-badge';
+import { codeLabel, personName } from '../../shared/util/format';
+import { Acte, ActeAPlanifier, Echeance, Etape, Facture, Plan, StatutPlan, Suivi } from './plan.models';
 import { PlanService } from './plan.service';
+
+type Action = 'proposer' | 'accepter' | 'demarrer' | 'abandonner';
+
+/** Parcours normal d'un plan ; ABANDONNE en sort à tout moment. */
+const PARCOURS: { statut: StatutPlan; label: string }[] = [
+  { statut: 'BROUILLON', label: 'Brouillon' },
+  { statut: 'PROPOSE', label: 'Proposé' },
+  { statut: 'ACCEPTE', label: 'Accepté' },
+  { statut: 'EN_COURS', label: 'En cours' },
+  { statut: 'TERMINE', label: 'Terminé' },
+];
 
 @Component({
   selector: 'app-plan-detail',
-  imports: [RouterLink, DatePipe, MatButtonModule, MatCardModule],
+  imports: [RouterLink, DatePipe, DecimalPipe, MatButtonModule, MatProgressBarModule, StatusBadge],
   template: `
-    <a mat-button routerLink="/plans">← Retour aux plans</a>
+    <a class="back" routerLink="/plans">← Tous les plans</a>
 
     @if (plan(); as p) {
-      <h1 class="page-title">Plan n° {{ p.id }} · {{ p.patientId }}</h1>
-      <p>Statut : <strong>{{ p.statut }}</strong> · devis : {{ p.devis?.montantTotal ?? '-' }} TND</p>
+      <header class="page-header">
+        <div>
+          <h1 class="page-title">Plan n° {{ p.id }} · {{ name(p.patientId) }}</h1>
+          <p>
+            <app-status [value]="p.statut" />
+            <span class="devis">Devis : <strong>{{ p.devis ? (p.devis.montantTotal | number: '1.2-2') + ' TND' : '–' }}</strong></span>
+          </p>
+        </div>
+        <div class="actions">
+          @switch (p.statut) {
+            @case ('BROUILLON') {
+              <button mat-flat-button (click)="transition('proposer')" [disabled]="busy()">Proposer au patient</button>
+            }
+            @case ('PROPOSE') {
+              <button mat-flat-button (click)="transition('accepter')" [disabled]="busy()">Accepter le plan</button>
+            }
+            @case ('ACCEPTE') {
+              <button mat-flat-button (click)="transition('demarrer')" [disabled]="busy()">Démarrer les soins</button>
+            }
+          }
+          @if (p.statut !== 'TERMINE' && p.statut !== 'ABANDONNE') {
+            <button mat-stroked-button (click)="abandon()" [disabled]="busy()">Abandonner</button>
+          }
+          <button mat-stroked-button class="danger" (click)="remove()" [disabled]="busy() || p.statut !== 'BROUILLON'"
+                  title="Réservé au rôle admin, et seulement pour un brouillon">
+            Supprimer
+          </button>
+        </div>
+      </header>
 
-      <div class="actions">
-        @if (p.statut === 'BROUILLON') {
-          <button mat-flat-button (click)="transition('proposer')">Proposer au patient</button>
-        }
-        @if (p.statut === 'PROPOSE') {
-          <button mat-flat-button (click)="transition('accepter')">Accepter (publie « plan.accepte »)</button>
-        }
-        @if (p.statut === 'ACCEPTE') {
-          <button mat-flat-button (click)="transition('demarrer')">Démarrer</button>
-        }
-        @if (p.statut !== 'TERMINE' && p.statut !== 'ABANDONNE') {
-          <button mat-stroked-button (click)="transition('abandonner')">Abandonner</button>
-        }
-        <button mat-stroked-button class="danger" (click)="remove()" [title]="auth.isAdmin() ? '' : 'Réservé au rôle admin (403)'">
-          Supprimer
-        </button>
-      </div>
       @if (message()) {
-        <p [class.error]="isError()">{{ message() }}</p>
+        <p class="notice" [class.error]="isError()" [attr.role]="isError() ? 'alert' : 'status'">{{ message() }}</p>
       }
 
-      <h2>Étapes</h2>
-      <table class="data">
-        <thead><tr><th>Ordre</th><th>Acte</th><th>Dent</th><th>Statut</th><th></th></tr></thead>
-        <tbody>
-          @for (etape of p.etapes; track etape.id) {
-            <tr>
-              <td>{{ etape.ordre }}</td>
-              <td>{{ etape.acteCode }}</td>
-              <td>{{ etape.dent ?? '-' }}</td>
-              <td>{{ etape.statut }}</td>
-              <td>
-                @if (canRealise(p, etape)) {
-                  <button mat-button (click)="realiser(etape)">Réaliser (publie « plan.etape.realisee »)</button>
-                }
-              </td>
-            </tr>
+      @if (p.statut !== 'ABANDONNE') {
+        <ol class="parcours" aria-label="Avancement du plan">
+          @for (step of parcours; track step.statut; let i = $index) {
+            <li [class.done]="i < position()" [class.current]="i === position()"
+                [attr.aria-current]="i === position() ? 'step' : null">{{ step.label }}</li>
           }
-        </tbody>
-      </table>
+        </ol>
+      }
+
+      <h2 class="section-title">Étapes</h2>
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr><th scope="col">Ordre</th><th scope="col">Acte</th><th scope="col">Dent</th><th scope="col">Statut</th><th scope="col">Action</th></tr>
+          </thead>
+          <tbody>
+            @for (etape of p.etapes; track etape.id) {
+              <tr>
+                <td>{{ etape.ordre }}</td>
+                <td>{{ acteLabel(etape.acteCode) }}</td>
+                <td>{{ etape.dent ?? '–' }}</td>
+                <td><app-status [value]="etape.statut" /></td>
+                <td>
+                  @if (etape.id === nextEtapeId()) {
+                    <button mat-stroked-button (click)="realiser(etape)" [disabled]="busy()">Marquer réalisée</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
 
       <div class="columns">
         <section>
-          <h2>Factures</h2>
-          <table class="data">
-            <thead><tr><th>#</th><th>Étape</th><th>Montant</th><th>Émise le</th></tr></thead>
-            <tbody>
-              @for (f of factures(); track f.id) {
-                <tr><td>{{ f.id }}</td><td>{{ f.etapeId }}</td><td>{{ f.montant }}</td><td>{{ f.emiseLe | date: 'short' }}</td></tr>
-              } @empty {
-                <tr><td colspan="4" class="muted">Aucune facture.</td></tr>
-              }
-            </tbody>
-          </table>
+          <h2 class="section-title">Rendez-vous à prendre</h2>
+          <p class="muted">Envoyés à l'agenda par RabbitMQ quand le plan est accepté.</p>
+          <ul class="list">
+            @for (acte of rdvAPrendre(); track acte.id) {
+              <li><span>{{ acteLabel(acte.acteCode) }}</span><span class="muted">reçu le {{ acte.recuLe | date: 'd MMM, HH:mm' }}</span></li>
+            } @empty {
+              <li class="muted">{{ agendaDown() ? 'Agenda indisponible pour le moment.' : 'Aucun acte en attente de rendez-vous.' }}</li>
+            }
+          </ul>
         </section>
         <section>
-          <h2>Échéancier</h2>
-          <table class="data">
-            <thead><tr><th>Date limite</th><th>Montant</th><th>Réglée</th></tr></thead>
-            <tbody>
-              @for (e of echeances(); track e.id) {
-                <tr><td>{{ e.dateLimite }}</td><td>{{ e.montant }}</td><td>{{ e.reglee ? 'oui' : 'non' }}</td></tr>
-              } @empty {
-                <tr><td colspan="3" class="muted">Aucune échéance.</td></tr>
-              }
-            </tbody>
-          </table>
+          <h2 class="section-title">Suivis ouverts</h2>
+          <p class="muted">Ouverts par RabbitMQ quand une étape est réalisée et qu'un protocole existe.</p>
+          <ul class="list">
+            @for (suivi of suivisDuPlan(); track suivi.id) {
+              <li>
+                <span>{{ acteLabel(suivi.acteCode) }}{{ suivi.renforce ? ' (renforcé)' : '' }}</span>
+                <app-status [value]="suivi.statut" />
+              </li>
+            } @empty {
+              <li class="muted">{{ suiviDown() ? 'Suivi indisponible pour le moment.' : 'Aucun suivi ouvert pour ce plan.' }}</li>
+            }
+          </ul>
+        </section>
+        <section>
+          <h2 class="section-title">Factures</h2>
+          <ul class="list">
+            @for (f of factures(); track f.id) {
+              <li><span>Facture n° {{ f.id }} · {{ f.emiseLe | date: 'd MMM yyyy' }}</span><strong>{{ f.montant | number: '1.2-2' }} TND</strong></li>
+            } @empty {
+              <li class="muted">Aucune facture. Une facture est créée à chaque étape réalisée.</li>
+            }
+          </ul>
+        </section>
+        <section>
+          <h2 class="section-title">Échéancier</h2>
+          <ul class="list">
+            @for (e of echeances(); track e.id) {
+              <li><span>{{ e.dateLimite | date: 'd MMM yyyy' }} · {{ e.reglee ? 'réglée' : 'à régler' }}</span><strong>{{ e.montant | number: '1.2-2' }} TND</strong></li>
+            } @empty {
+              <li class="muted">Aucune échéance.</li>
+            }
+          </ul>
         </section>
       </div>
     } @else if (message()) {
-      <p class="error">{{ message() }}</p>
+      <p class="notice error" role="alert">{{ message() }}</p>
     } @else {
-      <p>Chargement…</p>
+      <mat-progress-bar mode="indeterminate" aria-label="Chargement" />
     }
   `,
   styles: `
-    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; }
-    .danger { color: var(--mat-sys-error); }
-    .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .back { display: inline-block; margin-bottom: 0.75rem; color: var(--mat-sys-primary); }
+    .devis { margin-left: 0.75rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .danger:not(:disabled) { color: var(--mat-sys-error); }
+    .parcours { display: flex; gap: 0.5rem; list-style: none; padding: 0; margin: 1.25rem 0; overflow-x: auto; }
+    .parcours li {
+      flex: 1; min-width: 78px; padding-top: 0.5rem; border-top: 4px solid var(--mat-sys-outline-variant);
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .parcours .done { border-color: var(--mat-sys-primary); }
+    .parcours .current { border-color: var(--mat-sys-primary); color: var(--mat-sys-primary); font-weight: 500; }
+    .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 1.5rem; }
+    .columns p { margin: -0.25rem 0 0.75rem; }
+    .list { list-style: none; margin: 0; padding: 0; }
+    .list li {
+      display: flex; justify-content: space-between; gap: 1rem; padding: 0.65rem 0;
+      border-top: 1px solid var(--mat-sys-outline-variant);
+    }
   `,
 })
 export class PlanDetail {
   private readonly service = inject(PlanService);
   private readonly router = inject(Router);
-  protected readonly auth = inject(AuthService);
+  private readonly dialog = inject(MatDialog);
+  private readonly destroyRef = inject(DestroyRef);
 
   /** Paramètre de route :id */
   readonly id = input.required<string>();
 
   protected readonly plan = signal<Plan | null>(null);
+  protected readonly actes = signal<Acte[]>([]);
   protected readonly factures = signal<Facture[]>([]);
   protected readonly echeances = signal<Echeance[]>([]);
+  protected readonly aPlanifier = signal<ActeAPlanifier[]>([]);
+  protected readonly suivis = signal<Suivi[]>([]);
+  protected readonly agendaDown = signal(false);
+  protected readonly suiviDown = signal(false);
   protected readonly message = signal('');
   protected readonly isError = signal(false);
+  protected readonly busy = signal(false);
+
+  protected readonly parcours = PARCOURS;
+  protected readonly name = personName;
+  protected readonly position = computed(() => PARCOURS.findIndex((s) => s.statut === this.plan()?.statut));
+
+  /** plan-traitement impose l'ordre : seule la première étape non réalisée peut l'être. */
+  protected readonly nextEtapeId = computed(() => {
+    const plan = this.plan();
+    if (!plan || (plan.statut !== 'ACCEPTE' && plan.statut !== 'EN_COURS')) {
+      return null;
+    }
+    const todo = plan.etapes.filter((e) => e.statut !== 'REALISEE').sort((a, b) => a.ordre - b.ordre);
+    return todo[0]?.id ?? null;
+  });
+
+  /** Un acte déjà réalisé n'a plus besoin de rendez-vous. */
+  protected readonly rdvAPrendre = computed(() => {
+    const aFaire = new Set(this.plan()?.etapes.filter((e) => e.statut !== 'REALISEE').map((e) => e.acteCode));
+    return this.aPlanifier().filter((acte) => aFaire.has(acte.acteCode));
+  });
+
+  protected readonly suivisDuPlan = computed(() => {
+    const etapes = new Set(this.plan()?.etapes.map((e) => e.id));
+    return this.suivis().filter((s) => etapes.has(s.acteId));
+  });
 
   constructor() {
     effect(() => this.load(Number(this.id())));
+    this.service.catalogue().subscribe({ next: (actes) => this.actes.set(actes), error: () => this.actes.set([]) });
   }
 
-  protected canRealise(plan: Plan, etape: Etape): boolean {
-    return (plan.statut === 'ACCEPTE' || plan.statut === 'EN_COURS') && etape.statut !== 'REALISEE';
+  protected acteLabel(code: string): string {
+    return this.actes().find((acte) => acte.code === code)?.libelle ?? codeLabel(code);
   }
 
-  protected transition(action: 'proposer' | 'accepter' | 'demarrer' | 'abandonner'): void {
+  protected transition(action: Action): void {
     const plan = this.plan();
     if (!plan) return;
+    this.busy.set(true);
     this.service.transition(plan.id, action).subscribe({
       next: (updated) => {
         this.plan.set(updated);
-        this.info(`Plan ${updated.statut}`);
-        this.loadFinance(updated.id);
+        this.info(
+          action === 'accepter'
+            ? "Plan accepté. L'agenda est prévenu par RabbitMQ (événement plan.accepte)."
+            : 'Le plan est à jour.',
+        );
+        this.refreshAfterEvent(updated);
       },
       error: (err) => this.fail(err),
     });
@@ -137,43 +248,96 @@ export class PlanDetail {
   protected realiser(etape: Etape): void {
     const plan = this.plan();
     if (!plan) return;
+    this.busy.set(true);
     this.service.realiserEtape(plan.id, etape.id).subscribe({
-      next: (facture) => {
-        this.info(`Étape ${etape.ordre} réalisée : facture ${facture.id} (${facture.montant} TND)`);
+      next: () => {
+        this.info(`Étape ${etape.ordre} réalisée et facturée (événement RabbitMQ plan.etape.realisee).`);
         this.load(plan.id);
+        this.refreshAfterEvent(plan);
       },
       error: (err) => this.fail(err),
     });
   }
 
+  protected abandon(): void {
+    this.confirm(
+      { title: 'Abandonner ce plan ?', text: 'Un plan abandonné ne peut pas être repris.', action: 'Abandonner le plan' },
+      () => this.transition('abandonner'),
+    );
+  }
+
   protected remove(): void {
     const plan = this.plan();
     if (!plan) return;
-    this.service.delete(plan.id).subscribe({
-      next: () => this.router.navigate(['/plans']),
-      error: (err) => this.fail(err),
-    });
+    this.confirm(
+      { title: `Supprimer le plan n° ${plan.id} ?`, text: 'Cette suppression est définitive.', action: 'Supprimer le plan' },
+      () => {
+        this.busy.set(true);
+        this.service.delete(plan.id).subscribe({
+          next: () => this.router.navigate(['/plans']),
+          error: (err) => this.fail(err),
+        });
+      },
+    );
+  }
+
+  private confirm(data: ConfirmData, then: () => void): void {
+    this.dialog
+      .open(ConfirmDialog, { data })
+      .afterClosed()
+      .subscribe((ok) => ok && then());
   }
 
   private load(id: number): void {
     this.service.get(id).subscribe({
-      next: (plan) => this.plan.set(plan),
+      next: (plan) => {
+        this.plan.set(plan);
+        this.loadRelated(plan);
+      },
       error: (err) => this.fail(err),
     });
-    this.loadFinance(id);
   }
 
-  private loadFinance(id: number): void {
-    this.service.factures(id).subscribe({ next: (f) => this.factures.set(f), error: () => this.factures.set([]) });
-    this.service.echeancier(id).subscribe({ next: (e) => this.echeances.set(e), error: () => this.echeances.set([]) });
+  private loadRelated(plan: Plan): void {
+    this.service.factures(plan.id).subscribe({ next: (f) => this.factures.set(f), error: () => this.factures.set([]) });
+    this.service.echeancier(plan.id).subscribe({ next: (e) => this.echeances.set(e), error: () => this.echeances.set([]) });
+    this.service.actesAPlanifier(plan.id).subscribe({
+      next: (actes) => {
+        this.aPlanifier.set(actes);
+        this.agendaDown.set(false);
+      },
+      error: () => {
+        this.aPlanifier.set([]);
+        this.agendaDown.set(true);
+      },
+    });
+    this.service.suivis(plan.patientId).subscribe({
+      next: (suivis) => {
+        this.suivis.set(suivis);
+        this.suiviDown.set(false);
+      },
+      error: () => {
+        this.suivis.set([]);
+        this.suiviDown.set(true);
+      },
+    });
+  }
+
+  /** RabbitMQ est asynchrone : l'effet arrive juste après la réponse, on relit donc deux fois. */
+  private refreshAfterEvent(plan: Plan): void {
+    timer(800, 2200)
+      .pipe(take(2), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.loadRelated(plan));
   }
 
   private info(text: string): void {
+    this.busy.set(false);
     this.isError.set(false);
     this.message.set(text);
   }
 
   private fail(err: unknown): void {
+    this.busy.set(false);
     this.isError.set(true);
     this.message.set(describeHttpError(err));
   }

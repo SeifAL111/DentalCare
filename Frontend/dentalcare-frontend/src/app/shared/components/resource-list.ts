@@ -1,53 +1,84 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
-import { JsonPipe } from '@angular/common';
+import { Subscription } from 'rxjs';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ApiClient } from '../../core/services/api-client';
 import { describeHttpError } from '../../core/services/http-error';
-import { SERVICE_PAGES } from '../models/service-pages';
+import { Column, SERVICE_PAGES } from '../models/service-pages';
+import { StatusBadge } from '../ui/status-badge';
+import { formatCell, statutLabel } from '../util/format';
 
 type Row = Record<string, unknown>;
 
 /** Affiche en tableau la réponse JSON d'un endpoint GET d'un microservice. */
 @Component({
   selector: 'app-resource-list',
-  imports: [JsonPipe],
+  imports: [MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, StatusBadge],
   template: `
     @if (page(); as p) {
-      <h1 class="page-title">{{ p.title }}</h1>
-      <p class="muted">{{ p.service }} · <code>GET {{ p.path }}</code> via l'API Gateway</p>
+      <header class="page-header">
+        <div>
+          <h1 class="page-title">{{ p.title }}</h1>
+          <p class="muted">{{ p.description }}</p>
+        </div>
+        <button mat-stroked-button type="button" (click)="load(p.path)" [disabled]="loading()">Actualiser</button>
+      </header>
 
       @if (loading()) {
-        <p>Chargement…</p>
-      } @else if (error()) {
-        <p class="error">{{ error() }}</p>
-      } @else if (rows().length === 0) {
-        <p class="muted">Aucune donnée.</p>
-      } @else {
-        <table class="data">
-          <thead>
-            <tr>
-              @for (col of columns(); track col) {
-                <th>{{ col }}</th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of rows(); track $index) {
+        <mat-progress-bar mode="indeterminate" aria-label="Chargement" />
+      }
+      @if (error()) {
+        <p class="notice error" role="alert">{{ error() }}</p>
+      } @else if (rows().length > 0) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+          <mat-label>Rechercher dans la liste</mat-label>
+          <input matInput type="search" [value]="search()" (input)="search.set($any($event.target).value)" />
+        </mat-form-field>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
               <tr>
-                @for (col of columns(); track col) {
-                  <td>{{ isObject(row[col]) ? (row[col] | json) : row[col] }}</td>
+                @for (col of columns(); track col.key) {
+                  <th scope="col">{{ col.label }}</th>
                 }
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (row of visibleRows(); track $index) {
+                <tr>
+                  @for (col of columns(); track col.key) {
+                    <td>
+                      @if (col.type === 'status' && row[col.key]) {
+                        <app-status [value]="$any(row[col.key])" />
+                      } @else {
+                        {{ text(row, col) }}
+                      }
+                    </td>
+                  }
+                </tr>
+              } @empty {
+                <tr><td [attr.colspan]="columns().length" class="muted">Aucun résultat pour « {{ search() }} ».</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (!loading()) {
+        <p class="notice muted">{{ p.empty }}</p>
       }
+      <p class="source">{{ p.service }} · <code>GET {{ p.path }}</code> via l'API Gateway</p>
     } @else {
-      <p class="error">Page inconnue.</p>
+      <p class="notice error">Page inconnue.</p>
     }
+  `,
+  styles: `
+    .search { width: min(100%, 340px); margin: 0.25rem 0 1rem; }
   `,
 })
 export class ResourceList {
   private readonly api = inject(ApiClient);
+  private request?: Subscription;
 
   /** Paramètre de route :key */
   readonly key = input.required<string>();
@@ -56,29 +87,43 @@ export class ResourceList {
   protected readonly rows = signal<Row[]>([]);
   protected readonly loading = signal(false);
   protected readonly error = signal('');
-  protected readonly columns = computed(() => {
-    const cols = new Set<string>();
-    this.rows().slice(0, 20).forEach((r) => Object.keys(r).forEach((k) => cols.add(k)));
-    return [...cols].slice(0, 8);
+  protected readonly search = signal('');
+
+  /** Colonnes déclarées dans SERVICE_PAGES, limitées à celles que le service renvoie. */
+  protected readonly columns = computed<Column[]>(() =>
+    (this.page()?.columns ?? []).filter((col) => this.rows().some((row) => col.key in row)),
+  );
+  protected readonly visibleRows = computed(() => {
+    const words = this.search().trim().toLowerCase();
+    return words
+      ? this.rows().filter((row) =>
+          this.columns().some((col) => this.text(row, col).toLowerCase().includes(words)),
+        )
+      : this.rows();
   });
 
   constructor() {
     effect(() => {
       const p = this.page();
       if (p) {
+        this.rows.set([]);
+        this.search.set('');
         this.load(p.path);
       }
     });
   }
 
-  protected isObject(value: unknown): boolean {
-    return value !== null && typeof value === 'object';
+  protected text(row: Row, col: Column): string {
+    const value = row[col.key];
+    return col.type === 'status' ? (value ? statutLabel(String(value)) : '–') : formatCell(value, col.type);
   }
 
-  private load(path: string): void {
+  protected load(path: string): void {
+    // Changement de page rapide : la réponse de l'ancienne page ne doit pas s'afficher
+    this.request?.unsubscribe();
     this.loading.set(true);
     this.error.set('');
-    this.api.get<unknown>(path).subscribe({
+    this.request = this.api.get<unknown>(path).subscribe({
       next: (data) => {
         this.rows.set(toRows(data));
         this.loading.set(false);

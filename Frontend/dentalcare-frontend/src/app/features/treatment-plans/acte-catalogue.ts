@@ -1,44 +1,72 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { describeHttpError } from '../../core/services/http-error';
+import { codeLabel } from '../../shared/util/format';
 import { Acte } from './plan.models';
 import { PlanService } from './plan.service';
 
 @Component({
   selector: 'app-acte-catalogue',
+  imports: [DecimalPipe, MatProgressBarModule],
   template: `
-    <h1 class="page-title">Catalogue des actes</h1>
-    <p class="muted">plan-traitement · <code>GET /api/actes-catalogue</code> via l'API Gateway</p>
-    @if (error()) {
-      <p class="error">{{ error() }}</p>
+    <header class="page-header">
+      <div>
+        <h1 class="page-title">Catalogue des actes</h1>
+        <p class="muted">Durée, tarif et compétence requise pour chaque acte.</p>
+      </div>
+    </header>
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Chargement" />
     }
-    <table class="data">
-      <thead>
-        <tr><th>Code</th><th>Libellé</th><th>Durée (min)</th><th>Tarif (TND)</th><th>Cicatrisation (jours)</th><th>Compétence</th></tr>
-      </thead>
-      <tbody>
-        @for (acte of actes(); track acte.code) {
-          <tr>
-            <td>{{ acte.code }}</td>
-            <td>{{ acte.libelle }}</td>
-            <td>{{ acte.dureeMinutes }}</td>
-            <td>{{ acte.tarif }}</td>
-            <td>{{ acte.delaiCicatrisationJours ?? '-' }}</td>
-            <td>{{ acte.competenceRequise ?? '-' }}</td>
-          </tr>
-        }
-      </tbody>
-    </table>
+    @if (error()) {
+      <p class="notice error" role="alert">{{ error() }}</p>
+    } @else if (actes().length > 0) {
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th scope="col">Acte</th><th scope="col">Code</th><th scope="col" class="num">Durée</th>
+              <th scope="col" class="num">Tarif</th><th scope="col" class="num">Cicatrisation</th><th scope="col">Compétence</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (acte of actes(); track acte.code) {
+              <tr>
+                <td>{{ acte.libelle }}</td>
+                <td><code>{{ acte.code }}</code></td>
+                <td class="num">{{ acte.dureeMinutes }} min</td>
+                <td class="num">{{ acte.tarif | number: '1.2-2' }} TND</td>
+                <td class="num">{{ acte.delaiCicatrisationJours ? acte.delaiCicatrisationJours + ' jours' : '–' }}</td>
+                <td>{{ acte.competenceRequise ? label(acte.competenceRequise) : '–' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (!loading()) {
+      <p class="notice muted">Le catalogue est vide.</p>
+    }
+    <p class="source">plan-traitement · <code>GET /api/actes-catalogue</code> via l'API Gateway</p>
   `,
 })
 export class ActeCatalogue implements OnInit {
   private readonly service = inject(PlanService);
   protected readonly actes = signal<Acte[]>([]);
   protected readonly error = signal('');
+  protected readonly loading = signal(true);
+  protected readonly label = codeLabel;
 
   ngOnInit(): void {
     this.service.catalogue().subscribe({
-      next: (actes) => this.actes.set(actes),
-      error: (err) => this.error.set(describeHttpError(err)),
+      next: (actes) => {
+        this.actes.set(actes);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        this.error.set(describeHttpError(err));
+        this.loading.set(false);
+      },
     });
   }
 }

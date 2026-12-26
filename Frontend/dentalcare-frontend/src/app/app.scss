@@ -1,23 +1,32 @@
 .topbar {
-  gap: 0.5rem;
-  background: var(--mat-sys-primary-container);
-  color: var(--mat-sys-on-primary-container);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  gap: 0.25rem;
+  height: auto;
+  min-height: 60px;
+  flex-wrap: wrap;
+  background: var(--mat-sys-surface);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
 }
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   font: var(--mat-sys-title-large);
-  color: inherit;
+  color: var(--mat-sys-primary);
   text-decoration: none;
   margin-right: 1rem;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
 }
 .spacer {
   flex: 1;
 }
-.user {
-  font: var(--mat-sys-body-medium);
-  margin-right: 0.75rem;
-}
 .badge {
-  margin-left: 0.25rem;
+  margin-left: 0.35rem;
   padding: 0.1rem 0.5rem;
   border-radius: 999px;
   background: var(--mat-sys-primary);
@@ -25,10 +34,32 @@
   font: var(--mat-sys-label-small);
 }
 .active {
-  text-decoration: underline;
+  background: var(--mat-sys-secondary-container);
 }
 main {
-  max-width: 1100px;
-  margin: 1.5rem auto;
-  padding: 0 1rem;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 1.75rem 1rem 3rem;
+}
+.toast {
+  position: fixed;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+  background: var(--mat-sys-inverse-surface);
+  color: var(--mat-sys-inverse-on-surface);
+}
+/* Téléphone : le menu passe sous le logo et le compte */
+@media (max-width: 700px) {
+  .topbar {
+    padding-block: 0.25rem;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
 }

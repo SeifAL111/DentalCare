@@ -7,15 +7,15 @@ export function describeHttpError(err: unknown): string {
   }
   switch (err.status) {
     case 0:
-      return 'API Gateway injoignable (http://localhost:8080)';
+      return 'L’API Gateway ne répond pas. Vérifiez que les conteneurs Docker sont démarrés.';
     case 401:
-      return '401 : session expirée, reconnectez-vous';
+      return 'Session expirée, reconnectez-vous (401).';
     case 403:
-      return '403 : action réservée au rôle admin';
+      return 'Action réservée au rôle admin (403).';
     case 404:
-      return '404 : ressource introuvable';
+      return 'Élément introuvable (404).';
     case 503:
-      return '503 : microservice indisponible (vérifier Eureka)';
+      return 'Ce service est indisponible pour le moment (503). Réessayez dans quelques secondes.';
   }
   const body = err.error as { detail?: string; message?: string; title?: string } | null;
   return `${err.status} : ${body?.detail ?? body?.message ?? body?.title ?? err.statusText}`;

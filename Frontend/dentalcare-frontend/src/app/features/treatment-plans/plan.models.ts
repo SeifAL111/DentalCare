@@ -61,3 +61,23 @@ export interface CreatePlanRequest {
   patientId: string;
   etapes: EtapeRequest[];
 }
+
+/** agenda-clinique : acte d'un plan accepté, sans rendez-vous pour l'instant. */
+export interface ActeAPlanifier {
+  id: number;
+  planId: number;
+  patientId: string;
+  acteCode: string;
+  recuLe: string;
+}
+
+/** suivi-postoperatoire : acteId contient l'identifiant de l'étape réalisée. */
+export interface Suivi {
+  id: number;
+  patientId: string;
+  acteId: number;
+  acteCode: string;
+  renforce: boolean;
+  statut: string;
+  dateOuverture: string;
+}

@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiClient } from '../../core/services/api-client';
-import { Acte, CreatePlanRequest, Echeance, Facture, Plan } from './plan.models';
+import { catchError, map, of, throwError } from 'rxjs';
+import { Acte, ActeAPlanifier, CreatePlanRequest, Echeance, Facture, Plan, Suivi } from './plan.models';
 
 /** Appels du microservice plan-traitement, via l'API Gateway (routes /api/plans et /api/actes-catalogue). */
 @Injectable({ providedIn: 'root' })
@@ -43,5 +44,26 @@ export class PlanService {
 
   catalogue() {
     return this.api.get<Acte[]>('/api/actes-catalogue');
+  }
+
+  /** Effet de l'événement « plan.accepte » : actes que l'agenda doit planifier pour ce plan. */
+  actesAPlanifier(planId: number) {
+    return this.api
+      .get<ActeAPlanifier[]>('/api/rdv/a-planifier')
+      .pipe(map((actes) => actes.filter((acte) => acte.planId === planId)));
+  }
+
+  /** Effet de l'événement « plan.etape.realisee ». Le service répond 404 si le patient n'a aucun suivi. */
+  suivis(patientId: string) {
+    return this.api
+      .get<Suivi[]>(`/api/suivis/patient/${encodeURIComponent(patientId)}`)
+      .pipe(catchError((err) => (err.status === 404 ? of([]) : throwError(() => err))));
+  }
+
+  /** Identifiants des patients qui ont un dossier médical (suggestions du formulaire). */
+  patients() {
+    return this.api
+      .get<{ contenu: { patientId: string }[] }>('/api/dossiers')
+      .pipe(map((page) => page.contenu.map((dossier) => dossier.patientId)));
   }
 }
