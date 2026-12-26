@@ -92,14 +92,18 @@ export class ResourceList {
   }
 }
 
-/** Accepte une liste, une page Spring ({ content: [...] }) ou un objet seul. */
+/**
+ * Accepte une liste, une page de résultats ou un objet seul.
+ * La page s'appelle « contenu » dans dossier-medical et « content » dans Spring Data.
+ */
 function toRows(data: unknown): Row[] {
   if (Array.isArray(data)) {
     return data as Row[];
   }
   if (data && typeof data === 'object') {
-    const content = (data as { content?: unknown }).content;
-    return Array.isArray(content) ? (content as Row[]) : [data as Row];
+    const page = data as { contenu?: unknown; content?: unknown };
+    const elements = page.contenu ?? page.content;
+    return Array.isArray(elements) ? (elements as Row[]) : [data as Row];
   }
   return [];
 }
