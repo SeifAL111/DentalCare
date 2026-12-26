@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { Title } from '@angular/platform-browser';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { describeHttpError } from '../../core/services/http-error';
 import { codeLabel } from '../../shared/util/format';
@@ -57,7 +58,10 @@ export class ActeCatalogue implements OnInit {
   protected readonly loading = signal(true);
   protected readonly label = codeLabel;
 
+  private readonly title = inject(Title);
+
   ngOnInit(): void {
+    this.title.setTitle('Catalogue des actes · DentalCare');
     this.service.catalogue().subscribe({
       next: (actes) => {
         this.actes.set(actes);

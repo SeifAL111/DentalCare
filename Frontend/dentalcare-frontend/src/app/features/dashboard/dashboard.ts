@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { AuthService } from '../../core/auth/auth.service';
@@ -92,6 +93,7 @@ export class Dashboard {
   ].map((item) => ({ ...item, value: signal<number | null | undefined>(undefined) }));
 
   constructor() {
+    inject(Title).setTitle('Accueil · DentalCare');
     // Un appel par service : si l'un est arrêté, les autres chiffres s'affichent quand même
     for (const item of this.indicators) {
       this.api.get<unknown[]>(item.path).subscribe({

@@ -14,9 +14,12 @@ export function describeHttpError(err: unknown): string {
       return 'Action réservée au rôle admin (403).';
     case 404:
       return 'Élément introuvable (404).';
+    case 500: // la Gateway répond 500 tant qu'elle ne sait pas que le service est arrêté
+    case 502:
     case 503:
-      return 'Ce service est indisponible pour le moment (503). Réessayez dans quelques secondes.';
+    case 504:
+      return `Ce service est indisponible pour le moment (${err.status}). Réessayez dans quelques secondes.`;
   }
-  const body = err.error as { detail?: string; message?: string; title?: string } | null;
-  return `${err.status} : ${body?.detail ?? body?.message ?? body?.title ?? err.statusText}`;
+  const body = err.error as { detail?: string; message?: string; erreur?: string; title?: string } | null;
+  return `${err.status} : ${body?.detail ?? body?.message ?? body?.erreur ?? body?.title ?? err.statusText}`;
 }

@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, input, signal } from '@angular/cor
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -73,7 +74,7 @@ const DENT_FDI = /^[1-4][1-8]$/;
                 <mat-form-field appearance="outline" class="dent">
                   <mat-label>Dent</mat-label>
                   <input matInput inputmode="numeric" formControlName="dent" placeholder="36" />
-                  <mat-error>Numéro FDI : 11 à 48</mat-error>
+                  <mat-error>De 11 à 48 (FDI)</mat-error>
                 </mat-form-field>
                 @if (etapes.length > 1) {
                   <button mat-button type="button" (click)="removeEtape(i)">Retirer</button>
@@ -131,7 +132,10 @@ const DENT_FDI = /^[1-4][1-8]$/;
         </table>
       </div>
     } @else if (!loading()) {
-      <p class="notice muted">Aucun plan pour l'instant. Utilisez « Nouveau plan » pour en créer un.</p>
+      <p class="notice muted">
+        {{ filtered() ? 'Aucun plan pour ce patient. Videz le champ puis cliquez sur « Filtrer » pour tout revoir.'
+                      : "Aucun plan pour l'instant. Utilisez « Nouveau plan » pour en créer un." }}
+      </p>
     }
     <p class="source">plan-traitement · <code>GET /api/plans</code> via l'API Gateway</p>
   `,
@@ -141,7 +145,7 @@ const DENT_FDI = /^[1-4][1-8]$/;
     .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: baseline; }
     .ordre { width: 1.25rem; font: var(--mat-sys-title-medium); color: var(--mat-sys-primary); }
     .acte { flex: 1 1 220px; max-width: 420px; }
-    .dent { width: 130px; }
+    .dent { width: 160px; }
     .submit {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
       margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--mat-sys-outline-variant);
@@ -164,6 +168,7 @@ export class PlanList implements OnInit {
   protected readonly formError = signal('');
   protected readonly saving = signal(false);
   protected readonly loading = signal(false);
+  protected readonly filtered = signal(false);
   protected readonly formOpen = signal(false);
   protected readonly patients = signal<string[]>([]);
   protected readonly name = personName;
@@ -181,6 +186,10 @@ export class PlanList implements OnInit {
       0,
     ),
   );
+
+  constructor() {
+    inject(Title).setTitle('Plans de traitement · DentalCare');
+  }
 
   get etapes(): FormArray {
     return this.form.controls.etapes;
@@ -204,6 +213,7 @@ export class PlanList implements OnInit {
   load(patientId?: string): void {
     this.error.set('');
     this.loading.set(true);
+    this.filtered.set(!!patientId?.trim());
     this.service.list(patientId?.trim() || undefined).subscribe({
       next: (plans) => {
         this.plans.set(plans);
@@ -225,6 +235,8 @@ export class PlanList implements OnInit {
   }
 
   create(): void {
+    // Double-clic : le bouton n'est grisé qu'au prochain affichage
+    if (this.saving()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;

@@ -17,7 +17,7 @@
   <nav aria-label="Navigation principale">
     <a mat-button routerLink="/plans" routerLinkActive="active">Plans de traitement</a>
     <a mat-button routerLink="/catalogue" routerLinkActive="active">Catalogue des actes</a>
-    <button mat-button type="button" [matMenuTriggerFor]="services">Services ▾</button>
+    <button mat-button type="button" [class.active]="onService()" [matMenuTriggerFor]="services">Services ▾</button>
   </nav>
   <span class="spacer"></span>
   <button mat-button type="button" class="user" [matMenuTriggerFor]="account">
