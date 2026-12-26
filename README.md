@@ -1,113 +1,59 @@
 # DentalCare
 
-Plateforme d'orchestration des parcours de soins dentaires — architecture microservices (module AWD).
+Dental care pathway platform — microservices (AWD module).
 
-Friday demo and the list of gateway endpoints: [README-DEMO.md](README-DEMO.md).
+**Friday demo script:** [README-DEMO.md](README-DEMO.md)
 
-## Équipe
+## Team
 
-* Nour El Houda Trabelsi — Agenda Clinique
-* Arij Yousfi — Dossier Médical
-* Seifeddine Alaimi — Laboratoire & Prothèses
-* Ahmed Bejaoui — Plan de Traitement & Devis
-* Ahmed Guesmi — Odontogramme & Actes
-* Youssef Ayachi — Suivi Post-opératoire
-
-## Architecture (rappel)
-
-7 microservices métier + Gateway + Eureka (+ Config Server prévu dans la structure).
-
-## Focus actuel — Séance 5
-
-Selon le planning du mini-projet :
-
-> **S5 · API Gateway** (routes vers les services + Eureka)
-
-| À faire en S5 | Statut |
+| Member | Service |
 |---|---|
-| Eureka Server | Prêt (`Backend/eureka-server`, port 8761) |
-| API Gateway | Prêt (`Backend/api-gateway`, port 8080) |
-| Enregistrement des MS dans Eureka | Configuré |
-| Routage Gateway → services | Configuré |
+| Nour El Houda Trabelsi | Agenda Clinique |
+| Arij Yousfi | Dossier Médical |
+| Seifeddine Alaimi | Laboratoire & Prothèses |
+| Ahmed Bejaoui | Plan de Traitement & Devis |
+| Ahmed Guesmi | Odontogramme & Actes |
+| Youssef Ayachi | Suivi Post-opératoire |
 
-**Appels entre services (OpenFeign) :** Odontogramme interroge Dossier Médical (consentement, contre-indication) et ouvre un suivi quand un protocole existe. Suivi lit les facteurs de risque du dossier. Agenda lit la durée des actes dans Plan de Traitement, avec une copie locale si le plan ne répond pas.
+## What you need
 
-**Pas encore (séances suivantes) :** RabbitMQ (S7), Keycloak (S8), Dockerisation complète (S9).
+- **Java 17**
+- **Maven 3.9+**
+- **PostgreSQL** for Laboratoire and Coordination only  
+  DB user/password: `dentalcare` / `change-me-postgres`  
+  Databases: `laboratoire_protheses`, `coordination_intelligente`
+- Optional: Node.js for the Angular frontend
 
-## Structure
+Dossier, Plan, Agenda, Odontogramme and Suivi use **H2 in-memory** by default (seeded at startup).
+
+## Architecture
 
 ```text
-dentalcare/
-├── Backend/
-│   ├── dossier-medical/
-│   ├── plan-traitement/
-│   ├── agenda-clinique/
-│   ├── odontogramme-actes/
-│   ├── laboratoire-protheses/
-│   ├── suivi-postoperatoire/
-│   ├── coordination-intelligente/
-│   ├── api-gateway/
-│   ├── eureka-server/
-│   └── config-server/
-├── Frontend/
-├── Documentation/
-├── docker-compose.yml          # placeholder (S9)
-└── README.md
+Browser / curl
+      │
+      ▼
+API Gateway :8080  ──lb://──►  microservices
+      │                              ▲
+      └──────── Eureka :8761 ────────┘
 ```
 
-## Versions
+Gateway follows **AWD Atelier 6**: `@EnableDiscoveryClient`, Java `RouteLocator` with `lb://…`, DEBUG logs, Random LB on `plan-traitement`, unified Swagger at http://localhost:8080/swagger-ui.html (see `Backend/api-gateway`).
 
-- Java 17
-- Spring Boot 4.1.2
-- Spring Cloud 2025.1.4
+OpenFeign (service-to-service):
 
-## Lancement Séance 5
+- Odontogramme → Dossier (consent, contraindications)
+- Odontogramme → Suivi (open follow-up when a protocol exists)
+- Suivi → Dossier (risk factors)
+- Agenda → Plan (act duration; local fallback if Plan is down)
 
-```bash
-export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+Not in this sprint: RabbitMQ (S7), Keycloak (S8), full Docker (S9).
 
-# 1. Eureka
-cd Backend/eureka-server && mvn spring-boot:run
-
-# 2. Microservices (H2 par défaut pour dossier, plan, agenda, odontogramme, suivi)
-cd Backend/dossier-medical && mvn spring-boot:run
-cd Backend/plan-traitement && mvn spring-boot:run
-cd Backend/agenda-clinique && mvn spring-boot:run
-cd Backend/odontogramme-actes && mvn spring-boot:run
-cd Backend/suivi-postoperatoire && mvn spring-boot:run
-# PostgreSQL déjà créé : laboratoire_protheses et coordination_intelligente
-cd Backend/laboratoire-protheses && mvn spring-boot:run
-cd Backend/coordination-intelligente && mvn spring-boot:run
-
-# 3. API Gateway
-cd Backend/api-gateway && mvn spring-boot:run
-```
-
-Ou :
-
-```bash
-./scripts/start-s5.sh
-```
-
-### Vérifications
-
-- Eureka UI : http://localhost:8761
-- Gateway health : http://localhost:8080/actuator/health
-- Swagger (exemple) : http://localhost:8081/swagger-ui/index.html
-- Route via Gateway (exemple) : http://localhost:8080/api/dossiers/...
-
-## Guide équipe (comment travailler)
-
-Voir le guide professionnel par membre :
-
-`Documentation/Technical/TEAM_WORK_GUIDE.md`
-
-## Ports S5
+## Ports
 
 | Service | Port |
 |---|---:|
-| API Gateway | 8080 |
 | Eureka | 8761 |
+| API Gateway | 8080 |
 | Dossier Médical | 8081 |
 | Plan de Traitement | 8082 |
 | Agenda Clinique | 8083 |
@@ -115,4 +61,131 @@ Voir le guide professionnel par membre :
 | Laboratoire & Prothèses | 8085 |
 | Suivi Post-opératoire | 8086 |
 | Coordination Intelligente | 8087 |
-| Config Server | 8888 |
+| Angular frontend | 4200 |
+
+## How to launch
+
+Always: **Eureka → services → Gateway**.
+
+### Recommended: external Terminal.app windows
+
+Opens one macOS Terminal window per service (works outside Cursor):
+
+```bash
+cd "/Users/ahmedbejaoui/Desktop/projet awd/DentalCare"
+chmod +x scripts/start-terminals.sh
+./scripts/start-terminals.sh
+```
+
+Press Enter when Eureka shows the 7 services UP — the script then opens the Gateway.
+
+### Manual (any Terminal)
+
+In each window, load Java 17 first:
+
+```bash
+source scripts/env-java17.sh
+```
+
+```bash
+# 1. Discovery
+cd Backend/eureka-server && mvn spring-boot:run
+
+# 2. Business services (separate terminals)
+cd Backend/dossier-medical && mvn spring-boot:run
+cd Backend/plan-traitement && mvn spring-boot:run
+cd Backend/agenda-clinique && mvn spring-boot:run
+cd Backend/odontogramme-actes && mvn spring-boot:run
+cd Backend/laboratoire-protheses && mvn spring-boot:run
+cd Backend/suivi-postoperatoire && mvn spring-boot:run
+cd Backend/coordination-intelligente && mvn spring-boot:run
+
+# 3. Gateway last
+cd Backend/api-gateway && mvn spring-boot:run
+```
+
+Background (no windows): `./scripts/start-s5.sh`
+
+### Frontend (optional)
+
+```bash
+cd Frontend/dentalcare-frontend
+npm install
+npm start
+# http://localhost:4200  (use localhost, not 127.0.0.1)
+```
+
+## Second instance (load balancing demo)
+
+After the main stack is UP, open 2nd instances in Terminal.app (`9081`–`9087`):
+
+```bash
+./scripts/start-second-instances.sh
+```
+
+Or one service manually:
+
+```bash
+source scripts/env-java17.sh
+cd Backend/plan-traitement
+mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=9082
+```
+
+**Important:** H2 services do **not** share data across instances.  
+Create via Gateway → GET may hit the other instance → **404**.  
+For CRUD/Swagger demos, keep second H2 instances **closed**.  
+Labo + Coordination share PostgreSQL → two instances are fine.  
+Show Eureka `(2)` for the load-balancing story, then stop the extras before CRUD.
+
+## Quick checks
+
+| Check | URL |
+|---|---|
+| Eureka UI (all apps UP) | http://localhost:8761 |
+| Gateway health | http://localhost:8080/actuator/health |
+| Example via Gateway | http://localhost:8080/api/dossiers/patient/patient-ahmed |
+| Swagger (direct, skips Gateway) | http://localhost:8081/swagger-ui/index.html |
+
+Prefer **Chrome** or `curl` for JSON. Safari / some IDE previews show a blank page.
+
+```bash
+curl -s http://localhost:8080/api/actes-catalogue | python3 -m json.tool
+```
+
+After a restart, wait ~5–10 s before calling the Gateway so it refreshes Eureka.
+
+## Demo patient
+
+Seeded demo patient: **`patient-ahmed`**.
+
+Full teacher walkthrough (reads, Feign 409 proofs, proposition approval): see **[README-DEMO.md](README-DEMO.md)**.
+
+Do **not** approve proposition **4** until you are in front of the teacher.
+
+## Project layout
+
+```text
+DentalCare/
+├── Backend/
+│   ├── eureka-server/
+│   ├── api-gateway/
+│   ├── dossier-medical/
+│   ├── plan-traitement/
+│   ├── agenda-clinique/
+│   ├── odontogramme-actes/
+│   ├── laboratoire-protheses/
+│   ├── suivi-postoperatoire/
+│   ├── coordination-intelligente/
+│   └── config-server/
+├── Frontend/dentalcare-frontend/
+├── Documentation/
+├── README.md
+└── README-DEMO.md
+```
+
+## Stack
+
+- Java 17 · Spring Boot 4.1.2 · Spring Cloud 2025.1.4
+- Eureka · Spring Cloud Gateway · OpenFeign
+- H2 (demo) · PostgreSQL (Labo, Coordination)
+- Angular frontend
