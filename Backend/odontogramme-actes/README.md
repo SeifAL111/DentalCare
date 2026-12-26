@@ -56,7 +56,7 @@ its correction are both visible. This is why the service exposes no PUT or DELET
 | GET | `/api/odontogrammes/{patientId}?date=` | State of the 32 teeth, now or at the end of a past day | 200, 400 |
 | GET | `/api/odontogrammes/{patientId}/dents/{n}/historique` | History of one tooth | 200, 400 |
 | POST | `/api/odontogrammes/{patientId}/dents/{n}/corrections` | Correct a mistake with a new event | 201, 400, 409 |
-| POST | `/api/ordonnances` | Create a prescription | 201, 400 |
+| POST | `/api/ordonnances` | Create a prescription | 201, 400, 409 (contraindicated or no medical record), 503 (Dossier Médical is down) |
 | GET | `/api/ordonnances/{id}` | One prescription | 200, 404 |
 | GET | `/api/ordonnances?patientId=` | Prescriptions of a patient, newest first | 200, 400 |
 

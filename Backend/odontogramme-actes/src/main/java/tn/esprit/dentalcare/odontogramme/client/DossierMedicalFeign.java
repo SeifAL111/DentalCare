@@ -9,6 +9,7 @@ import org.springframework.cloud.client.circuitbreaker.CircuitBreaker;
 import org.springframework.cloud.client.circuitbreaker.CircuitBreakerFactory;
 import org.springframework.stereotype.Component;
 import tn.esprit.dentalcare.odontogramme.service.BusinessRuleException;
+import tn.esprit.dentalcare.odontogramme.service.ServiceIndisponibleException;
 
 @Component
 @ConditionalOnProperty(name = "dentalcare.feign.enabled", havingValue = "true", matchIfMissing = true)
@@ -50,6 +51,7 @@ public class DossierMedicalFeign implements DossierMedicalPort {
         }
     }
 
+    /** Sans réponse de Dossier Médical, les allergies sont inconnues : la prescription est refusée (503). */
     @Override
     public void verifierMedicament(String patientId, String medicament) {
         try {
@@ -67,8 +69,10 @@ public class DossierMedicalFeign implements DossierMedicalPort {
         } catch (FeignException.NotFound absent) {
             throw new BusinessRuleException("Aucun dossier médical pour le patient " + patientId);
         } catch (RuntimeException indisponible) {
-            log.warn("Dossier médical injoignable, médicament non vérifié pour {} : {}",
+            log.warn("Dossier médical injoignable, prescription refusée pour {} : {}",
                     patientId, indisponible.getMessage());
+            throw new ServiceIndisponibleException("Prescription refusée : dossier-medical est indisponible, "
+                    + "les allergies ne peuvent pas être vérifiées. Réessayez plus tard.");
         }
     }
 }

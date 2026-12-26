@@ -5,16 +5,16 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+import tn.esprit.dentalcare.odontogramme.domain.Ordonnance;
 import tn.esprit.dentalcare.odontogramme.domain.TypeActe;
 import tn.esprit.dentalcare.odontogramme.dto.ActeRequest;
 import tn.esprit.dentalcare.odontogramme.dto.LigneOrdonnanceDto;
-import tn.esprit.dentalcare.odontogramme.dto.OrdonnanceRequest;
 import tn.esprit.dentalcare.odontogramme.repository.ActeRepository;
+import tn.esprit.dentalcare.odontogramme.repository.OrdonnanceRepository;
 import tn.esprit.dentalcare.odontogramme.service.ActeService;
-import tn.esprit.dentalcare.odontogramme.service.OrdonnanceService;
 
 import java.time.LocalDateTime;
-import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Demo data, loaded at startup only when there is no act yet
@@ -37,12 +37,12 @@ public class DonneesDemo implements CommandLineRunner {
 
     private final ActeRepository acteRepository;
     private final ActeService acteService;
-    private final OrdonnanceService ordonnanceService;
+    private final OrdonnanceRepository ordonnances;
 
-    public DonneesDemo(ActeRepository acteRepository, ActeService acteService, OrdonnanceService ordonnanceService) {
+    public DonneesDemo(ActeRepository acteRepository, ActeService acteService, OrdonnanceRepository ordonnances) {
         this.acteRepository = acteRepository;
         this.acteService = acteService;
-        this.ordonnanceService = ordonnanceService;
+        this.ordonnances = ordonnances;
     }
 
     @Override
@@ -60,9 +60,11 @@ public class DonneesDemo implements CommandLineRunner {
         acte("patient-elodie-mercier", 21, TypeActe.IMPLANT, "2026-09-15T09:30:00", "Implant 4 x 11 mm");
         acte("patient-elodie-mercier", 21, TypeActe.POSE_COURONNE, "2026-11-20T10:00:00", "Couronne céramique sur implant");
 
-        ordonnanceService.creer(new OrdonnanceRequest("patient-ahmed", DENTISTE, List.of(
+        // Enregistrée directement : la vérification des allergies exige Dossier Médical, peut-être pas encore démarré
+        ordonnances.save(new Ordonnance("patient-ahmed", DENTISTE, LocalDateTime.now(), Stream.of(
                 new LigneOrdonnanceDto("Paracétamol 1 g", "1 comprimé toutes les 6 heures si douleur", "3 jours"),
-                new LigneOrdonnanceDto("Bain de bouche chlorhexidine 0,12 %", "2 rinçages par jour après le brossage", "7 jours"))));
+                new LigneOrdonnanceDto("Bain de bouche chlorhexidine 0,12 %", "2 rinçages par jour après le brossage", "7 jours"))
+                .map(LigneOrdonnanceDto::toEntity).toList()));
 
         log.info("Données de démo chargées : 6 actes, 1 ordonnance (patient-ahmed, patient-elodie-mercier)");
     }

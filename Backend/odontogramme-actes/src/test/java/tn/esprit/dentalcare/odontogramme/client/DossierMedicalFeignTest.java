@@ -2,6 +2,7 @@ package tn.esprit.dentalcare.odontogramme.client;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doThrow;
@@ -15,8 +16,10 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tn.esprit.dentalcare.odontogramme.service.BusinessRuleException;
+import tn.esprit.dentalcare.odontogramme.service.ServiceIndisponibleException;
 
 /** Le disjoncteur s'ouvre sur les pannes, jamais sur un 404 (patient sans dossier = acte refusé). */
 @SpringBootTest(properties = "dentalcare.feign.enabled=true")
@@ -49,5 +52,14 @@ class DossierMedicalFeignTest {
         }
         // 3 échecs ouvrent le circuit : les 7 appels suivants ne partent plus sur le réseau
         verify(client, times(3)).consentement(anyString(), anyString());
+    }
+
+    @Test
+    @DirtiesContext // le circuit ouvert ici ne doit pas gêner l'autre test
+    void uneErreur500RefuseLaPrescriptionCarLesAllergiesSontInconnues() {
+        doThrow(new FeignException.InternalServerError("panne", REQUETE, null, null))
+                .when(client).contreIndication(anyString(), any());
+        assertThrows(ServiceIndisponibleException.class,
+                () -> dossier.verifierMedicament("patient-ahmed", "Amoxicilline 1 g"));
     }
 }

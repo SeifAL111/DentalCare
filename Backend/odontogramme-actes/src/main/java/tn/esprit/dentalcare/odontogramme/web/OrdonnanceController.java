@@ -44,6 +44,10 @@ public class OrdonnanceController {
     @ApiResponse(responseCode = "201", description = "Ordonnance créée")
     @ApiResponse(responseCode = "400", description = "Champ invalide ou ordonnance sans ligne",
             content = @Content(schema = @Schema(implementation = ApiError.class)))
+    @ApiResponse(responseCode = "409", description = "Médicament contre-indiqué ou patient sans dossier médical",
+            content = @Content(schema = @Schema(implementation = ApiError.class)))
+    @ApiResponse(responseCode = "503", description = "Dossier Médical indisponible : allergies non vérifiables",
+            content = @Content(schema = @Schema(implementation = ApiError.class)))
     public OrdonnanceResponse creer(@Valid @RequestBody OrdonnanceRequest requete) {
         return ordonnanceService.creer(requete);
     }

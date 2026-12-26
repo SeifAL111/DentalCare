@@ -84,6 +84,8 @@ OpenFeign (service-to-service):
 
 Circuit breaker (Resilience4j) around these calls: after at least 3 calls, if half of them fail, the circuit opens for 15 s and the fallback answers immediately. A 4xx answer (for example 404, no medical record) is a business answer and does not open the circuit.
 
+A prescription has no fallback: if dossier-medical is down, the allergies cannot be checked, so it is refused with a 503 and nothing is saved.
+
 Shared configuration (`config-server`, port 8888): the 7 services import `Backend/config-server/src/main/resources/config/application.properties` at startup. The import is `optional`, so they also start without it. Check: `/actuator/info` of a service shows `"configuration":"config-server"`.
 
 RabbitMQ (asynchronous, topic exchange `dentalcare.plan.events`):

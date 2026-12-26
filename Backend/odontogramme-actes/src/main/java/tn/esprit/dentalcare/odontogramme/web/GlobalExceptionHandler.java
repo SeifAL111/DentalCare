@@ -18,13 +18,15 @@ import tn.esprit.dentalcare.odontogramme.dto.ApiError.ChampInvalide;
 import tn.esprit.dentalcare.odontogramme.service.BusinessRuleException;
 import tn.esprit.dentalcare.odontogramme.service.InvalidFieldException;
 import tn.esprit.dentalcare.odontogramme.service.ResourceNotFoundException;
+import tn.esprit.dentalcare.odontogramme.service.ServiceIndisponibleException;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 /**
  * Turns every exception into the same JSON body (ApiError) with the right HTTP code:
- * 400 invalid input, 404 not found, 405 method not allowed, 409 business rule.
+ * 400 invalid input, 404 not found, 405 method not allowed, 409 business rule,
+ * 503 when a service needed for the decision is down.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -39,6 +41,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessRuleException.class)
     public ResponseEntity<ApiError> businessRule(BusinessRuleException ex, HttpServletRequest req) {
         return erreur(HttpStatus.CONFLICT, ex.getMessage(), req, null);
+    }
+
+    @ExceptionHandler(ServiceIndisponibleException.class)
+    public ResponseEntity<ApiError> serviceIndisponible(ServiceIndisponibleException ex, HttpServletRequest req) {
+        return erreur(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), req, null);
     }
 
     @ExceptionHandler(InvalidFieldException.class)
