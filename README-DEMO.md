@@ -12,11 +12,10 @@ Open them in Chrome, or print them in the terminal:
 curl -s http://localhost:8080/api/fauteuils | python3 -m json.tool
 ```
 
-Swagger is not part of the check. The gateway has no Swagger page.
-A service Swagger screen, such as `http://localhost:8081/swagger-ui/index.html`, calls that service directly and skips the gateway.
+Swagger for all services: `http://localhost:8080/swagger-ui.html`. With Docker, the services publish no port of their own.
 
 Do not run the approval command until you are in front of the teacher.
-Proposition **4** is the one still waiting (`EN_ATTENTE`).
+Proposition **4** is the one still waiting (`EN_ATTENTE`). On a new Docker database it is proposition **1**: check the number on the "Propositions" page, and use it below.
 
 ## 1. Demo, in this order
 

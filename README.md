@@ -35,7 +35,15 @@ docker compose down        # stop (add -v to also delete the databases)
 | Keycloak console | http://localhost:8180 | `admin` / `admin` |
 | RabbitMQ console | http://localhost:15672 | `guest` / `guest` |
 
-In Docker, Odontogramme and Suivi use **MySQL**, Labo and Coordination use **PostgreSQL**, and the other services keep H2. Each service has its own database.
+In Docker, Odontogramme and Suivi use **MySQL**, and the five other services use **PostgreSQL**. Each service has its own database, and the data survives a restart.
+
+The 7 services publish no port: they are only reachable through the gateway, with a token. Swagger for all of them: http://localhost:8080/swagger-ui.html (in the app, open the user menu, choose "Copier le token", then paste it in "Authorize").
+
+`docker/postgres/init.sql` only runs on an empty volume. If your `postgres` volume is older, create the missing databases once:
+
+```bash
+for db in dossier_medical plan_traitement agenda_clinique; do docker exec postgres createdb -U dentalcare "$db"; done
+```
 
 To run the services with Maven instead, start only the infrastructure in Docker:
 
@@ -74,11 +82,15 @@ OpenFeign (service-to-service):
 - Suivi → Dossier (risk factors)
 - Agenda → Plan (act duration; local fallback if Plan is down)
 
+Circuit breaker (Resilience4j) around these calls: after at least 3 calls, if half of them fail, the circuit opens for 15 s and the fallback answers immediately. A 4xx answer (for example 404, no medical record) is a business answer and does not open the circuit.
+
+Shared configuration (`config-server`, port 8888): the 7 services import `Backend/config-server/src/main/resources/config/application.properties` at startup. The import is `optional`, so they also start without it. Check: `/actuator/info` of a service shows `"configuration":"config-server"`.
+
 RabbitMQ (asynchronous, topic exchange `dentalcare.plan.events`):
 
 | Event (routing key) | Producer | Consumer | Effect |
 |---|---|---|---|
-| `plan.accepte` | Plan de Traitement (`PATCH /api/plans/{id}/accepter`) | Agenda Clinique (queue `agenda.plans-acceptes`) | Agenda is told which acts must be booked |
+| `plan.accepte` | Plan de Traitement (`PATCH /api/plans/{id}/accepter`) | Agenda Clinique (queue `agenda.plans-acceptes`) | The acts to book are saved and listed by `GET /api/rdv/a-planifier`, until an appointment is booked |
 | `plan.etape.realisee` | Plan de Traitement (`POST /api/plans/{id}/etapes/{etapeId}/realiser`) | Suivi Post-opératoire (queue `suivi.etapes-realisees`) | A follow-up is opened automatically when a protocol exists for the act (e.g. `DEVIT` → `DEVITALISATION`) |
 
 Events are sent after the database commit. If RabbitMQ is down, the plan action still succeeds and the failure is logged. Consumers ignore duplicates (idempotent).
@@ -87,7 +99,7 @@ Keycloak (security, realm `dentalcare`, see [keycloak/README.md](keycloak/README
 
 - The gateway is an OAuth2 resource server: no token or a bad token gives **401**.
 - `DELETE /api/**` needs the `admin` role, otherwise **403**.
-- Swagger, `/docs/**`, `/eureka/**` and `/actuator/health` stay public.
+- Swagger, `GET /docs/*/api-docs`, `/eureka/**` and `/actuator/health` stay public. The rest of `/docs/**` is denied, because those routes lead to every URL of a service.
 - For a demo without Keycloak: start the gateway with `SECURITY_ENABLED=false`.
 
 Docker: one Dockerfile per service, `docker-compose.yml` at the root (see above).
@@ -193,7 +205,8 @@ Show Eureka `(2)` for the load-balancing story, then stop the extras before CRUD
 | Eureka UI (all apps UP) | http://localhost:8761 |
 | Gateway health | http://localhost:8080/actuator/health |
 | Example via Gateway | http://localhost:8080/api/dossiers/patient/patient-ahmed |
-| Swagger (direct, skips Gateway) | http://localhost:8081/swagger-ui/index.html |
+| Swagger (all services, through the gateway) | http://localhost:8080/swagger-ui.html |
+| Swagger (direct, Maven runs only) | http://localhost:8081/swagger-ui/index.html |
 
 Prefer **Chrome** or `curl` for JSON. Safari / some IDE previews show a blank page.
 
@@ -244,6 +257,6 @@ DentalCare/
 
 - Java 17 · Spring Boot 4.1.2 · Spring Cloud 2025.1.4
 - Eureka · Spring Cloud Gateway · OpenFeign · RabbitMQ · Keycloak
-- H2 · MySQL (Odontogramme, Suivi) · PostgreSQL (Labo, Coordination)
+- MySQL (Odontogramme, Suivi) · PostgreSQL (the other services) · H2 (tests and Maven runs)
 - Angular frontend (keycloak-js)
 - Docker · Docker Compose
