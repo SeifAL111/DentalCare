@@ -17,6 +17,10 @@ export class App {
   protected readonly pages = SERVICE_PAGES;
   protected readonly copied = signal(false);
 
+  protected retry(): void {
+    window.location.reload();
+  }
+
   /** Pour le bouton « Authorize » de Swagger ou pour Postman. */
   protected async copyToken(): Promise<void> {
     await navigator.clipboard.writeText((await this.auth.token()) ?? '');

@@ -18,14 +18,27 @@ export class AuthService {
   readonly roles = signal<string[]>([]);
   readonly isAdmin = computed(() => this.roles().includes('admin'));
 
+  /** Keycloak ne répond pas : l'application affiche un message au lieu d'une page blanche. */
+  readonly unreachable = signal(false);
+
   /** Appelée au démarrage de l'application : redirige vers Keycloak si l'utilisateur n'est pas connecté. */
   async init(): Promise<void> {
-    await this.keycloak.init({
-      onLoad: 'login-required',
-      pkceMethod: 'S256',
-      checkLoginIframe: false,
-    });
-    this.refreshProfile();
+    try {
+      // login-required redirige tout de suite : on vérifie d'abord que Keycloak répond
+      await fetch(`${this.settings.url}/realms/${this.settings.realm}`, {
+        mode: 'no-cors',
+        signal: AbortSignal.timeout(5000),
+      });
+      await this.keycloak.init({
+        onLoad: 'login-required',
+        pkceMethod: 'S256',
+        checkLoginIframe: false,
+      });
+      this.refreshProfile();
+    } catch (err) {
+      console.error('Connexion à Keycloak impossible', err);
+      this.unreachable.set(true);
+    }
   }
 
   /** Renvoie un token valide (rafraîchi s'il expire dans moins de 30 s). */

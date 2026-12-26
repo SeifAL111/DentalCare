@@ -1,3 +1,12 @@
+@if (auth.unreachable()) {
+  <main>
+    <h1 class="page-title">DentalCare</h1>
+    <p class="notice error" role="alert">
+      Connexion à Keycloak impossible. Attendez une minute après le démarrage de Docker, puis réessayez.
+    </p>
+    <button mat-flat-button type="button" (click)="retry()">Réessayer</button>
+  </main>
+} @else {
 <mat-toolbar class="topbar">
   <a routerLink="/" class="brand">
     <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
@@ -32,4 +41,5 @@
 </main>
 @if (copied()) {
   <p class="toast" role="status">Token copié</p>
+}
 }
