@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +28,7 @@ import tn.esprit.dentalcare.plantraitement.dto.EtapeResponse;
 import tn.esprit.dentalcare.plantraitement.dto.FactureResponse;
 import tn.esprit.dentalcare.plantraitement.dto.PlanResponse;
 import tn.esprit.dentalcare.plantraitement.dto.UpdatePlanRequest;
+import tn.esprit.dentalcare.plantraitement.messaging.PlanEvent;
 import tn.esprit.dentalcare.plantraitement.repository.EtapePlanRepository;
 import tn.esprit.dentalcare.plantraitement.repository.FactureRepository;
 import tn.esprit.dentalcare.plantraitement.repository.PlanTraitementRepository;
@@ -40,16 +42,19 @@ public class PlanTraitementService {
     private final EtapePlanRepository etapePlanRepository;
     private final ActeCatalogueService catalogueService;
     private final FactureRepository factureRepository;
+    private final ApplicationEventPublisher events;
 
     public PlanTraitementService(
             PlanTraitementRepository planRepository,
             EtapePlanRepository etapePlanRepository,
             ActeCatalogueService catalogueService,
-            FactureRepository factureRepository) {
+            FactureRepository factureRepository,
+            ApplicationEventPublisher events) {
         this.planRepository = planRepository;
         this.etapePlanRepository = etapePlanRepository;
         this.catalogueService = catalogueService;
         this.factureRepository = factureRepository;
+        this.events = events;
     }
 
     public PlanResponse create(CreatePlanRequest request) {
@@ -192,7 +197,19 @@ public class PlanTraitementService {
         if (plan.getDevis() != null) {
             plan.getDevis().setAccepteLe(LocalDate.now());
         }
-        return PlanResponse.from(planRepository.save(plan));
+        PlanTraitement saved = planRepository.save(plan);
+        // Chapitre 7 : annonce asynchrone « plan accepté » (envoyée à RabbitMQ après le commit)
+        events.publishEvent(new PlanEvent(
+                PlanEvent.PLAN_ACCEPTE,
+                saved.getId(),
+                saved.getPatientId(),
+                saved.getStatut().name(),
+                null,
+                null,
+                null,
+                saved.getEtapes().stream().map(EtapePlan::getActeCode).toList(),
+                LocalDateTime.now()));
+        return PlanResponse.from(saved);
     }
 
     public PlanResponse demarrer(Long id) {
@@ -256,6 +273,18 @@ public class PlanTraitementService {
         }
         plan.setMisAJourLe(LocalDateTime.now());
         planRepository.save(plan);
+
+        // Chapitre 7 : annonce asynchrone « étape réalisée » (suivi-postoperatoire ouvre un suivi)
+        events.publishEvent(new PlanEvent(
+                PlanEvent.ETAPE_REALISEE,
+                plan.getId(),
+                plan.getPatientId(),
+                plan.getStatut().name(),
+                etape.getId(),
+                etape.getActeCode(),
+                etape.getDent(),
+                null,
+                LocalDateTime.now()));
 
         return FactureResponse.from(saved);
     }

@@ -10,6 +10,12 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:h2:mem:suivi_postoperatoire;DB_CLOSE_DELAY=-1;MODE=MySQL}
     username: ${DB_USER:sa}
     password: ${DB_PASSWORD:}
+  # Chapitre 7 — RabbitMQ (Consumer de « plan.etape.realisee »). En Docker : SPRING_RABBITMQ_HOST=rabbitmq
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:guest}
+    password: ${SPRING_RABBITMQ_PASSWORD:guest}
   jpa:
     hibernate:
       ddl-auto: update
@@ -21,6 +27,8 @@ spring:
 dentalcare:
   feign:
     enabled: true
+  rabbitmq:
+    exchange: dentalcare.plan.events
 
 spring.cloud.openfeign.client.config.default.connectTimeout: 2000
 spring.cloud.openfeign.client.config.default.readTimeout: 4000
