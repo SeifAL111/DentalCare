@@ -92,8 +92,12 @@ RabbitMQ (asynchronous, topic exchange `dentalcare.plan.events`):
 
 | Event (routing key) | Producer | Consumer | Effect |
 |---|---|---|---|
-| `plan.accepte` | Plan de Traitement (`PATCH /api/plans/{id}/accepter`) | Agenda Clinique (queue `agenda.plans-acceptes`) | The acts to book are saved and listed by `GET /api/rdv/a-planifier`, until an appointment is booked |
+| `plan.accepte` | Plan de Traitement (`PATCH /api/plans/{id}/accepter`) | Agenda Clinique (queue `agenda.plans`) | The acts to book are saved and listed by `GET /api/rdv/a-planifier`, until an appointment is booked |
 | `plan.etape.realisee` | Plan de Traitement (`POST /api/plans/{id}/etapes/{etapeId}/realiser`) | Suivi Post-opératoire (queue `suivi.etapes-realisees`) | A follow-up is opened automatically when a protocol exists for the act (e.g. `DEVIT` → `DEVITALISATION`) |
+| `plan.etape.realisee` | same | Agenda Clinique (queue `agenda.plans`) | The act leaves the list of acts to book |
+| `plan.abandonne` | Plan de Traitement (`PATCH /api/plans/{id}/abandonner`) | Agenda Clinique (queue `agenda.plans`) | The remaining acts leave the list of acts to book. Booked appointments are kept: the plan page reminds you to cancel them |
+
+Agenda Clinique uses one queue for its three events, because a queue keeps the order: after an outage, "act done" is never handled before "plan accepted".
 
 Events are sent after the database commit. If RabbitMQ is down, the plan action still succeeds and the failure is logged. Consumers ignore duplicates (idempotent).
 

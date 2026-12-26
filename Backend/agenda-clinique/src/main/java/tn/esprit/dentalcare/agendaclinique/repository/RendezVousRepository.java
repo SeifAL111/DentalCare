@@ -16,6 +16,12 @@ public interface RendezVousRepository extends JpaRepository<RendezVous, Long> {
     boolean existsByPatientIdAndActeCodeAndCreeLeAfterAndStatutIn(
             String patientId, String acteCode, LocalDateTime creeLe, Collection<StatutRdv> statuts);
 
+    boolean existsByEtapePlanIdAndStatutIn(Long etapePlanId, Collection<StatutRdv> statuts);
+
+    /** Rendez-vous pris sans préciser l'étape (par Swagger, ou avant l'ajout de l'étape). */
+    boolean existsByPatientIdAndActeCodeAndEtapePlanIdIsNullAndCreeLeAfterAndStatutIn(
+            String patientId, String acteCode, LocalDateTime creeLe, Collection<StatutRdv> statuts);
+
     List<RendezVous> findByDebutGreaterThanEqualAndDebutLessThanOrderByDebutAsc(LocalDateTime from, LocalDateTime to);
 
     /** Rendez-vous d'un statut donné qui touchent l'intervalle [from, to[. */

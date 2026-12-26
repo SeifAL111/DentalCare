@@ -196,14 +196,17 @@ export class ResourceList {
   }
 
   protected book(row: Row): void {
-    BookingDialog.open(this.dialog, { patientId: String(row['patientId']), acteCode: String(row['acteCode']) }).subscribe(
-      (message) => {
-        if (message) {
-          this.done.set(message);
-          this.load(this.page()!.path);
-        }
-      },
-    );
+    const data = {
+      patientId: String(row['patientId']),
+      acteCode: String(row['acteCode']),
+      etapePlanId: row['etapeId'] as number | null,
+    };
+    BookingDialog.open(this.dialog, data).subscribe((message) => {
+      if (message) {
+        this.done.set(message);
+        this.load(this.page()!.path);
+      }
+    });
   }
 
   protected load(path: string): void {

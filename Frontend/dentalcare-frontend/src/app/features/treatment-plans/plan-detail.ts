@@ -12,7 +12,7 @@ import { BookingDialog } from '../../shared/ui/booking-dialog';
 import { ConfirmData, ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { StatusBadge } from '../../shared/ui/status-badge';
 import { codeLabel, personName } from '../../shared/util/format';
-import { Acte, ActeAPlanifier, Echeance, Etape, Facture, Plan, StatutPlan, Suivi } from './plan.models';
+import { Acte, ActeAPlanifier, Echeance, Etape, Facture, Plan, RendezVous, StatutPlan, Suivi } from './plan.models';
 import { PlanService } from './plan.service';
 
 type Action = 'proposer' | 'accepter' | 'demarrer' | 'abandonner';
@@ -72,6 +72,12 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
         <p class="notice">
           Plan abandonné : les échéances non réglées sont annulées. Les actes déjà réalisés restent facturés.
         </p>
+        @for (rdv of rdvAAnnuler(); track rdv.id) {
+          <p class="notice">
+            Plan abandonné : pensez à annuler le rendez-vous du {{ rdv.debut | date: 'd MMMM yyyy à HH:mm' }}
+            ({{ acteLabel(rdv.acteCode) }}).
+          </p>
+        }
       } @else {
         <ol class="parcours" aria-label="Avancement du plan">
           @for (step of parcours; track step.statut; let i = $index) {
@@ -205,6 +211,7 @@ export class PlanDetail {
   protected readonly factures = signal<Facture[]>([]);
   protected readonly echeances = signal<Echeance[]>([]);
   protected readonly aPlanifier = signal<ActeAPlanifier[]>([]);
+  protected readonly rendezVous = signal<RendezVous[]>([]);
   protected readonly suivis = signal<Suivi[]>([]);
   protected readonly agendaDown = signal(false);
   protected readonly suiviDown = signal(false);
@@ -226,10 +233,20 @@ export class PlanDetail {
     return todo[0]?.id ?? null;
   });
 
-  /** Un acte déjà réalisé n'a plus besoin de rendez-vous. */
+  private readonly etapesAFaire = computed(() => this.plan()?.etapes.filter((e) => e.statut !== 'REALISEE') ?? []);
+
+  /** L'agenda est prévenu par RabbitMQ, avec un léger retard : on ne propose déjà plus un acte fait ou abandonné. */
   protected readonly rdvAPrendre = computed(() => {
-    const aFaire = new Set(this.plan()?.etapes.filter((e) => e.statut !== 'REALISEE').map((e) => e.acteCode));
-    return this.aPlanifier().filter((acte) => aFaire.has(acte.acteCode));
+    if (this.plan()?.statut === 'ABANDONNE') return [];
+    return this.aPlanifier().filter((acte) =>
+      this.etapesAFaire().some((e) => (acte.etapeId ? e.id === acte.etapeId : e.acteCode === acte.acteCode)),
+    );
+  });
+
+  /** Plan abandonné : l'agenda n'annule rien tout seul, c'est au cabinet de décider. */
+  protected readonly rdvAAnnuler = computed(() => {
+    const etapes = new Set(this.etapesAFaire().map((e) => e.id));
+    return this.rendezVous().filter((r) => r.statut === 'CONFIRME' && r.etapePlanId !== null && etapes.has(r.etapePlanId));
   });
 
   protected readonly suivisDuPlan = computed(() => {
@@ -262,7 +279,9 @@ export class PlanDetail {
         this.info(
           action === 'accepter'
             ? "Plan accepté. L'agenda est prévenu par RabbitMQ (événement plan.accepte)."
-            : 'Le plan est à jour.',
+            : action === 'abandonner'
+              ? "L'agenda est prévenu par RabbitMQ (événement plan.abandonne)."
+              : 'Le plan est à jour.',
         );
         this.refreshAfterEvent(updated);
       },
@@ -303,7 +322,7 @@ export class PlanDetail {
   }
 
   protected book(acte: ActeAPlanifier): void {
-    BookingDialog.open(this.dialog, { patientId: acte.patientId, acteCode: acte.acteCode }).subscribe((message) => {
+    BookingDialog.open(this.dialog, { patientId: acte.patientId, acteCode: acte.acteCode, etapePlanId: acte.etapeId }).subscribe((message) => {
       const plan = this.plan();
       if (message && plan) {
         this.info(message);
@@ -364,6 +383,10 @@ export class PlanDetail {
         this.agendaDown.set(true);
       },
     });
+    this.rendezVous.set([]);
+    if (plan.statut === 'ABANDONNE') {
+      this.service.rendezVous(plan.patientId).subscribe({ next: (r) => this.rendezVous.set(r), error: () => this.rendezVous.set([]) });
+    }
     this.service.suivis(plan.patientId).subscribe({
       next: (suivis) => {
         this.suivis.set(suivis);

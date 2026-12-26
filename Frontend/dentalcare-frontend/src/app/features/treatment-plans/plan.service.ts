@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiClient } from '../../core/services/api-client';
 import { catchError, map, of, throwError } from 'rxjs';
-import { Acte, ActeAPlanifier, CreatePlanRequest, Echeance, Facture, Plan, Suivi } from './plan.models';
+import { Acte, ActeAPlanifier, CreatePlanRequest, Echeance, Facture, Plan, RendezVous, Suivi } from './plan.models';
 
 /** Appels du microservice plan-traitement, via l'API Gateway (routes /api/plans et /api/actes-catalogue). */
 @Injectable({ providedIn: 'root' })
@@ -51,6 +51,10 @@ export class PlanService {
     return this.api
       .get<ActeAPlanifier[]>('/api/rdv/a-planifier')
       .pipe(map((actes) => actes.filter((acte) => acte.planId === planId)));
+  }
+
+  rendezVous(patientId: string) {
+    return this.api.get<RendezVous[]>(`/api/rdv?patientId=${encodeURIComponent(patientId)}`);
   }
 
   /** Effet de l'événement « plan.etape.realisee ». Le service répond 404 si le patient n'a aucun suivi. */

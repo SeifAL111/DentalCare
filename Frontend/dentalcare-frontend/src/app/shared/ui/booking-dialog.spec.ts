@@ -36,7 +36,7 @@ describe('BookingDialog', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: MAT_DIALOG_DATA, useValue: { patientId: 'patient-ahmed', acteCode: 'DETARTRAGE' } },
+        { provide: MAT_DIALOG_DATA, useValue: { patientId: 'patient-ahmed', acteCode: 'DETARTRAGE', etapePlanId: 71 } },
         { provide: MatDialogRef, useValue: { close: (v: unknown) => (fermeAvec = v) } },
       ],
     });
@@ -67,6 +67,7 @@ describe('BookingDialog', () => {
     const requete = await choisirEtReserver();
     expect(requete.request.body).toEqual({
       patientId: 'patient-ahmed', acteCode: 'DETARTRAGE', praticienId: 'PRAT-001', fauteuilId: 1, debut: '2026-12-28T09:00:00',
+      etapePlanId: 71,
     });
     requete.flush({ id: 1 });
     expect(fermeAvec).toBe('Rendez-vous réservé : Détartrage, lundi 28 décembre à 09:00.');

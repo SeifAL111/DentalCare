@@ -208,7 +208,10 @@ public class PlanTraitementService {
                 null,
                 null,
                 saved.getEtapes().stream().map(EtapePlan::getActeCode).toList(),
-                LocalDateTime.now()));
+                LocalDateTime.now(),
+                saved.getEtapes().stream()
+                        .map(e -> new PlanEvent.EtapePlanifiee(e.getId(), e.getActeCode()))
+                        .toList()));
         return PlanResponse.from(saved);
     }
 
@@ -229,7 +232,20 @@ public class PlanTraitementService {
         }
         plan.setStatut(StatutPlan.ABANDONNE);
         plan.setMisAJourLe(LocalDateTime.now());
-        return PlanResponse.from(planRepository.save(plan));
+        PlanTraitement saved = planRepository.save(plan);
+        // Chapitre 7 : annonce asynchrone « plan abandonné » (l'agenda ne propose plus ses actes)
+        events.publishEvent(new PlanEvent(
+                PlanEvent.PLAN_ABANDONNE,
+                saved.getId(),
+                saved.getPatientId(),
+                saved.getStatut().name(),
+                null,
+                null,
+                null,
+                null,
+                LocalDateTime.now(),
+                null));
+        return PlanResponse.from(saved);
     }
 
     public FactureResponse realiserEtape(Long planId, Long etapeId) {
@@ -284,7 +300,8 @@ public class PlanTraitementService {
                 etape.getActeCode(),
                 etape.getDent(),
                 null,
-                LocalDateTime.now()));
+                LocalDateTime.now(),
+                null));
 
         return FactureResponse.from(saved);
     }

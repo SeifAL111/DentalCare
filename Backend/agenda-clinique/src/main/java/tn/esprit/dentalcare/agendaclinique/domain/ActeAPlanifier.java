@@ -2,6 +2,8 @@ package tn.esprit.dentalcare.agendaclinique.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -27,16 +29,39 @@ public class ActeAPlanifier {
     @Column(nullable = false, length = 40)
     private String acteCode;
 
+    /** Étape du plan dans plan-traitement ; null pour les actes reçus avant l'ajout de ce champ. */
+    private Long etapeId;
+
+    /** Colonne ajoutée après coup : null (ancienne ligne) équivaut à A_PLANIFIER. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private StatutActe statut = StatutActe.A_PLANIFIER;
+
     @Column(nullable = false)
     private LocalDateTime recuLe = LocalDateTime.now();
 
     protected ActeAPlanifier() {
     }
 
-    public ActeAPlanifier(Long planId, String patientId, String acteCode) {
+    public ActeAPlanifier(Long planId, String patientId, String acteCode, Long etapeId) {
         this.planId = planId;
         this.patientId = patientId;
         this.acteCode = acteCode;
+        this.etapeId = etapeId;
+    }
+
+    public boolean estAPlanifier() {
+        return statut == null || statut == StatutActe.A_PLANIFIER;
+    }
+
+    /** L'étape est mémorisée : le même message reçu deux fois retrouve la même ligne. */
+    public void realiser(Long etapeId) {
+        this.etapeId = etapeId;
+        this.statut = StatutActe.REALISE;
+    }
+
+    public void annuler() {
+        this.statut = StatutActe.ANNULE;
     }
 
     public Long getId() {
@@ -53,6 +78,10 @@ public class ActeAPlanifier {
 
     public String getActeCode() {
         return acteCode;
+    }
+
+    public Long getEtapeId() {
+        return etapeId;
     }
 
     public LocalDateTime getRecuLe() {

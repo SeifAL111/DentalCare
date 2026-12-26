@@ -8,5 +8,7 @@ public interface ActeAPlanifierRepository extends JpaRepository<ActeAPlanifier, 
 
     boolean existsByPlanId(Long planId);
 
+    List<ActeAPlanifier> findByPlanIdOrderByIdAsc(Long planId);
+
     List<ActeAPlanifier> findAllByOrderByPlanIdDescIdAsc();
 }

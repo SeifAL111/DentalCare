@@ -2,6 +2,7 @@ import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { LOCALE_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
@@ -35,6 +36,7 @@ describe('PlanDetail', () => {
       imports: [PlanDetail],
       providers: [
         provideRouter([]),
+        { provide: LOCALE_ID, useValue: 'fr' },
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of(true) }) } },
@@ -92,5 +94,39 @@ describe('PlanDetail', () => {
     expect(badges).toEqual(['Abandonné', 'Réglée', 'Annulée']);
     expect(page().textContent).toContain('Plan abandonné : les échéances non réglées sont annulées.');
     expect(page().textContent?.toLowerCase()).not.toContain('à régler');
+  });
+
+  const deuxDetartrages = (statut: string) => ({
+    id: 7, patientId: 'patient-ahmed', statut, etapes: [
+      { id: 70, ordre: 1, acteCode: 'DETARTRAGE', dent: null, statut: 'REALISEE' },
+      { id: 71, ordre: 2, acteCode: 'DETARTRAGE', dent: null, statut: 'PLANIFIEE' },
+    ],
+  });
+  const aPlanifier = [70, 71].map((etapeId) => ({
+    id: etapeId, planId: 7, patientId: 'patient-ahmed', acteCode: 'DETARTRAGE', recuLe: '2026-12-26T10:00:00', etapeId,
+  }));
+  const reserver = () => Array.from(page().querySelectorAll('button')).filter((b) => b.textContent?.trim() === 'Prendre rendez-vous');
+
+  it('ne propose un rendez-vous que pour l’étape qui reste à faire', async () => {
+    http.expectOne((r) => r.url.endsWith('/api/plans/7')).flush(deuxDetartrages('EN_COURS'));
+    http.expectOne((r) => r.url.endsWith('/api/rdv/a-planifier')).flush(aPlanifier);
+    await stable();
+    expect(reserver().length).toBe(1);
+  });
+
+  it('plan abandonné : aucun rendez-vous à prendre, et un rappel pour celui qui est déjà pris', async () => {
+    http.expectOne((r) => r.url.endsWith('/api/plans/7')).flush(deuxDetartrages('ABANDONNE'));
+    http.expectOne((r) => r.url.endsWith('/api/rdv/a-planifier')).flush(aPlanifier);
+    const rdv = (id: number, etapePlanId: number | null, statut: string, debut: string) => ({ id, etapePlanId, statut, debut, acteCode: 'DETARTRAGE' });
+    http.expectOne((r) => r.url.includes('/api/rdv?patientId=')).flush([
+      rdv(1, 71, 'CONFIRME', '2026-12-28T09:00:00'),
+      rdv(2, 71, 'ANNULE', '2026-12-29T09:00:00'),
+      rdv(3, 99, 'CONFIRME', '2026-12-30T09:00:00'),
+      rdv(4, null, 'CONFIRME', '2026-12-31T09:00:00'),
+    ]);
+    await stable();
+    expect(reserver().length).toBe(0);
+    expect(page().textContent).toContain('pensez à annuler le rendez-vous du 28 décembre 2026 à 09:00');
+    expect(page().textContent?.match(/pensez à annuler/g)?.length).toBe(1);
   });
 });

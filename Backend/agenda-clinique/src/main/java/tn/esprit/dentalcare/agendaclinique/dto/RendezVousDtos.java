@@ -85,11 +85,13 @@ public final class RendezVousDtos {
             int dureeMinutes) {
     }
 
-    /** Acte d'un plan accepté (événement RabbitMQ « plan.accepte ») sans rendez-vous pour l'instant. */
-    public record ActeAPlanifierResponse(Long id, Long planId, String patientId, String acteCode, LocalDateTime recuLe) {
+    /** Acte d'un plan accepté (événement RabbitMQ « plan.accepte »), encore à faire et sans rendez-vous. */
+    public record ActeAPlanifierResponse(Long id, Long planId, String patientId, String acteCode, LocalDateTime recuLe,
+            Long etapeId) {
 
         public static ActeAPlanifierResponse from(ActeAPlanifier a) {
-            return new ActeAPlanifierResponse(a.getId(), a.getPlanId(), a.getPatientId(), a.getActeCode(), a.getRecuLe());
+            return new ActeAPlanifierResponse(a.getId(), a.getPlanId(), a.getPatientId(), a.getActeCode(), a.getRecuLe(),
+                    a.getEtapeId());
         }
     }
 }

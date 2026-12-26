@@ -15,5 +15,14 @@ public record PlanEvent(
         String acteCode,
         Integer dent,
         List<String> actesPlanifies,
-        LocalDateTime date) {
+        LocalDateTime date,
+        List<EtapePlanifiee> etapesPlanifiees) {
+
+    public static final String PLAN_ACCEPTE = "plan.accepte";
+    public static final String ETAPE_REALISEE = "plan.etape.realisee";
+    public static final String PLAN_ABANDONNE = "plan.abandonne";
+
+    /** Absent des messages envoyés avant l'ajout de ce champ. */
+    public record EtapePlanifiee(Long etapeId, String acteCode) {
+    }
 }

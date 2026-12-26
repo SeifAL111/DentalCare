@@ -11,6 +11,8 @@ import { codeLabel, personName } from '../util/format';
 export interface BookingData {
   patientId: string;
   acteCode: string;
+  /** Étape du plan : distingue deux actes identiques. */
+  etapePlanId?: number | null;
 }
 
 /** Créneau libre renvoyé par agenda-clinique (GET /api/creneaux). */
@@ -124,9 +126,9 @@ export class BookingDialog {
     if (!slot || this.busy()) return;
     this.busy.set(true);
     this.error.set('');
-    const { patientId, acteCode } = this.data;
+    const { patientId, acteCode, etapePlanId } = this.data;
     const { praticienId, fauteuilId, debut } = slot;
-    this.api.post('/api/rdv', { patientId, acteCode, praticienId, fauteuilId, debut }).subscribe({
+    this.api.post('/api/rdv', { patientId, acteCode, praticienId, fauteuilId, debut, etapePlanId }).subscribe({
       next: () => this.ref.close(`Rendez-vous réservé : ${this.acte}, ${day(debut)} à ${debut.slice(11, 16)}.`),
       error: (err: HttpErrorResponse) => {
         this.busy.set(false);

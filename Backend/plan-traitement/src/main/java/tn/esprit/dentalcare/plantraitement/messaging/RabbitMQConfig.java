@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Configuration;
  * Comme vu en cours, ce sont les Consumers qui déclarent leurs Queues et leurs bindings.
  *
  * <p>Exchange de type <b>topic</b> : chaque consommateur choisit les événements qui l'intéressent
- * grâce à la routing key ({@code plan.accepte}, {@code plan.etape.realisee}, {@code plan.#}...).
+ * grâce à la routing key ({@code plan.accepte}, {@code plan.etape.realisee}, {@code plan.abandonne}, {@code plan.#}...).
  */
 @Configuration
 public class RabbitMQConfig {

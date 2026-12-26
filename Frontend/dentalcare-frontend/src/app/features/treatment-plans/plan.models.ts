@@ -71,6 +71,17 @@ export interface ActeAPlanifier {
   patientId: string;
   acteCode: string;
   recuLe: string;
+  /** Étape du plan ; null pour un acte reçu avant l'ajout de ce champ. */
+  etapeId: number | null;
+}
+
+/** agenda-clinique : rendez-vous réservé. */
+export interface RendezVous {
+  id: number;
+  acteCode: string;
+  debut: string;
+  statut: string;
+  etapePlanId: number | null;
 }
 
 /** suivi-postoperatoire : acteId contient l'identifiant de l'étape réalisée. */
