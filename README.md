@@ -96,7 +96,7 @@ RabbitMQ (asynchronous). One topic exchange per producer, one queue per consumer
 | 1 | `plan.accepte` | `dentalcare.plan.events` | Plan de Traitement | Agenda (`agenda.plans`): acts to book. Laboratoire (`labo.plans`): one order per crown |
 | 2 | `acte.realise` | `dentalcare.actes.events` | Odontogramme | Plan (`plan.actes`): the step is done and invoiced. Suivi (`suivi.actes`): opens the follow-up if it does not exist |
 | 3 | `prothese.prete` | `dentalcare.labo.events` | Laboratoire | Agenda (`agenda.labo`): "Prothèse prête" badge. Coordination (`coordination.labo`): audit line and message in the patient's conversation |
-| 4 | `prothese.en.retard` | `dentalcare.labo.events` | Laboratoire (checked every minute) | Coordination (`coordination.labo`): asks Agenda with OpenFeign, then proposes "Reporter la pose" or "Relancer le laboratoire" |
+| 4 | `prothese.en.retard` | `dentalcare.labo.events` | Laboratoire (checked every 20 seconds) | Coordination (`coordination.labo`): asks Agenda with OpenFeign, then proposes "Reporter la pose" or "Relancer le laboratoire" |
 | 5 | `creneau.libere` | `dentalcare.agenda.events` | Agenda (appointment cancelled or moved) | Coordination (`coordination.agenda`): proposes "Prévenir le patient" if someone on the waiting list got the 15-minute offer, else only an audit line |
 | 6 | `suivi.complication.suspectee` | `dentalcare.suivi.events` | Suivi (answer above the threshold) | Agenda (`agenda.suivi`): books one urgent slot. Coordination (`coordination.suivi`): warns the dentist |
 | 7 | `suivi.patient.sans.reponse` | `dentalcare.suivi.events` | Suivi (checked every hour) | Coordination (`coordination.suivi`): proposes "Relancer le patient" |

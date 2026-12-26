@@ -78,46 +78,23 @@ The gateway needs a moment to see the services in Eureka.
 
 ## 1b. The events, on the web page
 
-Open `http://localhost:4200` and sign in. The pages are in the menu "Services". Events take about one second: use "Actualiser".
+Open `http://localhost:4200` and sign in. No command is needed. All the pages are in the menu "Services", except the plans ("Plans de traitement"). An event takes about one second: click "Actualiser" if the page was already open.
 
-1. **Undo (Saga).** "Laboratoires" → "Suspendre". Create a plan for `patient-ahmed` with two acts on tooth 46: root canal, then crown. "Proposer au patient", "Accepter le plan": the plan goes back to "Proposé" with the message "Refus du laboratoire". Then "Laboratoires" → "Reprendre", and "Accepter le plan" again.
+Before the demo, "Plans de traitement" → "Nouveau plan": patient `patient-ahmed`, step 1 "Dévitalisation", step 2 "Pose de couronne", the same tooth for both. Take a tooth that has no act yet in "Actes réalisés" (for example 26). Use `patient-ahmed`: this patient signed the consent for the root canal. For another patient, the act can be refused with "Consentement signé obligatoire", which is also a rule worth showing.
+
+1. **Undo (Saga).** "Laboratoires" → "Suspendre". On the plan: "Proposer au patient", then "Accepter le plan". After one second the plan is back to "Proposé", with the message "Refus du laboratoire". Then "Laboratoires" → "Reprendre", and "Accepter le plan" again.
 2. **`plan.accepte`.** "Commandes de prothèses": the crown is ordered. "Actes à planifier": the two acts are listed.
-3. **`acte.realise`.** Record the act (replace 24 by the number of the first step, given by `GET /api/plans/{id}`):
-
-   ```bash
-   curl -s -X POST http://localhost:8080/api/actes -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-     -d '{"patientId":"patient-ahmed","dentisteId":"praticien-moreau","dent":46,"typeActe":"DEVITALISATION","etapePlanId":24}'
-   ```
-
-   Plan page: step 1 is "Réalisée" and invoiced, one follow-up is open, step 2 is locked ("Cicatrisation").
-4. **`prothese.prete`.** "Commandes de prothèses": "Accepter", "Lancer la fabrication", "Contrôler", "Déclarer prête". "Actes à planifier" shows "Prothèse prête".
-5. **`suivi.patient.sans.reponse`.** Pretend some days have passed (replace 7 by the number of the follow-up, and use a date 3 days after today):
-
-   ```bash
-   curl -s -X POST "http://localhost:8080/api/suivis/verifier-reponses?suiviId=7&date=2026-12-30" -H "Authorization: Bearer $TOKEN"
-   ```
-
-   "Propositions": "Relancer le patient".
-6. **`suivi.complication.suspectee`.** The patient answers 9 out of 10:
-
-   ```bash
-   curl -s -X POST http://localhost:8080/api/suivis/7/reponses -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-     -d '{"jour":3,"questionId":1,"valeur":9}'
-   ```
-
-   "Rendez-vous": a new line with the badge "Urgent". "Journal d'audit": "Complication suspectée".
-7. **`suivi.cicatrisation.confirmee`.** Plan page, "Suivis ouverts" → "Clôturer": step 2 is no longer locked. (Without closing: "Débloquer".)
-8. **`prothese.en.retard`.** Already visible on a new database, one minute after the start: "Propositions" → "Relancer le laboratoire", for the late bridge. For "Reporter la pose", book the crown of step 25 in "Actes à planifier" in the next days, then create a late order for the same step:
-
-   ```bash
-   curl -s -X POST "http://localhost:8080/api/protheses?laboratoireId=1" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-     -d '{"patientId":"patient-ahmed","planId":16,"etapePlanId":25,"dent":46,"typeProthese":"Couronne dent 46","datePromesse":"2026-12-25"}'
-   ```
-
-   One minute later, "Propositions" → "Approuver": the appointment is really moved.
-9. **`creneau.libere`.** Sent by the move of point 8: "Journal d'audit" → "Créneau libéré". If a patient is on the waiting list (`POST /api/liste-attente`), "Propositions" also shows "Prévenir le patient".
+3. **`acte.realise`.** "Actes réalisés" → "Enregistrer un acte": patient Ahmed, then choose the step of the plan (it fills the act and the tooth) → "Enregistrer". Plan page: step 1 is "Réalisée" and invoiced, one follow-up is open, step 2 is locked ("Cicatrisation").
+4. **`prothese.prete`.** "Commandes de prothèses": "Accepter", "Lancer la fabrication", "Contrôler", "Déclarer prête". "Actes à planifier" shows "Prothèse prête" (if the crown has no appointment yet).
+5. **`suivi.patient.sans.reponse`.** "Suivis post-opératoires", first line → "Vérifier les réponses": simulated date three days after the opening → "Vérifier". The status is "Sans réponse". "Propositions": "Relancer le patient".
+6. **`suivi.complication.suspectee`.** Same line → "Enregistrer une réponse": day J+3, value 9 → "Enregistrer". The page shows "Alerte levée". "Rendez-vous": a new line with the badge "Urgent". "Journal d'audit": "Complication suspectée".
+7. **`suivi.cicatrisation.confirmee`.** Same line → "Clôturer". Plan page: step 2 is no longer locked. (Without closing the follow-up: "Débloquer" on the plan page.)
+8. **`prothese.en.retard`.** "Actes à planifier" → "Prendre rendez-vous" for the crown, in the next days. Then "Commandes de prothèses" → "Nouvelle commande": patient Ahmed, the crown step of the plan, a promised date in the past → "Commander". In less than 30 seconds, "Propositions" shows "Reporter la pose". "Approuver": the appointment is really moved ("Rendez-vous"). Without an appointment for the crown, the proposition is "Relancer le laboratoire".
+9. **`creneau.libere`.** Sent by the move of point 8, or directly: "Rendez-vous" → "Annuler le rendez-vous". "Journal d'audit": "Créneau libéré". If a patient of the waiting list can take the slot, "Propositions" also shows "Prévenir le patient". (Only adding a patient to the waiting list has no button: `POST /api/liste-attente` in Swagger.)
 
 To show that messages wait: `docker stop coordination-intelligente`, do point 6, show the queue `coordination.suivi` in RabbitMQ (`http://localhost:15672`), then `docker start coordination-intelligente`.
+
+To show that a bad message does not block the others: in RabbitMQ, "Queues" → `coordination.agenda` → "Publish message", property `content_type` = `application/json`, payload `{ bad message`. It is tried 4 times in about 8 seconds, then it waits in the queue `dentalcare.erreurs`. To remove it: `dentalcare.erreurs` → "Get messages" with "Automatic ack".
 
 ## 2. What is already loaded
 
@@ -243,6 +220,7 @@ Base URL: `http://localhost:8080`. Replace `{id}` with a real id from a GET.
 | GET, POST | `/api/actes` |
 | GET | `/api/actes/{id}` |
 | GET | `/api/actes?patientId=patient-ahmed` |
+| GET | `/api/actes/recents` |
 | GET, POST | `/api/ordonnances` |
 | GET | `/api/ordonnances/{id}` |
 | GET | `/api/ordonnances?patientId=patient-ahmed` |
@@ -278,6 +256,7 @@ A new order only accepts the next status. The first change from `EN_ATTENTE` is 
 | GET, DELETE | `/api/protocoles/{id}` |
 | POST | `/api/suivis` |
 | GET | `/api/suivis/alertes` |
+| GET | `/api/suivis` |
 | GET | `/api/suivis/patient/{patientId}` |
 | GET, DELETE | `/api/suivis/{id}` |
 | GET | `/api/suivis/{id}/consignes` |
