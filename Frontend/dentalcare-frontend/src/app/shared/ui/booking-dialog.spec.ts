@@ -72,6 +72,16 @@ describe('BookingDialog', () => {
     expect(fermeAvec).toBe('Rendez-vous réservé : Détartrage, lundi 28 décembre à 09:00.');
   });
 
+  it('un double-clic ne réserve qu’une fois', async () => {
+    await repondreCreneaux([lundi9h]);
+    bouton('09:00')!.click();
+    fixture.detectChanges();
+    const reserver = bouton('Réserver')!;
+    reserver.click();
+    reserver.click();
+    http.expectOne((r) => r.method === 'POST');
+  });
+
   it('le dit quand aucun créneau n’est libre', async () => {
     await repondreCreneaux([]);
     expect(texte()).toContain('Aucun créneau libre');

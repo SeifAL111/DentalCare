@@ -1,15 +1,19 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
 import { SERVICE_PAGES } from '../models/service-pages';
 import { ResourceList } from './resource-list';
 
 describe('ResourceList', () => {
   /** Affiche la page « dossiers » avec la réponse donnée et renvoie le texte de chaque ligne. */
-  async function lignes(reponse: unknown, key = 'dossiers'): Promise<string[][]> {
+  async function lignes(reponse: unknown, key = 'dossiers', actions = false): Promise<string[][]> {
     TestBed.configureTestingModule({
       imports: [ResourceList],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     const fixture = TestBed.createComponent(ResourceList);
     fixture.componentRef.setInput('key', key);
@@ -21,7 +25,7 @@ describe('ResourceList', () => {
     fixture.detectChanges();
     const rows = (fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr');
     return Array.from(rows).map((tr) =>
-      Array.from(tr.querySelectorAll('td')).map((td) => td.textContent?.trim() ?? ''),
+      Array.from(tr.querySelectorAll(actions || key !== 'dossiers' ? 'td' : 'td[data-label]')).map((td) => td.textContent?.trim() ?? ''),
     );
   }
 
@@ -50,5 +54,84 @@ describe('ResourceList', () => {
   it('propose « Prendre rendez-vous » pour chaque acte à planifier', async () => {
     const actes = [{ id: 1, planId: 3, patientId: 'P-1', acteCode: 'DETARTRAGE' }];
     expect((await lignes(actes, 'a-planifier'))[0].at(-1)).toBe('Prendre rendez-vous');
+  });
+
+  describe('décision sur une proposition', () => {
+    const propositions = [
+      { id: 1, titre: 'A', statut: 'EN_ATTENTE' },
+      { id: 2, titre: 'B', statut: 'APPROUVEE' },
+    ];
+    let page: HTMLElement;
+    let http: HttpTestingController;
+    let fixture: ComponentFixture<ResourceList>;
+
+    async function stable() {
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    async function ouvrir(confirme: boolean) {
+      TestBed.configureTestingModule({
+        imports: [ResourceList],
+        providers: [
+          provideRouter([]),
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of(confirme) }) } },
+        ],
+      });
+      TestBed.inject(AuthService).username.set('ahmed');
+      fixture = TestBed.createComponent(ResourceList);
+      fixture.componentRef.setInput('key', 'propositions');
+      fixture.detectChanges();
+      http = TestBed.inject(HttpTestingController);
+      http.expectOne((r) => r.url.endsWith('/api/propositions')).flush(propositions);
+      await stable();
+      page = fixture.nativeElement;
+    }
+    const boutons = () => Array.from(page.querySelectorAll<HTMLButtonElement>('tbody button'));
+
+    it('n’est proposée que si elle est en attente', async () => {
+      await ouvrir(true);
+      expect(boutons().map((b) => b.textContent?.trim())).toEqual(['Approuver', 'Refuser']);
+    });
+
+    it('est envoyée au nom de l’utilisateur connecté, une seule fois', async () => {
+      await ouvrir(true);
+      boutons()[0].click();
+      fixture.detectChanges();
+      expect(boutons().every((b) => b.disabled)).toBe(true);
+      const requete = http.expectOne((r) => r.method === 'PATCH');
+      expect(requete.request.url).toContain('/api/propositions/1/approuver?decidePar=ahmed');
+      requete.flush({});
+      http.expectOne((r) => r.method === 'GET').flush([]);
+      await stable();
+      expect(page.textContent).toContain('Proposition approuvée.');
+    });
+
+    it('n’est pas envoyée si l’utilisateur annule', async () => {
+      await ouvrir(false);
+      boutons()[1].click();
+      http.expectNone((r) => r.method === 'PATCH');
+    });
+
+    it('affiche l’explication du service en cas de refus (409)', async () => {
+      await ouvrir(true);
+      boutons()[0].click();
+      http.expectOne((r) => r.method === 'PATCH').flush({ erreur: 'La proposition 1 est déjà APPROUVEE' }, { status: 409, statusText: 'Conflict' });
+      await stable();
+      expect(page.textContent).toContain('La proposition 1 est déjà APPROUVEE');
+      expect(boutons().length).toBe(2);
+    });
+  });
+
+  it('propose de prendre en charge ou de clôturer un suivi en alerte', async () => {
+    const texte = (await lignes([{ id: 3, patientId: 'P-1', statut: 'EN_ALERTE' }], 'suivis-en-alerte'))[0].at(-1);
+    expect(texte).toContain('Prendre en charge');
+    expect(texte).toContain('Clôturer');
+  });
+
+  it('permet d’ouvrir un dossier médical', async () => {
+    expect((await lignes(dossiers, 'dossiers', true))[0].at(-1)).toBe('Ouvrir');
   });
 });

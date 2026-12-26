@@ -121,7 +121,7 @@ export class BookingDialog {
 
   protected book(): void {
     const slot = this.selected();
-    if (!slot) return;
+    if (!slot || this.busy()) return;
     this.busy.set(true);
     this.error.set('');
     const { patientId, acteCode } = this.data;

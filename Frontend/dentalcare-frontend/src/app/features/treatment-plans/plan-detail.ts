@@ -1,6 +1,7 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -55,10 +56,11 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
           @if (p.statut !== 'TERMINE' && p.statut !== 'ABANDONNE') {
             <button mat-stroked-button (click)="abandon()" [disabled]="busy()">Abandonner</button>
           }
-          <button mat-stroked-button class="danger" (click)="remove()" [disabled]="busy() || p.statut !== 'BROUILLON'"
-                  title="Réservé au rôle admin, et seulement pour un brouillon">
-            Supprimer
-          </button>
+          @if (p.statut === 'BROUILLON') {
+            <button mat-stroked-button class="danger" (click)="remove()" [disabled]="busy()" title="Réservé au rôle admin">
+              Supprimer
+            </button>
+          }
         </div>
       </header>
 
@@ -79,7 +81,7 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
       <div class="table-wrap">
         <table class="data">
           <thead>
-            <tr><th scope="col">Ordre</th><th scope="col">Acte</th><th scope="col">Dent</th><th scope="col">Statut</th><th scope="col">Action</th></tr>
+            <tr><th scope="col">Ordre</th><th scope="col">Acte</th><th scope="col">Dent</th><th scope="col">Statut</th>@if (nextEtapeId()) {<th scope="col">Action</th>}</tr>
           </thead>
           <tbody>
             @for (etape of p.etapes; track etape.id) {
@@ -88,11 +90,13 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
                 <td data-label="Acte">{{ acteLabel(etape.acteCode) }}</td>
                 <td data-label="Dent">{{ etape.dent ?? '–' }}</td>
                 <td data-label="Statut"><app-status [value]="etape.statut" /></td>
-                <td>
-                  @if (etape.id === nextEtapeId()) {
-                    <button mat-stroked-button (click)="realiser(etape)" [disabled]="busy()">Marquer réalisée</button>
-                  }
-                </td>
+                @if (nextEtapeId()) {
+                  <td>
+                    @if (etape.id === nextEtapeId()) {
+                      <button mat-stroked-button (click)="realiser(etape)" [disabled]="busy()">Marquer réalisée</button>
+                    }
+                  </td>
+                }
               </tr>
             }
           </tbody>
@@ -119,9 +123,11 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
           <p class="muted">Ouverts par RabbitMQ quand une étape est réalisée et qu'un protocole existe.</p>
           <ul class="list">
             @for (suivi of suivisDuPlan(); track suivi.id) {
-              <li>
-                <span>{{ acteLabel(suivi.acteCode) }}{{ suivi.renforce ? ' (renforcé)' : '' }}</span>
-                <app-status [value]="suivi.statut" />
+              <li class="booking">
+                <span>{{ acteLabel(suivi.acteCode) }}{{ suivi.renforce ? ' (renforcé)' : '' }} <app-status [value]="suivi.statut" /></span>
+                @if (suivi.statut === 'PRIS_EN_CHARGE') {
+                  <button mat-stroked-button type="button" (click)="cloturer(suivi)" [disabled]="busy()">Clôturer</button>
+                }
               </li>
             } @empty {
               <li class="muted">{{ suiviDown() ? 'Suivi indisponible pour le moment.' : 'Aucun suivi ouvert pour ce plan.' }}</li>
@@ -171,7 +177,7 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
       .parcours { gap: 0.25rem; font: var(--mat-sys-label-small); }
     }
     .booking { flex-wrap: wrap; align-items: center; }
-    .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 1.5rem; }
+    .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 0 1.5rem; }
     .columns p { margin: -0.25rem 0 0.75rem; }
     .list { list-style: none; margin: 0; padding: 0; }
     .list li {
@@ -183,6 +189,7 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
 export class PlanDetail {
   private readonly service = inject(PlanService);
   private readonly router = inject(Router);
+  private readonly title = inject(Title);
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -227,7 +234,13 @@ export class PlanDetail {
   });
 
   constructor() {
-    effect(() => this.load(Number(this.id())));
+    effect(() => {
+      // Autre plan : on efface l'ancien pour ne pas l'afficher si le nouveau est introuvable
+      this.plan.set(null);
+      this.message.set('');
+      this.title.setTitle(`Plan n° ${this.id()} · DentalCare`);
+      this.load(Number(this.id()));
+    });
     this.service.catalogue().subscribe({ next: (actes) => this.actes.set(actes), error: () => this.actes.set([]) });
   }
 
@@ -237,7 +250,7 @@ export class PlanDetail {
 
   protected transition(action: Action): void {
     const plan = this.plan();
-    if (!plan) return;
+    if (!plan || this.busy()) return;
     this.busy.set(true);
     this.service.transition(plan.id, action).subscribe({
       next: (updated) => {
@@ -255,7 +268,7 @@ export class PlanDetail {
 
   protected realiser(etape: Etape): void {
     const plan = this.plan();
-    if (!plan) return;
+    if (!plan || this.busy()) return;
     this.busy.set(true);
     this.service.realiserEtape(plan.id, etape.id).subscribe({
       next: () => {
@@ -265,6 +278,24 @@ export class PlanDetail {
       },
       error: (err) => this.fail(err),
     });
+  }
+
+  protected cloturer(suivi: Suivi): void {
+    this.confirm(
+      { title: 'Clôturer ce suivi ?', text: 'Un suivi clôturé ne peut pas être rouvert.', action: 'Clôturer' },
+      () => {
+        const plan = this.plan();
+        if (!plan || this.busy()) return;
+        this.busy.set(true);
+        this.service.cloturerSuivi(suivi.id).subscribe({
+          next: () => {
+            this.info('Suivi clôturé.');
+            this.loadRelated(plan);
+          },
+          error: (err) => this.fail(err),
+        });
+      },
+    );
   }
 
   protected book(acte: ActeAPlanifier): void {

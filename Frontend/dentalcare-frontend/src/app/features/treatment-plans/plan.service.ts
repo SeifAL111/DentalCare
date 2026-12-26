@@ -60,6 +60,10 @@ export class PlanService {
       .pipe(catchError((err) => (err.status === 404 ? of([]) : throwError(() => err))));
   }
 
+  cloturerSuivi(id: number) {
+    return this.api.patch<Suivi>(`/api/suivis/${id}/cloturer`, {});
+  }
+
   /** Identifiants des patients qui ont un dossier médical (suggestions du formulaire). */
   patients() {
     return this.api

@@ -6,6 +6,18 @@ export interface Column {
   type?: CellType | 'status';
 }
 
+/** Bouton d'une ligne : appelle un PATCH du microservice après confirmation. */
+export interface RowAction {
+  label: string;
+  /** Statut dans lequel le bouton est proposé. */
+  statut: string;
+  /** Adresse appelée ; user = utilisateur connecté (Keycloak). */
+  path: (id: unknown, user: string) => string;
+  title: string;
+  text: string;
+  done: string;
+}
+
 /** Pages de consultation des autres microservices (toutes via l'API Gateway). */
 export interface ServicePage {
   key: string;
@@ -17,11 +29,14 @@ export interface ServicePage {
   columns: Column[];
   /** Affiche « Prendre rendez-vous » sur chaque ligne (patientId + acteCode). */
   booking?: boolean;
+  /** Affiche « Ouvrir » : le dossier médical complet, en lecture seule. */
+  record?: boolean;
+  actions?: RowAction[];
 }
 
 export const SERVICE_PAGES: ServicePage[] = [
   {
-    key: 'dossiers', title: 'Dossiers médicaux', service: 'dossier-medical', path: '/api/dossiers',
+    key: 'dossiers', title: 'Dossiers médicaux', service: 'dossier-medical', path: '/api/dossiers', record: true,
     description: 'Allergies, groupe sanguin et contact des patients.',
     empty: 'Aucun dossier médical.',
     columns: [
@@ -109,6 +124,17 @@ export const SERVICE_PAGES: ServicePage[] = [
     key: 'suivis-en-alerte', title: 'Suivis en alerte', service: 'suivi-postoperatoire', path: '/api/suivis/alertes',
     description: 'Patients dont une réponse dépasse le seuil d’alerte.',
     empty: 'Aucun suivi en alerte.',
+    actions: [
+      {
+        label: 'Prendre en charge', statut: 'EN_ALERTE', path: (id) => `/api/suivis/${id}/prendre-en-charge`,
+        title: 'Prendre en charge ce suivi ?', text: "Il quitte la liste des alertes. Contactez ensuite le patient.",
+        done: 'Suivi pris en charge.',
+      },
+      {
+        label: 'Clôturer', statut: 'EN_ALERTE', path: (id) => `/api/suivis/${id}/cloturer`,
+        title: 'Clôturer ce suivi ?', text: 'Un suivi clôturé ne peut pas être rouvert.', done: 'Suivi clôturé.',
+      },
+    ],
     columns: [
       { key: 'patientId', label: 'Patient', type: 'person' },
       { key: 'acteCode', label: 'Acte', type: 'code' },
@@ -121,6 +147,18 @@ export const SERVICE_PAGES: ServicePage[] = [
     key: 'propositions', title: 'Propositions', service: 'coordination-intelligente', path: '/api/propositions',
     description: 'Actions suggérées, validées par un praticien.',
     empty: 'Aucune proposition.',
+    actions: [
+      {
+        label: 'Approuver', statut: 'EN_ATTENTE', path: (id, user) => `/api/propositions/${id}/approuver?decidePar=${encodeURIComponent(user)}`,
+        title: 'Approuver cette proposition ?', text: "La décision est définitive et inscrite dans le journal d'audit.",
+        done: 'Proposition approuvée.',
+      },
+      {
+        label: 'Refuser', statut: 'EN_ATTENTE', path: (id, user) => `/api/propositions/${id}/rejeter?decidePar=${encodeURIComponent(user)}`,
+        title: 'Refuser cette proposition ?', text: "La décision est définitive et inscrite dans le journal d'audit.",
+        done: 'Proposition refusée.',
+      },
+    ],
     columns: [
       { key: 'id', label: 'N°' },
       { key: 'titre', label: 'Proposition' },

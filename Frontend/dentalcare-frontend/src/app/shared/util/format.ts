@@ -29,11 +29,14 @@ const STATUTS: Record<string, [label: string, tone: Tone]> = {
   ACTIF: ['Actif', 'info'],
   EN_ALERTE: ['En alerte', 'danger'],
   PRIS_EN_CHARGE: ['Pris en charge', 'warning'],
+  SIGNE: ['Signé', 'success'],
+  REVOQUE: ['Révoqué', 'danger'],
+  EXPIRE: ['Expiré', 'warning'],
   CLOTURE: ['Clôturé', 'neutral'],
   EN_ATTENTE: ['En attente', 'warning'],
   APPROUVEE: ['Approuvée', 'success'],
   REFUSEE: ['Refusée', 'danger'],
-  REJETEE: ['Rejetée', 'danger'],
+  REJETEE: ['Refusée', 'danger'],
 };
 
 export function statutLabel(value: string): string {
@@ -51,10 +54,12 @@ const ACCENTS: Record<string, string> = {
   detartrage: 'détartrage',
   hygiene: 'hygiène',
   prothese: 'prothèse',
+  ajoute: 'ajouté',
+  medicament: 'médicament',
   creee: 'créée',
   approuvee: 'approuvée',
   refusee: 'refusée',
-  rejetee: 'rejetée',
+  rejetee: 'refusée',
 };
 
 /** POSE_COURONNE → « Pose couronne » */
@@ -67,8 +72,15 @@ export function codeLabel(code: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** patient-elodie-mercier → « Elodie Mercier ». Un autre format d'identifiant est affiché tel quel. */
+/** patient-elodie-mercier → « Elodie Mercier », PRAT-001 → « Praticien 1 ». Le reste est affiché tel quel. */
 export function personName(id: string): string {
+  const praticien = /^PRAT-0*(\d+)$/.exec(id);
+  if (praticien) {
+    return `Praticien ${praticien[1]}`;
+  }
+  if (id === 'systeme') {
+    return 'Système';
+  }
   const match = /^(?:patient|praticien)-([a-z-]+)$/.exec(id);
   return match
     ? match[1]

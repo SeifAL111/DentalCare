@@ -1,14 +1,19 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { AuthService } from '../../core/auth/auth.service';
 import { ApiClient } from '../../core/services/api-client';
 import { describeHttpError } from '../../core/services/http-error';
-import { Column, SERVICE_PAGES } from '../models/service-pages';
+import { Column, RowAction, SERVICE_PAGES } from '../models/service-pages';
 import { BookingDialog } from '../ui/booking-dialog';
+import { ConfirmDialog } from '../ui/confirm-dialog';
+import { RecordDialog } from '../ui/record-dialog';
 import { StatusBadge } from '../ui/status-badge';
 import { formatCell, statutLabel } from '../util/format';
 
@@ -17,7 +22,7 @@ type Row = Record<string, unknown>;
 /** Affiche en tableau la réponse JSON d'un endpoint GET d'un microservice. */
 @Component({
   selector: 'app-resource-list',
-  imports: [MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, StatusBadge],
+  imports: [RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, StatusBadge],
   template: `
     @if (page(); as p) {
       <header class="page-header">
@@ -36,7 +41,8 @@ type Row = Record<string, unknown>;
       }
       @if (error()) {
         <p class="notice error" role="alert">{{ error() }}</p>
-      } @else if (rows().length > 0) {
+      }
+      @if (rows().length > 0) {
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
           <mat-label>Rechercher dans la liste</mat-label>
           <input matInput type="search" [value]="search()" (input)="search.set($any($event.target).value)" />
@@ -48,7 +54,7 @@ type Row = Record<string, unknown>;
                 @for (col of columns(); track col.key) {
                   <th scope="col">{{ col.label }}</th>
                 }
-                @if (p.booking) {
+                @if (hasActions()) {
                   <th scope="col">Action</th>
                 }
               </tr>
@@ -65,31 +71,48 @@ type Row = Record<string, unknown>;
                       }
                     </td>
                   }
-                  @if (p.booking) {
-                    <td><button mat-stroked-button type="button" (click)="book(row)">Prendre rendez-vous</button></td>
+                  @if (hasActions()) {
+                    <td>
+                      <div class="row-actions">
+                        @if (p.booking) {
+                          <button mat-stroked-button type="button" (click)="book(row)">Prendre rendez-vous</button>
+                        }
+                        @if (p.record) {
+                          <button mat-stroked-button type="button" (click)="openRecord(row)">Ouvrir</button>
+                        }
+                        @for (action of actionsFor(row); track action.label) {
+                          <button mat-stroked-button type="button" (click)="run(action, row)" [disabled]="busy()">{{ action.label }}</button>
+                        }
+                      </div>
+                    </td>
                   }
                 </tr>
               } @empty {
-                <tr><td [attr.colspan]="columns().length + (p.booking ? 1 : 0)" class="muted">Aucun résultat pour « {{ search() }} ».</td></tr>
+                <tr><td [attr.colspan]="columns().length + (hasActions() ? 1 : 0)" class="muted">Aucun résultat pour « {{ search() }} ».</td></tr>
               }
             </tbody>
           </table>
         </div>
-      } @else if (!loading()) {
+      } @else if (!loading() && !error()) {
         <p class="notice muted">{{ p.empty }}</p>
       }
       <p class="source">{{ p.service }} · <code>GET {{ p.path }}</code> via l'API Gateway</p>
     } @else {
-      <p class="notice error">Page inconnue.</p>
+      <h1 class="page-title">Page inconnue</h1>
+      <p>Cette adresse ne correspond à aucune page. <a routerLink="/">Retour à l'accueil</a></p>
     }
   `,
   styles: `
+    .row-actions { display: flex; gap: 0.5rem; }
+    .row-actions button { white-space: nowrap; }
     .search { width: min(100%, 340px); margin: 0.25rem 0 1rem; }
   `,
 })
 export class ResourceList {
   private readonly api = inject(ApiClient);
   private readonly dialog = inject(MatDialog);
+  private readonly user = inject(AuthService).username;
+  private readonly title = inject(Title);
   private request?: Subscription;
 
   /** Paramètre de route :key */
@@ -101,6 +124,11 @@ export class ResourceList {
   protected readonly error = signal('');
   protected readonly search = signal('');
   protected readonly done = signal('');
+  protected readonly busy = signal(false);
+  protected readonly hasActions = computed(() => {
+    const p = this.page();
+    return !!(p?.booking || p?.record || p?.actions);
+  });
 
   /** Colonnes déclarées dans SERVICE_PAGES, limitées à celles que le service renvoie. */
   protected readonly columns = computed<Column[]>(() =>
@@ -118,6 +146,7 @@ export class ResourceList {
   constructor() {
     effect(() => {
       const p = this.page();
+      this.title.setTitle(`${p?.title ?? 'Page inconnue'} · DentalCare`);
       if (p) {
         this.rows.set([]);
         this.search.set('');
@@ -130,6 +159,40 @@ export class ResourceList {
   protected text(row: Row, col: Column): string {
     const value = row[col.key];
     return col.type === 'status' ? (value ? statutLabel(String(value)) : '–') : formatCell(value, col.type);
+  }
+
+  protected actionsFor(row: Row): RowAction[] {
+    return (this.page()?.actions ?? []).filter((action) => action.statut === row['statut']);
+  }
+
+  protected openRecord(row: Row): void {
+    this.dialog.open(RecordDialog, { data: row['id'], width: '560px' });
+  }
+
+  protected run(action: RowAction, row: Row): void {
+    const { title, text, label } = action;
+    this.dialog
+      .open(ConfirmDialog, { data: { title, text, action: label } })
+      .afterClosed()
+      .subscribe((ok) => ok && this.send(action, row));
+  }
+
+  private send(action: RowAction, row: Row): void {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.done.set('');
+    this.error.set('');
+    this.api.patch(action.path(row['id'], this.user()), {}).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.done.set(action.done);
+        this.load(this.page()!.path);
+      },
+      error: (err) => {
+        this.busy.set(false);
+        this.error.set(describeHttpError(err));
+      },
+    });
   }
 
   protected book(row: Row): void {
