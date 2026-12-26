@@ -75,4 +75,12 @@ class ActeEventsTest {
 
         assertNotNull(service.lire(service.creer(acte(13, TypeActe.DETARTRAGE, null)).id()));
     }
+
+    @Test
+    void lesActesRecentsSontListesDuPlusRecentAuPlusAncien() {
+        Long premier = service.creer(acte(14, TypeActe.DETARTRAGE, null)).id();
+        Long second = service.creer(acte(15, TypeActe.DETARTRAGE, null)).id();
+
+        assertEquals(java.util.List.of(second, premier), service.recents().stream().limit(2).map(ActeResponse::id).toList());
+    }
 }

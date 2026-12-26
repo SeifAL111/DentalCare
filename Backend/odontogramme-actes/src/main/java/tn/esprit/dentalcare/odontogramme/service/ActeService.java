@@ -105,6 +105,11 @@ public class ActeService {
         return ActeResponse.from(acte, evenement);
     }
 
+    /** The last 50 acts of all patients, most recent first, without their event. */
+    public List<ActeResponse> recents() {
+        return actes.findTop50ByOrderByIdDesc().stream().map(a -> ActeResponse.from(a, null)).toList();
+    }
+
     /** Acts of a patient, most recent first, each with its event (2 queries in total). */
     public List<ActeResponse> parPatient(String patientId) {
         Map<Long, EvenementDentaire> evenementParActe = evenements.findByPatientIdOrderByDateAscIdAsc(patientId)

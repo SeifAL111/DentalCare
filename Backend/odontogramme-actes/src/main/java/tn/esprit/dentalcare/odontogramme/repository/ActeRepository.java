@@ -17,6 +17,9 @@ public interface ActeRepository extends Repository<Acte, Long> {
 
     long count();
 
+    /** The last acts of the clinic, for the acts page. */
+    List<Acte> findTop50ByOrderByIdDesc();
+
     /** Acts of a patient, most recent first. */
     List<Acte> findByPatientIdOrderByDateDescIdDesc(String patientId);
 }

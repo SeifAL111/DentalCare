@@ -55,6 +55,12 @@ public class ActeController {
         return acteService.creer(requete);
     }
 
+    @GetMapping("/recents")
+    @Operation(summary = "Derniers actes du cabinet", description = "Les 50 derniers actes, tous patients, sans leur événement.")
+    public List<ActeResponse> recents() {
+        return acteService.recents();
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Lire un acte", description = "Renvoie l'acte et l'événement qu'il a créé.")
     @ApiResponse(responseCode = "200", description = "Acte trouvé")
