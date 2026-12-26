@@ -68,6 +68,13 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
         <p class="notice" [class.error]="isError()" [attr.role]="isError() ? 'alert' : 'status'">{{ message() }}</p>
       }
 
+      @if (p.motifRefusLabo) {
+        <p class="notice error" role="alert">
+          Refus du laboratoire : {{ p.motifRefusLabo }}.
+          {{ p.statut === 'PROPOSE' ? "L'acceptation du plan a été annulée, vous pourrez l'accepter de nouveau." : '' }}
+        </p>
+      }
+
       @if (p.statut === 'ABANDONNE') {
         <p class="notice">
           Plan abandonné : les échéances non réglées sont annulées. Les actes déjà réalisés restent facturés.
@@ -99,10 +106,17 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
                 <td data-label="Ordre">{{ etape.ordre }}</td>
                 <td data-label="Acte">{{ acteLabel(etape.acteCode) }}</td>
                 <td data-label="Dent">{{ etape.dent ?? '–' }}</td>
-                <td data-label="Statut"><app-status [value]="etape.statut" /></td>
+                <td data-label="Statut">
+                  <app-status [value]="etape.statut" />
+                  @if (bloquee(etape)) {
+                    <span class="muted"> jusqu’au {{ etape.bloqueeJusquau | date: 'd MMMM yyyy' }}</span>
+                  }
+                </td>
                 @if (nextEtapeId()) {
                   <td>
-                    @if (etape.id === nextEtapeId()) {
+                    @if (bloquee(etape)) {
+                      <button mat-stroked-button (click)="debloquer(etape)" [disabled]="busy()">Débloquer</button>
+                    } @else if (etape.id === nextEtapeId()) {
                       <button mat-stroked-button (click)="realiser(etape)" [disabled]="busy()">Marquer réalisée</button>
                     }
                   </td>
@@ -135,7 +149,7 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
             @for (suivi of suivisDuPlan(); track suivi.id) {
               <li class="booking">
                 <span>{{ acteLabel(suivi.acteCode) }}{{ suivi.renforce ? ' (renforcé)' : '' }} <app-status [value]="suivi.statut" /></span>
-                @if (suivi.statut === 'PRIS_EN_CHARGE') {
+                @if (suivi.statut !== 'CLOTURE') {
                   <button mat-stroked-button type="button" (click)="cloturer(suivi)" [disabled]="busy()">Clôturer</button>
                 }
               </li>
@@ -251,7 +265,7 @@ export class PlanDetail {
 
   protected readonly suivisDuPlan = computed(() => {
     const etapes = new Set(this.plan()?.etapes.map((e) => e.id));
-    return this.suivis().filter((s) => etapes.has(s.acteId));
+    return this.suivis().filter((s) => s.etapePlanId !== null && etapes.has(s.etapePlanId));
   });
 
   constructor() {
@@ -267,6 +281,10 @@ export class PlanDetail {
 
   protected acteLabel(code: string): string {
     return this.actes().find((acte) => acte.code === code)?.libelle ?? codeLabel(code);
+  }
+
+  protected bloquee(etape: Etape): boolean {
+    return etape.statut === 'EN_ATTENTE_CICATRISATION';
   }
 
   protected transition(action: Action): void {
@@ -303,17 +321,40 @@ export class PlanDetail {
     });
   }
 
+  protected debloquer(etape: Etape): void {
+    this.confirm(
+      { title: 'Débloquer cette étape ?', text: 'À faire seulement si la dent est cicatrisée.', action: 'Débloquer' },
+      () => {
+        const plan = this.plan();
+        if (!plan || this.busy()) return;
+        this.busy.set(true);
+        this.service.debloquerEtape(plan.id, etape.id).subscribe({
+          next: () => {
+            this.info(`Étape ${etape.ordre} débloquée.`);
+            this.load(plan.id);
+          },
+          error: (err) => this.fail(err),
+        });
+      },
+    );
+  }
+
   protected cloturer(suivi: Suivi): void {
     this.confirm(
-      { title: 'Clôturer ce suivi ?', text: 'Un suivi clôturé ne peut pas être rouvert.', action: 'Clôturer' },
+      {
+        title: 'Clôturer ce suivi ?',
+        text: "La cicatrisation est confirmée : l'étape suivante sur cette dent est débloquée. Un suivi clôturé ne peut pas être rouvert.",
+        action: 'Clôturer',
+      },
       () => {
         const plan = this.plan();
         if (!plan || this.busy()) return;
         this.busy.set(true);
         this.service.cloturerSuivi(suivi.id).subscribe({
           next: () => {
-            this.info('Suivi clôturé.');
+            this.info('Suivi clôturé (événement RabbitMQ suivi.cicatrisation.confirmee).');
             this.loadRelated(plan);
+            this.refreshAfterEvent(plan);
           },
           error: (err) => this.fail(err),
         });
@@ -399,11 +440,24 @@ export class PlanDetail {
     });
   }
 
-  /** RabbitMQ est asynchrone : l'effet arrive juste après la réponse, on relit donc deux fois. */
+  /**
+   * RabbitMQ est asynchrone : l'effet arrive juste après la réponse, on relit donc deux fois. Le plan aussi :
+   * le laboratoire peut refuser la commande, et un suivi clôturé débloque une étape.
+   */
   private refreshAfterEvent(plan: Plan): void {
     timer(800, 2200)
       .pipe(take(2), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.loadRelated(plan));
+      .subscribe(() => {
+        this.service.get(plan.id).subscribe({
+          next: (recent) => {
+            if (this.plan()?.id !== recent.id) return; // l'utilisateur a changé de plan
+            if (recent.motifRefusLabo && !this.isError()) this.message.set('');
+            this.plan.set(recent);
+            this.loadRelated(recent);
+          },
+          error: () => this.loadRelated(plan),
+        });
+      });
   }
 
   private info(text: string): void {

@@ -1,10 +1,11 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { describeHttpError } from '../../core/services/http-error';
 import { SERVICE_PAGES } from '../models/service-pages';
 import { ResourceList } from './resource-list';
 
@@ -125,10 +126,32 @@ describe('ResourceList', () => {
     });
   });
 
+  it('explique pourquoi une approbation a échoué quand l’agenda est arrêté (503)', () => {
+    const erreur = new HttpErrorResponse({ status: 503, error: { erreur: 'L\'agenda est indisponible' } });
+    expect(describeHttpError(erreur)).toContain('L\'agenda est indisponible');
+    expect(describeHttpError(new HttpErrorResponse({ status: 503 }))).toContain('Ce service est indisponible');
+  });
+
   it('propose de prendre en charge ou de clôturer un suivi en alerte', async () => {
     const texte = (await lignes([{ id: 3, patientId: 'P-1', statut: 'EN_ALERTE' }], 'suivis-en-alerte'))[0].at(-1);
     expect(texte).toContain('Prendre en charge');
     expect(texte).toContain('Clôturer');
+  });
+
+  it('signale une urgence et une prothèse prête, et rien sinon', async () => {
+    const rdv = [{ id: 1, urgence: true }, { id: 2, urgence: false }];
+    expect((await lignes(rdv, 'rendez-vous')).map((l) => l[0])).toEqual(['Urgent', '–']);
+    TestBed.resetTestingModule();
+    const actes = [{ id: 1, planId: 3, prothesePreteLe: '2026-12-26T10:00:00' }, { id: 2, planId: 3, prothesePreteLe: null }];
+    expect((await lignes(actes, 'a-planifier')).map((l) => l[1])).toEqual(['Prothèse prête', '–']);
+  });
+
+  it('propose la prochaine étape d’une commande et la suspension d’un laboratoire', async () => {
+    const commandes = ['EN_ATTENTE', 'CONTROLE', 'ANNULEE'].map((statut, id) => ({ id, statut }));
+    expect((await lignes(commandes, 'protheses')).map((l) => l.at(-1))).toEqual(['Accepter', 'Déclarer prête', '']);
+    TestBed.resetTestingModule();
+    const labos = ['EN_SERVICE', 'SUSPENDU'].map((statut, id) => ({ id, statut }));
+    expect((await lignes(labos, 'laboratoires')).map((l) => l.at(-1))).toEqual(['Suspendre', 'Reprendre']);
   });
 
   it('permet d’ouvrir un dossier médical', async () => {

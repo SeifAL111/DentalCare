@@ -4,6 +4,8 @@ export interface Column {
   key: string;
   label: string;
   type?: CellType | 'status';
+  /** Statut affiché en badge quand la valeur est présente ou vraie, « – » sinon. */
+  badge?: string;
 }
 
 /** Bouton d'une ligne : appelle un PATCH du microservice après confirmation. */
@@ -34,6 +36,14 @@ export interface ServicePage {
   actions?: RowAction[];
 }
 
+/** Fait passer une commande de prothèse d'un statut au suivant. */
+function commande(label: string, statut: string, suivant: string, text: string): RowAction {
+  return {
+    label, statut, text, path: (id) => `/api/protheses/${id}/statut?statut=${suivant}`,
+    title: `${label} ?`, done: 'Commande mise à jour.',
+  };
+}
+
 export const SERVICE_PAGES: ServicePage[] = [
   {
     key: 'dossiers', title: 'Dossiers médicaux', service: 'dossier-medical', path: '/api/dossiers', record: true,
@@ -60,7 +70,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       { key: 'dureeMinutes', label: 'Durée (min)' },
       { key: 'praticienId', label: 'Praticien', type: 'person' },
       { key: 'fauteuilNumero', label: 'Fauteuil' },
-      { key: 'urgence', label: 'Urgence' },
+      { key: 'urgence', label: 'Urgence', badge: 'URGENT' },
       { key: 'statut', label: 'Statut', type: 'status' },
     ],
   },
@@ -73,6 +83,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       { key: 'patientId', label: 'Patient', type: 'person' },
       { key: 'acteCode', label: 'Acte', type: 'code' },
       { key: 'recuLe', label: 'Reçu le', type: 'datetime' },
+      { key: 'prothesePreteLe', label: 'Laboratoire', badge: 'PROTHESE_PRETE' },
     ],
   },
   {
@@ -89,11 +100,45 @@ export const SERVICE_PAGES: ServicePage[] = [
     key: 'laboratoires', title: 'Laboratoires', service: 'laboratoire-protheses', path: '/api/laboratoires',
     description: 'Laboratoires partenaires et leurs coordonnées.',
     empty: 'Aucun laboratoire.',
+    actions: [
+      {
+        label: 'Suspendre', statut: 'EN_SERVICE', path: (id) => `/api/laboratoires/${id}/suspendre`,
+        title: 'Suspendre ce laboratoire ?', text: "Il ne reçoit plus de commande. Celles en cours continuent. Si tous les laboratoires sont suspendus, l'acceptation d'un plan avec couronne est annulée.",
+        done: 'Laboratoire suspendu.',
+      },
+      {
+        label: 'Reprendre', statut: 'SUSPENDU', path: (id) => `/api/laboratoires/${id}/reprendre`,
+        title: 'Reprendre les commandes ?', text: 'Le laboratoire reçoit de nouveau les commandes des plans acceptés.', done: 'Laboratoire de nouveau en service.',
+      },
+    ],
     columns: [
       { key: 'nom', label: 'Nom' },
+      { key: 'statut', label: 'Statut', type: 'status' },
       { key: 'adresse', label: 'Adresse' },
       { key: 'telephone', label: 'Téléphone' },
       { key: 'email', label: 'E-mail' },
+    ],
+  },
+  {
+    key: 'protheses', title: 'Commandes de prothèses', service: 'laboratoire-protheses', path: '/api/protheses',
+    description: 'Créées par RabbitMQ quand un plan avec couronne est accepté.',
+    empty: 'Aucune commande.',
+    actions: [
+      commande('Accepter', 'EN_ATTENTE', 'ACCEPTEE', 'Le laboratoire prend la commande.'),
+      commande('Lancer la fabrication', 'ACCEPTEE', 'EN_FABRICATION', "La commande ne peut plus être annulée si le plan est abandonné."),
+      commande('Contrôler', 'EN_FABRICATION', 'CONTROLE', 'La prothèse est fabriquée et passe au contrôle.'),
+      commande('Déclarer prête', 'CONTROLE', 'PRETE', "L'agenda et la coordination sont prévenus par RabbitMQ (événement prothese.prete)."),
+      commande('Livrer', 'PRETE', 'LIVREE', 'La prothèse est envoyée au cabinet.'),
+      commande('Déclarer posée', 'LIVREE', 'POSEE', 'La prothèse est posée chez le patient.'),
+    ],
+    columns: [
+      { key: 'id', label: 'N°' },
+      { key: 'patientId', label: 'Patient', type: 'person' },
+      { key: 'typeProthese', label: 'Prothèse' },
+      { key: 'planId', label: 'Plan n°' },
+      { key: 'laboratoire', label: 'Laboratoire' },
+      { key: 'datePromesse', label: 'Promise le', type: 'date' },
+      { key: 'statut', label: 'Statut', type: 'status' },
     ],
   },
   {
@@ -167,6 +212,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       { key: 'serviceCible', label: 'Service', type: 'code' },
       { key: 'statut', label: 'Statut', type: 'status' },
       { key: 'decidePar', label: 'Décidé par', type: 'person' },
+      { key: 'resultat', label: 'Résultat' },
     ],
   },
   {

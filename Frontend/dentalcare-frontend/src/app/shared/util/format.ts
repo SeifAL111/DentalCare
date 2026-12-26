@@ -36,6 +36,20 @@ const STATUTS: Record<string, [label: string, tone: Tone]> = {
   REVOQUE: ['Révoqué', 'danger'],
   EXPIRE: ['Expiré', 'warning'],
   CLOTURE: ['Clôturé', 'neutral'],
+  SANS_REPONSE: ['Sans réponse', 'warning'],
+  // Laboratoires et commandes de prothèse
+  EN_SERVICE: ['En service', 'success'],
+  SUSPENDU: ['Suspendu', 'warning'],
+  ACCEPTEE: ['Acceptée', 'info'],
+  EN_FABRICATION: ['En fabrication', 'info'],
+  CONTROLE: ['Contrôle', 'info'],
+  PRETE: ['Prête', 'success'],
+  LIVREE: ['Livrée', 'success'],
+  POSEE: ['Posée', 'success'],
+  RETOUCHE: ['Retouche', 'warning'],
+  // Signalements d'une ligne (Column.badge)
+  URGENT: ['Urgent', 'danger'],
+  PROTHESE_PRETE: ['Prothèse prête', 'success'],
   EN_ATTENTE: ['En attente', 'warning'],
   APPROUVEE: ['Approuvée', 'success'],
   REFUSEE: ['Refusée', 'danger'],
@@ -63,6 +77,11 @@ const ACCENTS: Record<string, string> = {
   approuvee: 'approuvée',
   refusee: 'refusée',
   rejetee: 'refusée',
+  prete: 'prête',
+  creneau: 'créneau',
+  libere: 'libéré',
+  suspectee: 'suspectée',
+  reponse: 'réponse',
 };
 
 /** POSE_COURONNE → « Pose couronne » */

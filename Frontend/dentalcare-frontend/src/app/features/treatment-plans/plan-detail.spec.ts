@@ -25,7 +25,7 @@ describe('PlanDetail', () => {
       id: 7, patientId: 'patient-ahmed', statut, etapes: [{ id: 70, ordre: 1, acteCode: 'DEVIT', dent: 36, statut: etape }],
     });
     http.expectOne((r) => r.url.includes('/api/suivis/patient/')).flush([
-      { id: 5, acteId: 70, acteCode: 'DEVITALISATION', statut: 'PRIS_EN_CHARGE', renforce: false },
+      { id: 5, acteId: null, etapePlanId: 70, acteCode: 'DEVITALISATION', statut: 'PRIS_EN_CHARGE', renforce: false },
     ]);
     await stable();
   }
@@ -81,6 +81,47 @@ describe('PlanDetail', () => {
     await afficher('EN_COURS', 'REALISEE');
     bouton('Clôturer')!.click();
     expect(http.expectOne((r) => r.url.endsWith('/api/suivis/5/cloturer')).request.method).toBe('PATCH');
+  });
+
+  it('un acte hors plan de même numéro qu’une étape n’apparaît pas dans les suivis du plan', async () => {
+    http.expectOne((r) => r.url.endsWith('/api/plans/7')).flush({ id: 7, patientId: 'patient-ahmed', statut: 'EN_COURS', etapes: [{ id: 70, ordre: 1, acteCode: 'DEVIT', dent: 36, statut: 'REALISEE' }] });
+    http.expectOne((r) => r.url.includes('/api/suivis/patient/')).flush([{ id: 6, acteId: 70, etapePlanId: null, acteCode: 'EXTRACTION', statut: 'ACTIF', renforce: false }]);
+    await stable();
+    expect(page().textContent).toContain('Aucun suivi ouvert pour ce plan.');
+  });
+
+  it('une étape en attente de cicatrisation se débloque au lieu de se réaliser', async () => {
+    http.expectOne((r) => r.url.endsWith('/api/plans/7')).flush({
+      id: 7, patientId: 'patient-ahmed', statut: 'EN_COURS', etapes: [
+        { id: 70, ordre: 1, acteCode: 'DEVIT', dent: 36, statut: 'REALISEE', bloqueeJusquau: null },
+        { id: 71, ordre: 2, acteCode: 'POSE_COURONNE', dent: 36, statut: 'EN_ATTENTE_CICATRISATION', bloqueeJusquau: '2027-01-02' },
+      ],
+    });
+    await stable();
+    expect(page().textContent).toContain('jusqu’au 2 janvier 2027');
+    expect(bouton('Marquer réalisée')).toBeUndefined();
+    bouton('Débloquer')!.click();
+    const requete = http.expectOne((r) => r.url.endsWith('/api/plans/7/etapes/71/debloquer'));
+    expect(requete.request.method).toBe('PATCH');
+    // Le service renvoie l'étape seule, pas le plan
+    requete.flush({ id: 71, ordre: 2, acteCode: 'POSE_COURONNE', dent: 36, statut: 'PLANIFIEE', bloqueeJusquau: null });
+    http.expectOne((r) => r.url.endsWith('/api/plans/7')).flush({
+      id: 7, patientId: 'patient-ahmed', statut: 'EN_COURS', etapes: [
+        { id: 71, ordre: 2, acteCode: 'POSE_COURONNE', dent: 36, statut: 'PLANIFIEE', bloqueeJusquau: null },
+      ],
+    });
+    await stable();
+    expect(page().textContent).toContain('Étape 2 débloquée.');
+    expect(bouton('Marquer réalisée')).toBeTruthy();
+  });
+
+  it('affiche pourquoi le laboratoire a refusé, et permet d’accepter de nouveau', async () => {
+    http.expectOne((r) => r.url.endsWith('/api/plans/7')).flush({
+      id: 7, patientId: 'patient-ahmed', statut: 'PROPOSE', motifRefusLabo: 'Aucun laboratoire n\'accepte de commande', etapes: [],
+    });
+    await stable();
+    expect(page().querySelector('[role=alert]')?.textContent).toContain('Aucun laboratoire n\'accepte de commande');
+    expect(bouton('Accepter le plan')).toBeTruthy();
   });
 
   it('plan abandonné : les échéances non réglées sont annulées, les autres restent réglées', async () => {

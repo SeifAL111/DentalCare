@@ -8,6 +8,8 @@ export interface Etape {
   acteCode: string;
   dent: number | null;
   statut: StatutEtape;
+  /** Date à partir de laquelle l'étape redevient possible (cicatrisation de la même dent). */
+  bloqueeJusquau: string | null;
 }
 
 export interface Devis {
@@ -25,6 +27,8 @@ export interface Plan {
   misAJourLe: string;
   etapes: Etape[];
   devis: Devis | null;
+  /** Pourquoi le laboratoire a refusé la commande ; l'acceptation du plan a alors été annulée. */
+  motifRefusLabo: string | null;
 }
 
 export interface Facture {
@@ -84,11 +88,12 @@ export interface RendezVous {
   etapePlanId: number | null;
 }
 
-/** suivi-postoperatoire : acteId contient l'identifiant de l'étape réalisée. */
+/** suivi-postoperatoire : acteId vient de l'odontogramme, etapePlanId du plan (null hors plan). */
 export interface Suivi {
   id: number;
   patientId: string;
-  acteId: number;
+  acteId: number | null;
+  etapePlanId: number | null;
   acteCode: string;
   renforce: boolean;
   statut: string;

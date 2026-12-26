@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiClient } from '../../core/services/api-client';
 import { catchError, map, of, throwError } from 'rxjs';
-import { Acte, ActeAPlanifier, CreatePlanRequest, Echeance, Facture, Plan, RendezVous, Suivi } from './plan.models';
+import { Acte, ActeAPlanifier, CreatePlanRequest, Echeance, Etape, Facture, Plan, RendezVous, Suivi } from './plan.models';
 
 /** Appels du microservice plan-traitement, via l'API Gateway (routes /api/plans et /api/actes-catalogue). */
 @Injectable({ providedIn: 'root' })
@@ -28,6 +28,11 @@ export class PlanService {
 
   realiserEtape(id: number, etapeId: number) {
     return this.api.post<Facture>(`/api/plans/${id}/etapes/${etapeId}/realiser`, {});
+  }
+
+  /** Le dentiste confirme lui-même que la dent est cicatrisée. */
+  debloquerEtape(id: number, etapeId: number) {
+    return this.api.patch<Etape>(`/api/plans/${id}/etapes/${etapeId}/debloquer`, {});
   }
 
   factures(id: number) {

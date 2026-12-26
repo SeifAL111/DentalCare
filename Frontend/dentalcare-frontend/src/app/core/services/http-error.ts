@@ -5,6 +5,7 @@ export function describeHttpError(err: unknown): string {
   if (!(err instanceof HttpErrorResponse)) {
     return 'Erreur inattendue';
   }
+  const body = err.error as { detail?: string; message?: string; erreur?: string; title?: string } | null;
   switch (err.status) {
     case 0:
       return 'L’API Gateway ne répond pas. Vérifiez que les conteneurs Docker sont démarrés.';
@@ -18,8 +19,8 @@ export function describeHttpError(err: unknown): string {
     case 502:
     case 503:
     case 504:
-      return `Ce service est indisponible pour le moment (${err.status}). Réessayez dans quelques secondes.`;
+      // « erreur » : le microservice répond et explique lui-même quel autre service est arrêté
+      return body?.erreur ? `${err.status} : ${body.erreur}` : `Ce service est indisponible pour le moment (${err.status}). Réessayez dans quelques secondes.`;
   }
-  const body = err.error as { detail?: string; message?: string; erreur?: string; title?: string } | null;
   return `${err.status} : ${body?.detail ?? body?.message ?? body?.erreur ?? body?.title ?? err.statusText}`;
 }

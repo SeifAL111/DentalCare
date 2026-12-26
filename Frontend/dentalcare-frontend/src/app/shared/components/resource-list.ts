@@ -64,7 +64,9 @@ type Row = Record<string, unknown>;
                 <tr>
                   @for (col of columns(); track col.key) {
                     <td [attr.data-label]="col.label">
-                      @if (col.type === 'status' && row[col.key]) {
+                      @if (col.badge && row[col.key]) {
+                        <app-status [value]="col.badge" />
+                      } @else if (col.type === 'status' && row[col.key]) {
                         <app-status [value]="$any(row[col.key])" />
                       } @else {
                         {{ text(row, col) }}
@@ -103,7 +105,7 @@ type Row = Record<string, unknown>;
     }
   `,
   styles: `
-    .row-actions { display: flex; gap: 0.5rem; }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .row-actions button { white-space: nowrap; }
     .search { width: min(100%, 340px); margin: 0.25rem 0 1rem; }
   `,
@@ -158,6 +160,7 @@ export class ResourceList {
 
   protected text(row: Row, col: Column): string {
     const value = row[col.key];
+    if (col.badge) return value ? statutLabel(col.badge) : '–';
     return col.type === 'status' ? (value ? statutLabel(String(value)) : '–') : formatCell(value, col.type);
   }
 
