@@ -1,3 +1,21 @@
+<mat-toolbar class="topbar">
+  <a routerLink="/" class="brand">DentalCare</a>
+  <nav>
+    <a mat-button routerLink="/plans" routerLinkActive="active">Plans de traitement</a>
+    <a mat-button routerLink="/catalogue" routerLinkActive="active">Catalogue des actes</a>
+  </nav>
+  <span class="spacer"></span>
+  <span class="user">
+    {{ auth.username() }}
+    @if (auth.isAdmin()) {
+      <span class="badge">admin</span>
+    } @else {
+      <span class="badge">user</span>
+    }
+  </span>
+  <button mat-stroked-button type="button" (click)="auth.logout()">Déconnexion</button>
+</mat-toolbar>
+
 <main>
   <router-outlet />
 </main>

@@ -1,0 +1,63 @@
+/** Contrat JSON de plan-traitement (voir Swagger : /docs/plan-traitement/api-docs). */
+export type StatutPlan = 'BROUILLON' | 'PROPOSE' | 'ACCEPTE' | 'EN_COURS' | 'TERMINE' | 'ABANDONNE';
+export type StatutEtape = 'PLANIFIEE' | 'EN_ATTENTE_CICATRISATION' | 'REALISEE' | 'ANNULEE';
+
+export interface Etape {
+  id: number;
+  ordre: number;
+  acteCode: string;
+  dent: number | null;
+  statut: StatutEtape;
+}
+
+export interface Devis {
+  id: number;
+  planId: number;
+  montantTotal: number;
+  accepteLe: string | null;
+}
+
+export interface Plan {
+  id: number;
+  patientId: string;
+  statut: StatutPlan;
+  creeLe: string;
+  misAJourLe: string;
+  etapes: Etape[];
+  devis: Devis | null;
+}
+
+export interface Facture {
+  id: number;
+  planId: number;
+  etapeId: number;
+  montant: number;
+  emiseLe: string;
+}
+
+export interface Echeance {
+  id: number;
+  montant: number;
+  dateLimite: string;
+  reglee: boolean;
+}
+
+export interface Acte {
+  code: string;
+  libelle: string;
+  dureeMinutes: number;
+  tarif: number;
+  delaiCicatrisationJours: number | null;
+  competenceRequise: string | null;
+}
+
+export interface EtapeRequest {
+  ordre: number;
+  acteCode: string;
+  dent: number | null;
+}
+
+export interface CreatePlanRequest {
+  patientId: string;
+  etapes: EtapeRequest[];
+}

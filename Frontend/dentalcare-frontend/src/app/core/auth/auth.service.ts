@@ -1,0 +1,53 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+import Keycloak from 'keycloak-js';
+import { KEYCLOAK_SETTINGS } from './keycloak-config';
+
+/** Client du rôle dans Keycloak (rôles admin / user lus par la Gateway). */
+const ROLES_CLIENT = 'dentalcare-gateway';
+
+/**
+ * Authentification Keycloak (chapitre 8) : login par redirection (Authorization Code + PKCE),
+ * puis le token JWT est ajouté à chaque appel vers l'API Gateway par authInterceptor.
+ */
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private readonly settings = inject(KEYCLOAK_SETTINGS);
+  private readonly keycloak = new Keycloak(this.settings);
+
+  readonly username = signal<string>('');
+  readonly roles = signal<string[]>([]);
+  readonly isAdmin = computed(() => this.roles().includes('admin'));
+
+  /** Appelée au démarrage de l'application : redirige vers Keycloak si l'utilisateur n'est pas connecté. */
+  async init(): Promise<void> {
+    await this.keycloak.init({
+      onLoad: 'login-required',
+      pkceMethod: 'S256',
+      checkLoginIframe: false,
+    });
+    this.refreshProfile();
+  }
+
+  /** Renvoie un token valide (rafraîchi s'il expire dans moins de 30 s). */
+  async token(): Promise<string | undefined> {
+    try {
+      await this.keycloak.updateToken(30);
+    } catch {
+      await this.keycloak.login();
+    }
+    this.refreshProfile();
+    return this.keycloak.token;
+  }
+
+  logout(): void {
+    this.keycloak.logout({ redirectUri: window.location.origin });
+  }
+
+  private refreshProfile(): void {
+    const parsed = this.keycloak.tokenParsed as
+      | { preferred_username?: string; resource_access?: Record<string, { roles?: string[] }> }
+      | undefined;
+    this.username.set(parsed?.preferred_username ?? '');
+    this.roles.set(parsed?.resource_access?.[ROLES_CLIENT]?.roles ?? []);
+  }
+}

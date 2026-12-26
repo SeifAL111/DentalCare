@@ -37,3 +37,30 @@ body {
   height: 100%;
 }
 /* You can add global styles to this file, and also import other style files */
+
+/* Tableaux simples partagés par les écrans DentalCare */
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--mat-sys-body-medium);
+}
+table.data th,
+table.data td {
+  text-align: left;
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  vertical-align: top;
+}
+table.data th {
+  font: var(--mat-sys-title-small);
+}
+.error {
+  color: var(--mat-sys-error);
+}
+.muted {
+  color: var(--mat-sys-on-surface-variant);
+}
+.page-title {
+  font: var(--mat-sys-headline-small);
+  margin: 0 0 1rem;
+}
