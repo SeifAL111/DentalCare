@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: suivi-postoperatoire
+  # Configuration partagée ; « optional » : le service démarre aussi sans config-server
+  config:
+    import: "optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}"
   datasource:
     # H2 in MySQL mode so the service starts with the platform. The Windows start script
     # sets SPRING_DATASOURCE_URL to MySQL on port 3306.
