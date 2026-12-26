@@ -81,6 +81,7 @@ OpenFeign (service-to-service):
 - Odontogramme → Suivi (open follow-up when a protocol exists)
 - Suivi → Dossier (risk factors)
 - Agenda → Plan (act duration; local fallback if Plan is down)
+- Coordination → Agenda (find the appointment and a free slot, move the appointment)
 
 Circuit breaker (Resilience4j) around these calls: after at least 3 calls, if half of them fail, the circuit opens for 15 s and the fallback answers immediately. A 4xx answer (for example 404, no medical record) is a business answer and does not open the circuit.
 
@@ -88,18 +89,42 @@ A prescription has no fallback: if dossier-medical is down, the allergies cannot
 
 Shared configuration (`config-server`, port 8888): the 7 services import `Backend/config-server/src/main/resources/config/application.properties` at startup. The import is `optional`, so they also start without it. Check: `/actuator/info` of a service shows `"configuration":"config-server"`.
 
-RabbitMQ (asynchronous, topic exchange `dentalcare.plan.events`):
+RabbitMQ (asynchronous). One topic exchange per producer, one queue per consumer and per producer:
 
-| Event (routing key) | Producer | Consumer | Effect |
-|---|---|---|---|
-| `plan.accepte` | Plan de Traitement (`PATCH /api/plans/{id}/accepter`) | Agenda Clinique (queue `agenda.plans`) | The acts to book are saved and listed by `GET /api/rdv/a-planifier`, until an appointment is booked |
-| `plan.etape.realisee` | Plan de Traitement (`POST /api/plans/{id}/etapes/{etapeId}/realiser`) | Suivi Post-opératoire (queue `suivi.etapes-realisees`) | A follow-up is opened automatically when a protocol exists for the act (e.g. `DEVIT` → `DEVITALISATION`) |
-| `plan.etape.realisee` | same | Agenda Clinique (queue `agenda.plans`) | The act leaves the list of acts to book |
-| `plan.abandonne` | Plan de Traitement (`PATCH /api/plans/{id}/abandonner`) | Agenda Clinique (queue `agenda.plans`) | The remaining acts leave the list of acts to book. Booked appointments are kept: the plan page reminds you to cancel them |
+| # | Event (routing key) | Exchange | Producer | Consumers (queue) and effect |
+|---:|---|---|---|---|
+| 1 | `plan.accepte` | `dentalcare.plan.events` | Plan de Traitement | Agenda (`agenda.plans`): acts to book. Laboratoire (`labo.plans`): one order per crown |
+| 2 | `acte.realise` | `dentalcare.actes.events` | Odontogramme | Plan (`plan.actes`): the step is done and invoiced. Suivi (`suivi.actes`): opens the follow-up if it does not exist |
+| 3 | `prothese.prete` | `dentalcare.labo.events` | Laboratoire | Agenda (`agenda.labo`): "Prothèse prête" badge. Coordination (`coordination.labo`): audit line and message in the patient's conversation |
+| 4 | `prothese.en.retard` | `dentalcare.labo.events` | Laboratoire (checked every minute) | Coordination (`coordination.labo`): asks Agenda with OpenFeign, then proposes "Reporter la pose" or "Relancer le laboratoire" |
+| 5 | `creneau.libere` | `dentalcare.agenda.events` | Agenda (appointment cancelled or moved) | Coordination (`coordination.agenda`): proposes "Prévenir le patient" if someone on the waiting list got the 15-minute offer, else only an audit line |
+| 6 | `suivi.complication.suspectee` | `dentalcare.suivi.events` | Suivi (answer above the threshold) | Agenda (`agenda.suivi`): books one urgent slot. Coordination (`coordination.suivi`): warns the dentist |
+| 7 | `suivi.patient.sans.reponse` | `dentalcare.suivi.events` | Suivi (checked every hour) | Coordination (`coordination.suivi`): proposes "Relancer le patient" |
+| 8 | `suivi.cicatrisation.confirmee` | `dentalcare.suivi.events` | Suivi (follow-up closed) | Plan (`plan.suivi`): unlocks the next step on the same tooth |
 
-Agenda Clinique uses one queue for its three events, because a queue keeps the order: after an outage, "act done" is never handled before "plan accepted".
+Other messages: `plan.etape.realisee` (Agenda removes the act, Suivi opens the follow-up), `plan.abandonne` (Agenda removes the acts, Laboratoire cancels the orders not yet in production) and the two messages of the Saga below.
 
-Events are sent after the database commit. If RabbitMQ is down, the plan action still succeeds and the failure is logged. Consumers ignore duplicates (idempotent).
+**Saga: undo when the laboratory refuses**
+
+```text
+Plan  --plan.accepte-->             Laboratoire (all laboratories are suspended)
+Plan  <--prothese.commande.refusee-- Laboratoire
+Plan: ACCEPTE -> PROPOSE, quotation no longer accepted, reason shown on the plan
+Plan  --plan.acceptation.annulee--> Agenda (removes the acts, cancels their appointments) and Laboratoire (cancels the orders)
+```
+
+There is no central coordinator: each service reacts to a message (choreography). When a laboratory works again, the plan can be accepted again. If the treatment has already started (`EN_COURS`), the plan is kept and only the reason is shown.
+
+Rules shared by all services:
+
+- Events are sent **after the database commit**. If RabbitMQ is down, the action still succeeds and the failure is logged. That message is then lost, except `prothese.en.retard`, which is sent again at the next check.
+- Consumers are **idempotent**: the same message received twice acts once. One act opens one follow-up, even though Odontogramme calls Suivi with OpenFeign and two events also announce it.
+- If a consumer is stopped, its messages wait in its queue.
+- A message that fails is tried again 3 times, then stored in the queue `dentalcare.erreurs`.
+- Agenda uses one queue for the four plan events, because a queue keeps the order: after an outage, "act done" is never handled before "plan accepted".
+- Propositions come from fixed rules. A person always approves them. Approving "Reporter la pose" really moves the appointment; if Agenda refuses (409) or is down (503), the proposition stays waiting.
+
+Healing: after `DEVIT` or `EXTRACTION`, the next step on the **same tooth** is locked. It opens again when the follow-up is closed, when the healing delay is over, or with the button "Débloquer".
 
 Keycloak (security, realm `dentalcare`, see [keycloak/README.md](keycloak/README.md)):
 

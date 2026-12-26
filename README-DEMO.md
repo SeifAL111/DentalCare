@@ -76,6 +76,49 @@ Proposition **4** is the one still waiting (`EN_ATTENTE`). On a new Docker datab
 If a page fails just after a restart, wait a few seconds and reload it.
 The gateway needs a moment to see the services in Eureka.
 
+## 1b. The events, on the web page
+
+Open `http://localhost:4200` and sign in. The pages are in the menu "Services". Events take about one second: use "Actualiser".
+
+1. **Undo (Saga).** "Laboratoires" → "Suspendre". Create a plan for `patient-ahmed` with two acts on tooth 46: root canal, then crown. "Proposer au patient", "Accepter le plan": the plan goes back to "Proposé" with the message "Refus du laboratoire". Then "Laboratoires" → "Reprendre", and "Accepter le plan" again.
+2. **`plan.accepte`.** "Commandes de prothèses": the crown is ordered. "Actes à planifier": the two acts are listed.
+3. **`acte.realise`.** Record the act (replace 24 by the number of the first step, given by `GET /api/plans/{id}`):
+
+   ```bash
+   curl -s -X POST http://localhost:8080/api/actes -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+     -d '{"patientId":"patient-ahmed","dentisteId":"praticien-moreau","dent":46,"typeActe":"DEVITALISATION","etapePlanId":24}'
+   ```
+
+   Plan page: step 1 is "Réalisée" and invoiced, one follow-up is open, step 2 is locked ("Cicatrisation").
+4. **`prothese.prete`.** "Commandes de prothèses": "Accepter", "Lancer la fabrication", "Contrôler", "Déclarer prête". "Actes à planifier" shows "Prothèse prête".
+5. **`suivi.patient.sans.reponse`.** Pretend some days have passed (replace 7 by the number of the follow-up, and use a date 3 days after today):
+
+   ```bash
+   curl -s -X POST "http://localhost:8080/api/suivis/verifier-reponses?suiviId=7&date=2026-12-30" -H "Authorization: Bearer $TOKEN"
+   ```
+
+   "Propositions": "Relancer le patient".
+6. **`suivi.complication.suspectee`.** The patient answers 9 out of 10:
+
+   ```bash
+   curl -s -X POST http://localhost:8080/api/suivis/7/reponses -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+     -d '{"jour":3,"questionId":1,"valeur":9}'
+   ```
+
+   "Rendez-vous": a new line with the badge "Urgent". "Journal d'audit": "Complication suspectée".
+7. **`suivi.cicatrisation.confirmee`.** Plan page, "Suivis ouverts" → "Clôturer": step 2 is no longer locked. (Without closing: "Débloquer".)
+8. **`prothese.en.retard`.** Already visible on a new database, one minute after the start: "Propositions" → "Relancer le laboratoire", for the late bridge. For "Reporter la pose", book the crown of step 25 in "Actes à planifier" in the next days, then create a late order for the same step:
+
+   ```bash
+   curl -s -X POST "http://localhost:8080/api/protheses?laboratoireId=1" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+     -d '{"patientId":"patient-ahmed","planId":16,"etapePlanId":25,"dent":46,"typeProthese":"Couronne dent 46","datePromesse":"2026-12-25"}'
+   ```
+
+   One minute later, "Propositions" → "Approuver": the appointment is really moved.
+9. **`creneau.libere`.** Sent by the move of point 8: "Journal d'audit" → "Créneau libéré". If a patient is on the waiting list (`POST /api/liste-attente`), "Propositions" also shows "Prévenir le patient".
+
+To show that messages wait: `docker stop coordination-intelligente`, do point 6, show the queue `coordination.suivi` in RabbitMQ (`http://localhost:15672`), then `docker start coordination-intelligente`.
+
 ## 2. What is already loaded
 
 | Data | Where it lives |
