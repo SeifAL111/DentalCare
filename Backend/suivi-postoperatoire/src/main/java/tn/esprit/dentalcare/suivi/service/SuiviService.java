@@ -153,6 +153,11 @@ public class SuiviService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
+    public List<SuiviResponse> lister() {
+        return suiviRepository.findAllByOrderByIdDesc().stream().map(this::mapToResponse).toList();
+    }
+
     public SuiviResponse prendreEnCharge(Long suiviId) {
         Suivi suivi = suiviRepository.findById(suiviId)
                 .orElseThrow(() -> new ResourceNotFoundException("Suivi introuvable avec l'identifiant : " + suiviId));

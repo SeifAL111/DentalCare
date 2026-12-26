@@ -180,4 +180,12 @@ class SuiviEventsTest {
                 .collect(Collectors.toMap(Binding::getDestination, Binding::getRoutingKey));
         assertEquals(Map.of("suivi.etapes-realisees", "plan.etape.realisee", "suivi.actes", "acte.realise"), queues);
     }
+
+    @Test
+    void tousLesSuivisSontListesDuPlusRecentAuPlusAncien() {
+        Long premier = suiviOuvert("P-LISTE-1", 97L);
+        Long second = suiviOuvert("P-LISTE-2", 98L);
+
+        assertEquals(List.of(second, premier), service.lister().stream().limit(2).map(SuiviResponse::getId).toList());
+    }
 }

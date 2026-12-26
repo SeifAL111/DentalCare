@@ -48,6 +48,12 @@ public class SuiviController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
+    @GetMapping
+    @Operation(summary = "Lister tous les suivis, du plus récent au plus ancien")
+    public List<SuiviResponse> lister() {
+        return suiviService.lister();
+    }
+
     @GetMapping("/alertes")
     @Operation(summary = "Lister les suivis au statut EN_ALERTE",
             description = "Récupère tous les suivis en alerte pour le tableau de bord de l'assistant médical.")
