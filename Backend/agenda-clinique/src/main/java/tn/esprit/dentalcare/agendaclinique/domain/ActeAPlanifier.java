@@ -40,6 +40,9 @@ public class ActeAPlanifier {
     @Column(nullable = false)
     private LocalDateTime recuLe = LocalDateTime.now();
 
+    /** La prothèse de cet acte est prête au laboratoire (événement prothese.prete) ; null sinon. */
+    private LocalDateTime prothesePreteLe;
+
     protected ActeAPlanifier() {
     }
 
@@ -82,6 +85,14 @@ public class ActeAPlanifier {
 
     public Long getEtapeId() {
         return etapeId;
+    }
+
+    public LocalDateTime getProthesePreteLe() {
+        return prothesePreteLe;
+    }
+
+    public void setProthesePreteLe(LocalDateTime prothesePreteLe) {
+        this.prothesePreteLe = prothesePreteLe;
     }
 
     public LocalDateTime getRecuLe() {

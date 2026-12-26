@@ -1,10 +1,13 @@
 package tn.esprit.dentalcare.agendaclinique.service;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.dentalcare.agendaclinique.domain.ActeAPlanifier;
+import tn.esprit.dentalcare.agendaclinique.domain.RendezVous;
 import tn.esprit.dentalcare.agendaclinique.domain.StatutRdv;
 import tn.esprit.dentalcare.agendaclinique.dto.RendezVousDtos.ActeAPlanifierResponse;
 import tn.esprit.dentalcare.agendaclinique.messaging.PlanEvent.EtapePlanifiee;
@@ -19,8 +22,11 @@ public class ActeAPlanifierService {
 
     private final ActeAPlanifierRepository repository;
     private final RendezVousRepository rendezVousRepository;
+    private final RendezVousService rendezVousService;
 
-    public ActeAPlanifierService(ActeAPlanifierRepository repository, RendezVousRepository rendezVousRepository) {
+    public ActeAPlanifierService(ActeAPlanifierRepository repository, RendezVousRepository rendezVousRepository,
+            RendezVousService rendezVousService) {
+        this.rendezVousService = rendezVousService;
         this.repository = repository;
         this.rendezVousRepository = rendezVousRepository;
     }
@@ -63,6 +69,29 @@ public class ActeAPlanifierService {
                 .filter(ActeAPlanifier::estAPlanifier).toList();
         restants.forEach(ActeAPlanifier::annuler);
         return restants.size();
+    }
+
+    /**
+     * Le laboratoire a refusé la commande (Saga) : le plan n'est plus accepté. Ses actes sont supprimés, pour
+     * être recréés si le plan est accepté de nouveau, et leurs rendez-vous confirmés sont annulés.
+     */
+    @Transactional
+    public int annulerAcceptation(Long planId) {
+        List<ActeAPlanifier> actes = repository.findByPlanIdOrderByIdAsc(planId);
+        List<Long> etapes = actes.stream().map(ActeAPlanifier::getEtapeId).filter(Objects::nonNull).toList();
+        List<Long> rdvs = rendezVousRepository.findByEtapePlanIdInAndStatut(etapes, StatutRdv.CONFIRME).stream()
+                .map(RendezVous::getId).toList();
+        rdvs.forEach(rendezVousService::annuler);
+        repository.deleteAll(actes);
+        return rdvs.size();
+    }
+
+    /** La prothèse de cette étape est prête. Renvoie false si l'agenda ne connaît pas l'étape. */
+    @Transactional
+    public boolean marquerProthesePrete(Long etapeId, LocalDateTime date) {
+        List<ActeAPlanifier> actes = repository.findByEtapeId(etapeId);
+        actes.forEach(a -> a.setProthesePreteLe(date));
+        return !actes.isEmpty();
     }
 
     /** Actes encore à faire, sans rendez-vous. */

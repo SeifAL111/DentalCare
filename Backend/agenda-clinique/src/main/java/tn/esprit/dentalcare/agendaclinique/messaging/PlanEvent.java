@@ -22,7 +22,10 @@ public record PlanEvent(
     public static final String ETAPE_REALISEE = "plan.etape.realisee";
     public static final String PLAN_ABANDONNE = "plan.abandonne";
 
+    public static final String ACCEPTATION_ANNULEE = "plan.acceptation.annulee";
+
     /** Absent des messages envoyés avant l'ajout de ce champ. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public record EtapePlanifiee(Long etapeId, String acteCode) {
     }
 }

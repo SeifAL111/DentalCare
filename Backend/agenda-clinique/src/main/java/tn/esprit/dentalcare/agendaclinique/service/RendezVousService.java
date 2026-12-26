@@ -113,9 +113,22 @@ public class RendezVousService {
 
     /**
      * POST /api/rdv/urgence — premier créneau libre dans les 3 jours (complication signalée).
-     * S7 : déclenché automatiquement par l'événement ComplicationSuspectee du Suivi post-opératoire.
+     * Aussi déclenché par l'événement RabbitMQ suivi.complication.suspectee, voir reserverUrgencePourSuivi.
      */
     public RendezVousResponse reserverUrgence(UrgenceRequest request) {
+        return RendezVousResponse.from(premierCreneauUrgence(request));
+    }
+
+    /** Renvoie false si ce suivi a déjà son créneau d'urgence (message livré deux fois, ou deuxième alerte). */
+    public boolean reserverUrgencePourSuivi(Long suiviId, String patientId, String motif) {
+        if (rendezVousRepository.existsBySuiviId(suiviId)) {
+            return false;
+        }
+        premierCreneauUrgence(new UrgenceRequest(patientId, null, null, motif)).setSuiviId(suiviId);
+        return true;
+    }
+
+    private RendezVous premierCreneauUrgence(UrgenceRequest request) {
         String acte = (request.acteCode() == null || request.acteCode().isBlank()) ? ACTE_URGENCE : request.acteCode();
         List<CreneauResponse> creneaux = creneauService.rechercher(acte, request.praticienId(), LocalDate.now(), JOURS_URGENCE);
         for (CreneauResponse c : creneaux.stream().limit(10).toList()) {
@@ -124,7 +137,7 @@ public class RendezVousService {
                         request.patientId(), c.praticienId(), c.fauteuilId(), acte, c.debut(), true, null,
                         request.motif() != null ? request.motif() : "Urgence"));
                 log.warn("Créneau d'urgence {} réservé pour le patient {} le {}", rdv.getId(), rdv.getPatientId(), rdv.getDebut());
-                return RendezVousResponse.from(rdv);
+                return rdv;
             } catch (ApiException e) {
                 if (e.getStatus() != HttpStatus.CONFLICT) {
                     throw e;

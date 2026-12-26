@@ -146,9 +146,11 @@ class PlanEventListenerTest {
 
     /** Une seule queue garde l'ordre d'envoi : « étape réalisée » ne peut pas passer avant « plan accepté ». */
     @Test
-    void uneSeuleQueuePourLesTroisEvenements() {
-        assertEquals(Set.of("agenda.plans"), bindings.stream().map(Binding::getDestination).collect(Collectors.toSet()));
-        assertEquals(Set.of("plan.accepte", "plan.etape.realisee", "plan.abandonne"),
-                bindings.stream().map(Binding::getRoutingKey).collect(Collectors.toSet()));
+    void uneSeuleQueuePourLesEvenementsDuPlan() {
+        assertEquals(Set.of("plan.accepte", "plan.etape.realisee", "plan.abandonne", "plan.acceptation.annulee"),
+                bindings.stream().filter(b -> b.getDestination().equals("agenda.plans"))
+                        .map(Binding::getRoutingKey).collect(Collectors.toSet()));
+        assertEquals(Set.of("agenda.plans", "agenda.labo", "agenda.suivi"),
+                bindings.stream().map(Binding::getDestination).collect(Collectors.toSet()));
     }
 }

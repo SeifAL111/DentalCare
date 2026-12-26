@@ -57,7 +57,10 @@ public class RendezVous {
     @Column(nullable = false)
     private boolean urgence;
 
-    /** Étape du plan de traitement concernée (renseignée par la Saga en S7). */
+    /** Suivi post-opératoire à l'origine du créneau d'urgence ; null pour un rendez-vous normal. */
+    private Long suiviId;
+
+    /** Étape du plan de traitement concernée. */
     private Long etapePlanId;
 
     @Column(length = 255)
@@ -146,6 +149,14 @@ public class RendezVous {
 
     public void setUrgence(boolean urgence) {
         this.urgence = urgence;
+    }
+
+    public Long getSuiviId() {
+        return suiviId;
+    }
+
+    public void setSuiviId(Long suiviId) {
+        this.suiviId = suiviId;
     }
 
     public Long getEtapePlanId() {

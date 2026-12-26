@@ -87,11 +87,11 @@ public final class RendezVousDtos {
 
     /** Acte d'un plan accepté (événement RabbitMQ « plan.accepte »), encore à faire et sans rendez-vous. */
     public record ActeAPlanifierResponse(Long id, Long planId, String patientId, String acteCode, LocalDateTime recuLe,
-            Long etapeId) {
+            Long etapeId, LocalDateTime prothesePreteLe) {
 
         public static ActeAPlanifierResponse from(ActeAPlanifier a) {
             return new ActeAPlanifierResponse(a.getId(), a.getPlanId(), a.getPatientId(), a.getActeCode(), a.getRecuLe(),
-                    a.getEtapeId());
+                    a.getEtapeId(), a.getProthesePreteLe());
         }
     }
 }

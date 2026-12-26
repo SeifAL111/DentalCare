@@ -35,6 +35,8 @@ public class PlanEventListener {
                     service.realiser(event.planId(), event.etapeId(), event.acteCode()) ? 1 : 0);
             case PlanEvent.PLAN_ABANDONNE -> log.info("[RabbitMQ] plan {} abandonné, {} acte(s) retiré(s) de la liste",
                     event.planId(), service.annuler(event.planId()));
+            case PlanEvent.ACCEPTATION_ANNULEE -> log.info("[RabbitMQ] acceptation du plan {} annulée : {} rendez-vous annulé(s)",
+                    event.planId(), service.annulerAcceptation(event.planId()));
             default -> log.warn("[RabbitMQ] événement inconnu ignoré : {}", event.type());
         }
     }

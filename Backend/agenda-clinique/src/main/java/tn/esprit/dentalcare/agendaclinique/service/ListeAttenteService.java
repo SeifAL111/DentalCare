@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +24,7 @@ import tn.esprit.dentalcare.agendaclinique.dto.ListeAttenteDtos.InscriptionReque
 import tn.esprit.dentalcare.agendaclinique.dto.ListeAttenteDtos.InscriptionResponse;
 import tn.esprit.dentalcare.agendaclinique.dto.ListeAttenteDtos.OffreResponse;
 import tn.esprit.dentalcare.agendaclinique.dto.RendezVousDtos.RendezVousResponse;
+import tn.esprit.dentalcare.agendaclinique.messaging.AgendaEvent;
 import tn.esprit.dentalcare.agendaclinique.repository.InscriptionAttenteRepository;
 import tn.esprit.dentalcare.agendaclinique.repository.OffreCreneauRepository;
 import tn.esprit.dentalcare.agendaclinique.web.ApiException;
@@ -43,6 +45,7 @@ public class ListeAttenteService {
     private final OffreCreneauRepository offreRepository;
     private final ReservationEngine reservationEngine;
     private final CatalogueActes catalogueActes;
+    private final ApplicationEventPublisher events;
     private final long dureeOffreMinutes;
 
     public ListeAttenteService(
@@ -50,11 +53,13 @@ public class ListeAttenteService {
             OffreCreneauRepository offreRepository,
             ReservationEngine reservationEngine,
             CatalogueActes catalogueActes,
+            ApplicationEventPublisher events,
             @Value("${agenda.offres.duree-minutes:15}") long dureeOffreMinutes) {
         this.inscriptionRepository = inscriptionRepository;
         this.offreRepository = offreRepository;
         this.reservationEngine = reservationEngine;
         this.catalogueActes = catalogueActes;
+        this.events = events;
         this.dureeOffreMinutes = dureeOffreMinutes;
     }
 
@@ -139,11 +144,12 @@ public class ListeAttenteService {
             offre.setExpireLe(maintenant.plusMinutes(dureeOffreMinutes));
             offre.setStatut(StatutOffre.EN_ATTENTE);
             offreRepository.save(offre);
-            // S7 : publication de l'événement CreneauLibere -> Coordination (agent Secrétaire prévient le patient)
+            events.publishEvent(AgendaEvent.creneauLibere(libere, offre)); // envoyé à RabbitMQ après le commit
             log.info("Créneau du {} offert au patient {} jusqu'à {}", libere.getDebut(), i.getPatientId(), offre.getExpireLe());
             return Optional.of(offre);
         }
         log.info("Créneau du {} libéré : aucun patient compatible en liste d'attente", libere.getDebut());
+        events.publishEvent(AgendaEvent.creneauLibere(libere, null));
         return Optional.empty();
     }
 

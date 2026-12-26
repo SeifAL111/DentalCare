@@ -16,6 +16,11 @@ public interface RendezVousRepository extends JpaRepository<RendezVous, Long> {
     boolean existsByPatientIdAndActeCodeAndCreeLeAfterAndStatutIn(
             String patientId, String acteCode, LocalDateTime creeLe, Collection<StatutRdv> statuts);
 
+    List<RendezVous> findByEtapePlanIdInAndStatut(Collection<Long> etapePlanIds, StatutRdv statut);
+
+    /** Un seul créneau d'urgence par suivi post-opératoire. */
+    boolean existsBySuiviId(Long suiviId);
+
     boolean existsByEtapePlanIdAndStatutIn(Long etapePlanId, Collection<StatutRdv> statuts);
 
     /** Rendez-vous pris sans préciser l'étape (par Swagger, ou avant l'ajout de l'étape). */
