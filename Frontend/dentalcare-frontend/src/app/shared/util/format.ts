@@ -15,7 +15,10 @@ const STATUTS: Record<string, [label: string, tone: Tone]> = {
   PLANIFIEE: ['Planifiée', 'neutral'],
   EN_ATTENTE_CICATRISATION: ['Cicatrisation', 'warning'],
   REALISEE: ['Réalisée', 'success'],
-  ANNULEE: ['Annulée', 'danger'],
+  ANNULEE: ['Annulée', 'neutral'],
+  // Échéances
+  A_REGLER: ['À régler', 'warning'],
+  REGLEE: ['Réglée', 'success'],
   // Rendez-vous
   CONFIRME: ['Confirmé', 'success'],
   DEPLACE: ['Déplacé', 'neutral'],

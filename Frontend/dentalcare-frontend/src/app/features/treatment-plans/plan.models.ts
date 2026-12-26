@@ -40,6 +40,8 @@ export interface Echeance {
   montant: number;
   dateLimite: string;
   reglee: boolean;
+  /** ANNULEE : non réglée quand le plan a été abandonné. */
+  statut: 'A_REGLER' | 'REGLEE' | 'ANNULEE';
 }
 
 export interface Acte {

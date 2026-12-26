@@ -68,7 +68,11 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
         <p class="notice" [class.error]="isError()" [attr.role]="isError() ? 'alert' : 'status'">{{ message() }}</p>
       }
 
-      @if (p.statut !== 'ABANDONNE') {
+      @if (p.statut === 'ABANDONNE') {
+        <p class="notice">
+          Plan abandonné : les échéances non réglées sont annulées. Les actes déjà réalisés restent facturés.
+        </p>
+      } @else {
         <ol class="parcours" aria-label="Avancement du plan">
           @for (step of parcours; track step.statut; let i = $index) {
             <li [class.done]="i < position()" [class.current]="i === position()"
@@ -148,7 +152,7 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
           <h2 class="section-title">Échéancier</h2>
           <ul class="list">
             @for (e of echeances(); track e.id) {
-              <li><span>{{ e.dateLimite | date: 'd MMM yyyy' }} · {{ e.reglee ? 'réglée' : 'à régler' }}</span><strong>{{ e.montant | number: '1.2-2' }} TND</strong></li>
+              <li><span>{{ e.dateLimite | date: 'd MMM yyyy' }} <app-status [value]="e.statut" /></span><strong>{{ e.montant | number: '1.2-2' }} TND</strong></li>
             } @empty {
               <li class="muted">Aucune échéance.</li>
             }

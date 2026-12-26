@@ -80,4 +80,17 @@ describe('PlanDetail', () => {
     bouton('Clôturer')!.click();
     expect(http.expectOne((r) => r.url.endsWith('/api/suivis/5/cloturer')).request.method).toBe('PATCH');
   });
+
+  it('plan abandonné : les échéances non réglées sont annulées, les autres restent réglées', async () => {
+    http.expectOne((r) => r.url.endsWith('/api/plans/7')).flush({ id: 7, patientId: 'patient-ahmed', statut: 'ABANDONNE', etapes: [] });
+    http.expectOne((r) => r.url.endsWith('/api/plans/7/echeancier')).flush([
+      { id: 1, montant: 60, dateLimite: '2027-01-02', reglee: true, statut: 'REGLEE' },
+      { id: 2, montant: 60, dateLimite: '2027-01-25', reglee: false, statut: 'ANNULEE' },
+    ]);
+    await stable();
+    const badges = Array.from(page().querySelectorAll('app-status')).map((b) => b.textContent?.trim());
+    expect(badges).toEqual(['Abandonné', 'Réglée', 'Annulée']);
+    expect(page().textContent).toContain('Plan abandonné : les échéances non réglées sont annulées.');
+    expect(page().textContent?.toLowerCase()).not.toContain('à régler');
+  });
 });
