@@ -51,4 +51,18 @@ public class Proposition {
     private LocalDateTime decideLe;
 
     private String decidePar;
+
+    /** null pour une proposition écrite à la main. */
+    @Enumerated(EnumType.STRING)
+    private TypeProposition type;
+
+    /** Pour REPORTER_POSE : le rendez-vous à déplacer, et le créneau choisi. */
+    private Long rendezVousId;
+
+    private LocalDateTime nouveauDebut;
+
+    private Long nouveauFauteuilId;
+
+    /** Ce qui s'est passé après l'approbation. */
+    private String resultat;
 }

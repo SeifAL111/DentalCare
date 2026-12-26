@@ -2,6 +2,7 @@ package tn.esprit.dentalcare.coordination.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import tn.esprit.dentalcare.coordination.domain.StatutProposition;
+import tn.esprit.dentalcare.coordination.domain.TypeProposition;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -28,7 +29,9 @@ public final class CoordinationDtos {
             StatutProposition statut,
             LocalDateTime creeLe,
             LocalDateTime decideLe,
-            String decidePar
+            String decidePar,
+            TypeProposition type,
+            String resultat
     ) {
     }
 

@@ -13,7 +13,7 @@ import tn.esprit.dentalcare.coordination.service.AssistantService;
 import tn.esprit.dentalcare.coordination.service.PropositionService;
 
 /**
- * Manual propositions (no LLM yet), loaded only when the database is empty.
+ * Manual propositions (written by hand, not by an event), loaded only when the database is empty.
  * One stays EN_ATTENTE so the demo can approve it live.
  */
 @Component

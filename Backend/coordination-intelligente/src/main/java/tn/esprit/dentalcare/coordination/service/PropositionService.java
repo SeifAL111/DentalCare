@@ -3,14 +3,17 @@ package tn.esprit.dentalcare.coordination.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.esprit.dentalcare.coordination.client.AgendaPort;
 import tn.esprit.dentalcare.coordination.domain.Proposition;
 import tn.esprit.dentalcare.coordination.domain.StatutProposition;
+import tn.esprit.dentalcare.coordination.domain.TypeProposition;
 import tn.esprit.dentalcare.coordination.dto.CoordinationDtos.PropositionRequest;
 import tn.esprit.dentalcare.coordination.dto.CoordinationDtos.PropositionResponse;
 import tn.esprit.dentalcare.coordination.repository.PropositionRepository;
 import tn.esprit.dentalcare.coordination.web.ResourceNotFoundException;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Service
@@ -19,17 +22,24 @@ public class PropositionService {
 
     private final PropositionRepository repository;
     private final AuditService auditService;
+    private final AgendaPort agenda;
 
     @Transactional
     public PropositionResponse creer(PropositionRequest request) {
-        Proposition saved = repository.save(Proposition.builder()
+        return proposer(Proposition.builder()
                 .patientId(request.patientId().trim())
                 .serviceCible(request.serviceCible().trim())
                 .titre(request.titre().trim())
                 .description(request.description().trim())
-                .statut(StatutProposition.EN_ATTENTE)
-                .creeLe(LocalDateTime.now())
                 .build());
+    }
+
+    /** Enregistre une proposition en attente. Appelée aussi par EvenementService, avec un type. */
+    @Transactional
+    public PropositionResponse proposer(Proposition proposition) {
+        proposition.setStatut(StatutProposition.EN_ATTENTE);
+        proposition.setCreeLe(LocalDateTime.now());
+        Proposition saved = repository.save(proposition);
         auditService.enregistrer(
                 "PROPOSITION_CREEE",
                 "systeme",
@@ -62,6 +72,9 @@ public class PropositionService {
             throw new IllegalStateException(
                     "La proposition " + id + " est déjà " + proposition.getStatut());
         }
+        if (decision == StatutProposition.APPROUVEE && proposition.getType() != null) {
+            proposition.setResultat(executer(proposition)); // en cas d'erreur, la proposition reste EN_ATTENTE
+        }
         proposition.setStatut(decision);
         proposition.setDecideLe(LocalDateTime.now());
         proposition.setDecidePar(decidePar);
@@ -71,8 +84,17 @@ public class PropositionService {
                 decidePar,
                 saved.getId(),
                 null,
-                saved.getTitre());
+                saved.getResultat() == null ? saved.getTitre() : saved.getTitre() + " : " + saved.getResultat());
         return toResponse(saved);
+    }
+
+    /** Déplace vraiment le rendez-vous ; les autres types sont des actions faites par une personne. */
+    private String executer(Proposition proposition) {
+        if (proposition.getType() != TypeProposition.REPORTER_POSE) {
+            return proposition.getType().getResultat();
+        }
+        agenda.deplacer(proposition.getRendezVousId(), proposition.getNouveauDebut(), proposition.getNouveauFauteuilId());
+        return "Rendez-vous déplacé au " + proposition.getNouveauDebut().format(DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm"));
     }
 
     private Proposition charger(Long id) {
@@ -90,6 +112,8 @@ public class PropositionService {
                 proposition.getStatut(),
                 proposition.getCreeLe(),
                 proposition.getDecideLe(),
-                proposition.getDecidePar());
+                proposition.getDecidePar(),
+                proposition.getType(),
+                proposition.getResultat());
     }
 }

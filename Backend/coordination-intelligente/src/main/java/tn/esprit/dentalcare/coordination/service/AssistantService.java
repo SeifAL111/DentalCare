@@ -35,6 +35,18 @@ public class AssistantService {
         return detail(saved.getId());
     }
 
+    /** Message automatique : dans la dernière conversation du patient, ou dans une nouvelle s'il n'en a pas. */
+    @Transactional
+    public void ecrire(String patientId, String sujet, String contenu) {
+        Conversation conversation = conversations.findFirstByPatientIdOrderByCreeLeDesc(patientId)
+                .orElseGet(() -> conversations.save(Conversation.builder()
+                        .patientId(patientId)
+                        .sujet(sujet)
+                        .creeLe(LocalDateTime.now())
+                        .build()));
+        ajouter(conversation.getId(), new MessageRequest("systeme", contenu));
+    }
+
     @Transactional(readOnly = true)
     public List<ConversationResponse> lister() {
         return conversations.findAllByOrderByCreeLeDesc().stream()
