@@ -13,7 +13,7 @@ public class OpenApiConfig {
     public OpenAPI planTraitementOpenApi() {
         return new OpenAPI().info(new Info()
                 .title("DentalCare — Plan de Traitement & Devis")
-                .description("Microservice owned by Ahmed Bejaoui. H2 database. Eureka-enabled.")
+                .description("Microservice owned by Ahmed Bejaoui. PostgreSQL in Docker, H2 otherwise. Eureka-enabled.")
                 .version("1.0.0")
                 .contact(new Contact().name("Ahmed Bejaoui")));
     }

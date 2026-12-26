@@ -9,6 +9,8 @@
 #   Eureka              http://localhost:8761
 #   Keycloak            http://localhost:8180   (admin / admin)
 #   RabbitMQ            http://localhost:15672  (guest / guest)
+#
+# Les 7 microservices ne publient aucun port : on ne les atteint que par la Gateway, avec un token.
 
 x-spring-service: &spring-service
   restart: unless-stopped
@@ -18,11 +20,16 @@ x-spring-service: &spring-service
       condition: service_started
     rabbitmq:
       condition: service_healthy
+    config-server:
+      condition: service_healthy
 
 x-spring-env: &spring-env
   EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
   EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
   SPRING_RABBITMQ_HOST: rabbitmq
+  CONFIG_SERVER_URL: http://config-server:8888
+  # Heures des rendez-vous et des événements (les conteneurs sont en UTC par défaut)
+  TZ: Africa/Tunis
   JAVA_TOOL_OPTIONS: "-Xms64m -Xmx320m"
 
 services:
@@ -35,6 +42,20 @@ services:
     ports: ["8761:8761"]
     environment:
       JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m"
+    networks: [dentalcare]
+    restart: unless-stopped
+
+  # Configuration partagée (Backend/config-server/src/main/resources/config)
+  config-server:
+    build: ./Backend/config-server
+    container_name: config-server
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/8888"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
     networks: [dentalcare]
     restart: unless-stopped
 
@@ -126,31 +147,66 @@ services:
     <<: *spring-service
     build: ./Backend/dossier-medical
     container_name: dossier-medical
-    ports: ["8081:8081"]
     environment:
       <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/dossier_medical
+      SPRING_DATASOURCE_USERNAME: dentalcare
+      SPRING_DATASOURCE_PASSWORD: change-me-postgres
+      SPRING_DATASOURCE_DRIVERCLASSNAME: org.postgresql.Driver
+    depends_on:
+      eureka-server:
+        condition: service_started
+      config-server:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
 
   plan-traitement:
     <<: *spring-service
     build: ./Backend/plan-traitement
     container_name: plan-traitement
-    ports: ["8082:8082"]
     environment:
       <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/plan_traitement
+      SPRING_DATASOURCE_USERNAME: dentalcare
+      SPRING_DATASOURCE_PASSWORD: change-me-postgres
+      SPRING_DATASOURCE_DRIVERCLASSNAME: org.postgresql.Driver
+    depends_on:
+      eureka-server:
+        condition: service_started
+      config-server:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
 
   agenda-clinique:
     <<: *spring-service
     build: ./Backend/agenda-clinique
     container_name: agenda-clinique
-    ports: ["8083:8083"]
     environment:
       <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/agenda_clinique
+      SPRING_DATASOURCE_USERNAME: dentalcare
+      SPRING_DATASOURCE_PASSWORD: change-me-postgres
+      SPRING_DATASOURCE_DRIVERCLASSNAME: org.postgresql.Driver
+    depends_on:
+      eureka-server:
+        condition: service_started
+      config-server:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
 
   odontogramme-actes:
     <<: *spring-service
     build: ./Backend/odontogramme-actes
     container_name: odontogramme-actes
-    ports: ["8084:8084"]
     environment:
       <<: *spring-env
       ODONTOGRAMME_DB_URL: jdbc:mysql://mysql:3306/odontogramme_actes
@@ -159,6 +215,8 @@ services:
     depends_on:
       eureka-server:
         condition: service_started
+      config-server:
+        condition: service_healthy
       mysql:
         condition: service_healthy
 
@@ -166,7 +224,6 @@ services:
     <<: *spring-service
     build: ./Backend/laboratoire-protheses
     container_name: laboratoire-protheses
-    ports: ["8085:8085"]
     environment:
       <<: *spring-env
       LABO_DB_URL: jdbc:postgresql://postgres:5432/laboratoire_protheses
@@ -175,6 +232,8 @@ services:
     depends_on:
       eureka-server:
         condition: service_started
+      config-server:
+        condition: service_healthy
       postgres:
         condition: service_healthy
 
@@ -182,7 +241,6 @@ services:
     <<: *spring-service
     build: ./Backend/suivi-postoperatoire
     container_name: suivi-postoperatoire
-    ports: ["8086:8086"]
     environment:
       <<: *spring-env
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/suivi_postoperatoire
@@ -191,6 +249,8 @@ services:
     depends_on:
       eureka-server:
         condition: service_started
+      config-server:
+        condition: service_healthy
       rabbitmq:
         condition: service_healthy
       mysql:
@@ -200,7 +260,6 @@ services:
     <<: *spring-service
     build: ./Backend/coordination-intelligente
     container_name: coordination-intelligente
-    ports: ["8087:8087"]
     environment:
       <<: *spring-env
       COORDINATION_DB_URL: jdbc:postgresql://postgres:5432/coordination_intelligente
@@ -209,6 +268,8 @@ services:
     depends_on:
       eureka-server:
         condition: service_started
+      config-server:
+        condition: service_healthy
       postgres:
         condition: service_healthy
 
