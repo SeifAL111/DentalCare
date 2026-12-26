@@ -50,7 +50,11 @@ public class SecurityConfig {
                         // Infrastructure et documentation : publiques
                         .pathMatchers("/eureka/**", "/actuator/health/**", "/actuator/info").permitAll()
                         .pathMatchers("/swagger-ui.html", "/swagger-ui/**", "/webjars/**",
-                                "/v3/api-docs/**", "/docs/**").permitAll()
+                                "/v3/api-docs/**").permitAll()
+                        // Les routes /docs/<service>/** mènent à TOUTES les URL du service : seule sa
+                        // documentation est publique, le reste est refusé (sinon /api/** sans token)
+                        .pathMatchers(HttpMethod.GET, "/docs/*/api-docs").permitAll()
+                        .pathMatchers("/docs/**").denyAll()
                         // Règle par méthode : supprimer est réservé au rôle admin
                         .pathMatchers(HttpMethod.DELETE, "/api/**").hasRole("admin")
                         // Tout le reste : il suffit d'être authentifié (rôle user ou admin)

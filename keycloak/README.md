@@ -21,7 +21,7 @@ Comptes et secret de démonstration uniquement : à changer hors du cadre du pro
 | `DELETE /api/**` avec le rôle `user` seulement | **403 Forbidden** |
 | `DELETE /api/**` avec le rôle `admin` | autorisé |
 | Toute autre requête `/api/**` avec un token valide | autorisée |
-| `/eureka/**`, `/actuator/health`, Swagger (`/swagger-ui.html`, `/docs/**`) | publiques |
+| `/eureka/**`, `/actuator/health`, Swagger (`/swagger-ui.html`, `GET /docs/*/api-docs`) | publiques |
 
 ## Tester avec curl (ou Postman, onglet Authorization → OAuth 2.0 / Password)
 
