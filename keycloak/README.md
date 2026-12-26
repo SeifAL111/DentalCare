@@ -1,0 +1,38 @@
+# Keycloak — realm `dentalcare` (chapitre 8)
+
+`dentalcare-realm.json` est importé automatiquement au démarrage de Keycloak
+(`docker compose up`, option `--import-realm`). Console : http://localhost:8180 (admin / admin).
+
+| Élément | Valeur |
+|---|---|
+| Realm | `dentalcare` |
+| Client de la Gateway | `dentalcare-gateway` (confidentiel, secret `dentalcare-gateway-secret`, rôles `admin` et `user`) |
+| Client du front-end | `dentalcare-frontend` (public, Authorization Code + PKCE, http://localhost:4200) |
+| Utilisateur admin | `ahmed` / `ahmed123` (rôles admin + user) |
+| Utilisateur simple | `amine` / `amine123` (rôle user) |
+
+Comptes et secret de démonstration uniquement : à changer hors du cadre du projet.
+
+## Règles appliquées par la Gateway
+
+| Requête | Résultat |
+|---|---|
+| Sans token, ou token invalide / expiré | **401 Unauthorized** |
+| `DELETE /api/**` avec le rôle `user` seulement | **403 Forbidden** |
+| `DELETE /api/**` avec le rôle `admin` | autorisé |
+| Toute autre requête `/api/**` avec un token valide | autorisée |
+| `/eureka/**`, `/actuator/health`, Swagger (`/swagger-ui.html`, `/docs/**`) | publiques |
+
+## Tester avec curl (ou Postman, onglet Authorization → OAuth 2.0 / Password)
+
+```bash
+TOKEN=$(curl -s -d client_id=dentalcare-gateway -d client_secret=dentalcare-gateway-secret \
+  -d grant_type=password -d username=amine -d password=amine123 \
+  http://localhost:8180/realms/dentalcare/protocol/openid-connect/token | python3 -c 'import sys,json;print(json.load(sys.stdin)["access_token"])')
+
+curl -i http://localhost:8080/api/actes-catalogue                                   # 401
+curl -i -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/actes-catalogue # 200
+curl -i -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/actes-catalogue/DETARTRAGE  # 403 (amine n'est pas admin)
+```
+
+Pour une démo sans Keycloak : lancer la Gateway avec `SECURITY_ENABLED=false`.
