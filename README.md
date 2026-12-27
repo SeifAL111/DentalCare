@@ -142,6 +142,8 @@ Docker: one Dockerfile per service, and `Backend/docker-compose.yml`. The `docke
 
 Errors: Plan de Traitement, Coordination and Dossier Médical answer with Problem Details (RFC 9457, `application/problem+json`): `type`, `title`, `status`, `detail`, `instance`.
 
+Ollama (container `ollama`) runs the small language model of the Laboratoire agent (`qwen2.5:1.5b`). The first start downloads it once (about 1 GB, after an image of 6 GB). It uses about 1.5 GB of memory during an answer, limited to 2 GB. It is optional: `docker compose stop ollama` and a fixed rule makes the propositions. Details: [coordination-intelligente](Backend/coordination-intelligente/README.md).
+
 ## Ports
 
 | Service | Port |
@@ -288,7 +290,9 @@ Conception : `Documentation/DentalCare_Dossier_Technique_Conception.pdf`. Les 7 
 
 | Prévu | Réalisé | Raison |
 |---|---|---|
-| 3 agents IA (Spring AI, Ollama, pgvector) | Règles fixes : un événement crée une proposition, une personne l'approuve ou la refuse | Noyau livré d'abord. La validation humaine et le journal d'audit prévus sont conservés |
+| 3 agents IA : Secrétaire, Clinique, Laboratoire | 1 agent, Laboratoire, avec Spring AI et un modèle local (Ollama). Les autres propositions viennent de règles fixes | Un agent complet et vérifié plutôt que trois incomplets. La validation humaine et le journal d'audit prévus sont conservés |
+| L'agent appelle les API lui-même, comme des outils | Java lit l'agenda, puis donne la liste au modèle | Le petit modèle n'appelait pas les outils et inventait sa réponse (6 essais). Donner les données d'abord est fiable |
+| Base de connaissances avec pgvector | Absente | L'agent choisit dans une liste de créneaux : il n'a pas de documents à chercher |
 | 5 rôles : PATIENT, DENTISTE, ASSISTANT, PROTHESISTE, ADMIN | 2 rôles : `admin` et `user` | L'application est utilisée par l'équipe de la clinique. Les 2 rôles suffisent pour montrer 401 et 403, comme en atelier |
 | Règles liées à un rôle (ordonnance et clôture d'un suivi par le dentiste, un prothésiste limité à son laboratoire) | Tout utilisateur connecté peut le faire ; seule la suppression demande `admin` | Conséquence des 2 rôles |
 | H2 pour Dossier Médical, Plan et Agenda | PostgreSQL dans Docker, H2 pour les tests et le lancement avec Maven | H2 en mémoire perd les données au redémarrage |
@@ -335,4 +339,5 @@ DentalCare/
 - Eureka · Spring Cloud Gateway · OpenFeign · RabbitMQ · Keycloak
 - MySQL (Odontogramme, Suivi) · PostgreSQL (the other services) · H2 (tests and Maven runs)
 - Angular frontend (keycloak-js)
+- Spring AI 2.0.4 · Ollama (local model, Laboratoire agent)
 - Docker · Docker Compose

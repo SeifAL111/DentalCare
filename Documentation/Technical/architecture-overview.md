@@ -38,5 +38,5 @@ The table of events (who sends, who receives, which queue) and the Saga are in t
 
 ## Not implemented
 
-- AI agents: the propositions of Coordination come from fixed rules
+- Two of the three AI agents (Secrétaire, Clinique) and pgvector. The Laboratoire agent exists, the other propositions come from fixed rules
 - Five roles: Keycloak has two, `user` and `admin`

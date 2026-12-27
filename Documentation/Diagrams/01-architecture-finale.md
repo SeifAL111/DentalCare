@@ -32,6 +32,8 @@ flowchart TB
     suivi -- "OpenFeign : facteurs de risque" --> dossier
     coord -- "OpenFeign : rendez-vous, créneaux, déplacer" --> agenda
 
+    coord -- "Spring AI : choisir un créneau" --> ollama["Ollama<br/>modèle local, facultatif"]
+
     services <== "événements" ==> rabbit["RabbitMQ<br/>:15672"]
 
     dossier --- postgres[("PostgreSQL<br/>une base par service")]
@@ -45,6 +47,7 @@ flowchart TB
 
 - **OpenFeign** : la réponse est nécessaire tout de suite. Chaque appel est protégé par un circuit breaker Resilience4j.
 - **RabbitMQ** : l'autre service peut réagir plus tard.
+- **Ollama** : le modèle de langage de l'agent Laboratoire. S'il est arrêté, une règle fixe le remplace.
 
 ## Événements RabbitMQ
 
