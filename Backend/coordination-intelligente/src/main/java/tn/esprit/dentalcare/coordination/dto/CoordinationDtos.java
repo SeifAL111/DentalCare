@@ -65,6 +65,12 @@ public final class CoordinationDtos {
     ) {
     }
 
+    public record NoteRequest(
+            @Schema(example = "patient-ahmed") @NotBlank String patientId,
+            @Schema(example = "Détartrage, puis dévitalisation, empreinte et couronne sur la 46.") @NotBlank @Size(max = 500) String note
+    ) {
+    }
+
     public record MessageRequest(
             @Schema(example = "praticien-moreau") @NotBlank String auteur,
             @Schema(example = "Le laboratoire confirme pour demain.") @NotBlank String contenu

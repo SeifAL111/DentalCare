@@ -15,8 +15,11 @@ import tn.esprit.dentalcare.coordination.dto.CoordinationDtos.ConversationReques
 import tn.esprit.dentalcare.coordination.dto.CoordinationDtos.ConversationResponse;
 import tn.esprit.dentalcare.coordination.dto.CoordinationDtos.MessagePatientRequest;
 import tn.esprit.dentalcare.coordination.dto.CoordinationDtos.MessageRequest;
+import tn.esprit.dentalcare.coordination.dto.CoordinationDtos.NoteRequest;
+import tn.esprit.dentalcare.coordination.dto.CoordinationDtos.PropositionResponse;
 import tn.esprit.dentalcare.coordination.dto.CoordinationDtos.MessageResponse;
 import tn.esprit.dentalcare.coordination.service.AssistantService;
+import tn.esprit.dentalcare.coordination.service.NoteCliniqueService;
 
 import java.util.List;
 
@@ -26,6 +29,7 @@ import java.util.List;
 public class AssistantController {
 
     private final AssistantService service;
+    private final NoteCliniqueService notes;
 
     @PostMapping("/messages")
     @ResponseStatus(HttpStatus.ACCEPTED)
@@ -33,6 +37,16 @@ public class AssistantController {
     @ApiResponse(responseCode = "400", description = "Champ manquant ou vide, ou message de plus de 500 caractères")
     public void recevoir(@Valid @RequestBody MessagePatientRequest request) {
         service.recevoir(request.patientId().trim(), request.contenu().trim());
+    }
+
+    @PostMapping("/plans")
+    @ResponseStatus(HttpStatus.CREATED)
+    @ApiResponse(responseCode = "201", description = "Proposition de plan, à approuver par un dentiste")
+    @ApiResponse(responseCode = "400", description = "Champ manquant ou vide, ou note de plus de 500 caractères")
+    @ApiResponse(responseCode = "422", description = "Note non comprise : le plan s'écrit à la main")
+    @ApiResponse(responseCode = "503", description = "plan-traitement indisponible : le catalogue ne peut pas être lu")
+    public PropositionResponse proposerUnPlan(@Valid @RequestBody NoteRequest request) {
+        return notes.proposerUnPlan(request.patientId().trim(), request.note().trim());
     }
 
     @PostMapping("/conversations")

@@ -1,9 +1,13 @@
 package tn.esprit.dentalcare.coordination.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.dentalcare.coordination.client.AgendaPort;
+import tn.esprit.dentalcare.coordination.client.PlanPort;
 import tn.esprit.dentalcare.coordination.domain.Proposition;
 import tn.esprit.dentalcare.coordination.domain.StatutProposition;
 import tn.esprit.dentalcare.coordination.domain.TypeProposition;
@@ -23,6 +27,7 @@ public class PropositionService {
     private final PropositionRepository repository;
     private final AuditService auditService;
     private final AgendaPort agenda;
+    private final PlanPort plans;
     private final NotificationService notifications;
 
     @Transactional
@@ -74,7 +79,9 @@ public class PropositionService {
             throw new IllegalStateException(
                     "La proposition " + id + " est déjà " + proposition.getStatut());
         }
-        if (decision == StatutProposition.APPROUVEE && proposition.getType() != null) {
+        if (decision == StatutProposition.APPROUVEE && proposition.getEtapesPlan() != null) {
+            proposition.setResultat(creerLePlan(proposition)); // en cas d'erreur, la proposition reste EN_ATTENTE
+        } else if (decision == StatutProposition.APPROUVEE && proposition.getType() != null) {
             proposition.setResultat(executer(proposition) + prevenirPatient(proposition)); // en cas d'erreur, la proposition reste EN_ATTENTE
         }
         proposition.setStatut(decision);
@@ -88,6 +95,16 @@ public class PropositionService {
                 null,
                 saved.getResultat() == null ? saved.getTitre() : saved.getTitre() + " : " + saved.getResultat());
         return toResponse(saved);
+    }
+
+    /** Un plan de traitement est une décision de soin : l'assistant ne peut pas l'approuver. */
+    private String creerLePlan(Proposition proposition) {
+        Authentication connecte = SecurityContextHolder.getContext().getAuthentication();
+        if (connecte != null && connecte.getAuthorities().stream().anyMatch(r -> "ROLE_assistant".equals(r.getAuthority()))) {
+            throw new AccessDeniedException("Seul un dentiste approuve un plan");
+        }
+        Long id = plans.creerBrouillon(proposition.getPatientId(), NoteCliniqueService.relire(proposition.getEtapesPlan()));
+        return "Brouillon du plan n° " + id + " créé.";
     }
 
     /** Déplace vraiment le rendez-vous ; les autres types sont des actions faites par une personne. */

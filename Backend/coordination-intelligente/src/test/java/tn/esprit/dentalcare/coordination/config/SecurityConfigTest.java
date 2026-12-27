@@ -121,7 +121,9 @@ class SecurityConfigTest {
         "patient,     GET,    /api/propositions,                 403",
         "prothesiste, GET,    /api/notifications,                403",
         "dentiste,    GET,    /api/notifications,                200",
-        "assistant,   GET,    /api/propositions,                 200"
+        "assistant,   GET,    /api/propositions,                 200",
+        "assistant,   POST,   /api/assistant/plans,                     403",
+        "dentiste,    POST,   /api/assistant/plans,                     400"
     })
     void chaqueRoleASesDroits(String role, String methode, String chemin, int attendu) throws Exception {
         mvc.perform(request(HttpMethod.valueOf(methode), chemin).header("Authorization", "Bearer " + role)

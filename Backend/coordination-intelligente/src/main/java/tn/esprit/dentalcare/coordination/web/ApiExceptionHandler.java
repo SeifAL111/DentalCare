@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import tn.esprit.dentalcare.coordination.client.AgendaIndisponibleException;
+import tn.esprit.dentalcare.coordination.client.PlanIndisponibleException;
 
 /**
  * Toutes les erreurs du service au format Problem Details (RFC 9457, application/problem+json) :
@@ -35,8 +36,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return repondre(ex, HttpStatus.CONFLICT, request);
     }
 
-    @ExceptionHandler(AgendaIndisponibleException.class)
-    public ResponseEntity<Object> indisponible(AgendaIndisponibleException ex, WebRequest request) {
+    @ExceptionHandler(NoteIncompriseException.class)
+    public ResponseEntity<Object> incomprise(NoteIncompriseException ex, WebRequest request) {
+        return repondre(ex, HttpStatus.UNPROCESSABLE_CONTENT, request);
+    }
+
+    @ExceptionHandler({AgendaIndisponibleException.class, PlanIndisponibleException.class})
+    public ResponseEntity<Object> indisponible(RuntimeException ex, WebRequest request) {
         return repondre(ex, HttpStatus.SERVICE_UNAVAILABLE, request);
     }
 
@@ -93,6 +99,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             case BAD_REQUEST -> "Requête invalide";
             case NOT_FOUND -> "Ressource introuvable";
             case CONFLICT -> "Conflit";
+            case UNPROCESSABLE_CONTENT -> "Note non comprise";
             case SERVICE_UNAVAILABLE -> "Service indisponible";
             default -> status.getReasonPhrase();
         });

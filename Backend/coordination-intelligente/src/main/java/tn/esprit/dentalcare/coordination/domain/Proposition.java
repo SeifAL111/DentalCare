@@ -75,6 +75,10 @@ public class Proposition {
     @Column(length = 1000)
     private String messagePatient;
 
+    /** Pour un plan lu dans la note du dentiste : « DETARTRAGE,DEVIT:46 ». L'approbation crée le brouillon. */
+    @Column(length = 500)
+    private String etapesPlan;
+
     /** Ce qui s'est passé après l'approbation. */
     private String resultat;
 }

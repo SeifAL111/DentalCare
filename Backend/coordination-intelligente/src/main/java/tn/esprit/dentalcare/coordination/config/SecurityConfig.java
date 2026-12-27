@@ -64,6 +64,8 @@ public class SecurityConfig {
                     auth.requestMatchers("/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll();
                     // Sans cette ligne, une erreur 404 ou 500 serait affichée comme une 401
                     auth.requestMatchers("/error").permitAll();
+                    // Écrire un plan à partir d'une note est réservé au dentiste
+                    auth.requestMatchers(HttpMethod.POST, "/api/assistant/plans").hasAnyRole("dentiste", "user", "admin");
                     // Un patient lit seulement ses messages, un prothésiste ne lit que le laboratoire
                     auth.requestMatchers(HttpMethod.GET, "/api/notifications")
                             .access(AuthorizationManagers.allOf(sauf("prothesiste"), SecurityConfig::patientChezLui));
