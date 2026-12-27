@@ -57,23 +57,23 @@ class PlanEventListenerTest {
 
     private static PlanEvent accepte(Long planId, EtapePlanifiee... etapes) {
         return new PlanEvent("plan.accepte", planId, "PAT-" + planId, "ACCEPTE", null, null, null,
-                List.of(etapes).stream().map(EtapePlanifiee::acteCode).toList(), LocalDateTime.now(), List.of(etapes));
+                List.of(etapes).stream().map(EtapePlanifiee::acteCode).toList(), LocalDateTime.now(), List.of(etapes), null);
     }
 
     /** Message au format d'avant : les codes des actes, sans les étapes. */
     private static PlanEvent accepteSansEtapes(Long planId, String... actes) {
         return new PlanEvent("plan.accepte", planId, "PAT-" + planId, "ACCEPTE", null, null, null,
-                List.of(actes), LocalDateTime.now(), null);
+                List.of(actes), LocalDateTime.now(), null, null);
     }
 
     private static PlanEvent realisee(Long planId, Long etapeId, String acteCode) {
         return new PlanEvent("plan.etape.realisee", planId, "PAT-" + planId, "EN_COURS", etapeId, acteCode, null,
-                null, LocalDateTime.now(), null);
+                null, LocalDateTime.now(), null, null);
     }
 
     private static PlanEvent abandonne(Long planId) {
         return new PlanEvent("plan.abandonne", planId, "PAT-" + planId, "ABANDONNE", null, null, null,
-                null, LocalDateTime.now(), null);
+                null, LocalDateTime.now(), null, null);
     }
 
     private void reserver(String patientId, String acteCode, int heure, Long etapeId) {

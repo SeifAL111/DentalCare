@@ -23,6 +23,11 @@ public class AgendaEventPublisher {
         this.rabbitTemplate = rabbitTemplate;
     }
 
+    /** Saga : appelé après l'annulation des réservations. Un échec d'envoi fait revenir le message du plan. */
+    public void publier(ReservationRefusee refus) {
+        rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE_AGENDA, refus.type(), refus);
+    }
+
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void publier(AgendaEvent event) {
         try {

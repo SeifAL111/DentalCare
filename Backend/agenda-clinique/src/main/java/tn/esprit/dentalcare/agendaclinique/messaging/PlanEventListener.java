@@ -7,6 +7,8 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 import tn.esprit.dentalcare.agendaclinique.messaging.PlanEvent.EtapePlanifiee;
 import tn.esprit.dentalcare.agendaclinique.service.ActeAPlanifierService;
+import tn.esprit.dentalcare.agendaclinique.service.PlanificationService;
+import tn.esprit.dentalcare.agendaclinique.web.ApiException;
 
 /**
  * Consumer RabbitMQ : l'agenda suit les plans de traitement pour savoir quels actes attendent un
@@ -21,9 +23,13 @@ public class PlanEventListener {
     private static final Logger log = LoggerFactory.getLogger(PlanEventListener.class);
 
     private final ActeAPlanifierService service;
+    private final PlanificationService planification;
+    private final AgendaEventPublisher publisher;
 
-    public PlanEventListener(ActeAPlanifierService service) {
+    public PlanEventListener(ActeAPlanifierService service, PlanificationService planification, AgendaEventPublisher publisher) {
         this.service = service;
+        this.planification = planification;
+        this.publisher = publisher;
     }
 
     @RabbitListener(queues = RabbitMQConfig.QUEUE)
@@ -44,11 +50,25 @@ public class PlanEventListener {
     private void planAccepte(PlanEvent event) {
         List<EtapePlanifiee> etapes = etapes(event);
         if (!service.enregistrer(event.planId(), event.patientId(), etapes)) {
-            log.info("[RabbitMQ] plan {} déjà reçu, message ignoré (idempotence)", event.planId());
-            return;
-        }
-        log.info("[RabbitMQ] plan {} accepté pour le patient {} : {} acte(s) à planifier {}",
+            log.info("[RabbitMQ] plan {} déjà reçu, aucun acte ajouté (idempotence)", event.planId());
+        } else {
+            log.info("[RabbitMQ] plan {} accepté pour le patient {} : {} acte(s) à planifier {}",
                 event.planId(), event.patientId(), etapes.size(), event.actesPlanifies());
+        }
+        if (Boolean.TRUE.equals(event.reserverSeances())) {
+            reserverSeances(event, etapes);
+        }
+    }
+
+    /** Si une séance est impossible, aucune n'est gardée et le plan est prévenu : il revient à PROPOSE (Saga). */
+    private void reserverSeances(PlanEvent event, List<EtapePlanifiee> etapes) {
+        try {
+            log.info("[RabbitMQ] plan {} : {} séance(s) réservée(s)", event.planId(),
+                    planification.reserverSeances(event.planId(), event.patientId(), etapes));
+        } catch (ApiException refus) {
+            log.warn("[RabbitMQ] plan {} : réservation impossible ({})", event.planId(), refus.getMessage());
+            publisher.publier(new ReservationRefusee(event.planId(), event.patientId(), refus.getMessage()));
+        }
     }
 
     /** Un ancien message ne contient que les codes des actes. */

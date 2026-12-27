@@ -73,7 +73,7 @@ class EvenementsTest {
     private RabbitTemplate rabbitTemplate;
 
     private static PlanEvent plan(String type, Long planId, EtapePlanifiee... etapes) {
-        return new PlanEvent(type, planId, "PAT-" + planId, null, null, null, null, null, LocalDateTime.now(), List.of(etapes));
+        return new PlanEvent(type, planId, "PAT-" + planId, null, null, null, null, null, LocalDateTime.now(), List.of(etapes), null);
     }
 
     private List<ActeAPlanifierResponse> aPlanifier(Long planId) {

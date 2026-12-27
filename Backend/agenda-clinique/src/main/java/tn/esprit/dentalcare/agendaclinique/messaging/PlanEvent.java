@@ -16,7 +16,8 @@ public record PlanEvent(
         Integer dent,
         List<String> actesPlanifies,
         LocalDateTime date,
-        List<EtapePlanifiee> etapesPlanifiees) {
+        List<EtapePlanifiee> etapesPlanifiees,
+        Boolean reserverSeances) {
 
     public static final String PLAN_ACCEPTE = "plan.accepte";
     public static final String ETAPE_REALISEE = "plan.etape.realisee";
@@ -24,8 +25,12 @@ public record PlanEvent(
 
     public static final String ACCEPTATION_ANNULEE = "plan.acceptation.annulee";
 
-    /** Absent des messages envoyés avant l'ajout de ce champ. */
+    /** Absent des messages envoyés avant l'ajout de ce champ. {@code delaiJours} : cicatrisation après l'acte. */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record EtapePlanifiee(Long etapeId, String acteCode) {
+    public record EtapePlanifiee(Long etapeId, String acteCode, Integer dent, Integer delaiJours) {
+
+        public EtapePlanifiee(Long etapeId, String acteCode) {
+            this(etapeId, acteCode, null, null);
+        }
     }
 }
