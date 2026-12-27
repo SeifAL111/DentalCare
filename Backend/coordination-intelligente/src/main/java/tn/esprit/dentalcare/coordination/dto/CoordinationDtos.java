@@ -2,6 +2,7 @@ package tn.esprit.dentalcare.coordination.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import tn.esprit.dentalcare.coordination.domain.OrigineProposition;
 import tn.esprit.dentalcare.coordination.domain.StatutNotification;
 import tn.esprit.dentalcare.coordination.domain.StatutProposition;
@@ -55,6 +56,12 @@ public final class CoordinationDtos {
             @NotBlank String patientId,
             @Schema(example = "Couronne dent 36") @NotBlank String sujet,
             @Schema(example = "La prothèse est-elle prête ?") @NotBlank String message
+    ) {
+    }
+
+    public record MessagePatientRequest(
+            @Schema(example = "patient-ahmed") @NotBlank String patientId,
+            @Schema(example = "Je ne suis pas libre ce jour-là, plutôt un matin ?") @NotBlank @Size(max = 500) String contenu
     ) {
     }
 

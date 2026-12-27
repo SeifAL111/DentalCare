@@ -1,6 +1,7 @@
 package tn.esprit.dentalcare.coordination.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.dentalcare.coordination.domain.Conversation;
@@ -23,6 +24,7 @@ public class AssistantService {
     private final ConversationRepository conversations;
     private final MessageRepository messages;
     private final AuditService auditService;
+    private final ApplicationEventPublisher evenements;
 
     @Transactional
     public ConversationResponse ouvrir(ConversationRequest request) {
@@ -38,13 +40,24 @@ public class AssistantService {
     /** Message automatique : dans la dernière conversation du patient, ou dans une nouvelle s'il n'en a pas. */
     @Transactional
     public void ecrire(String patientId, String sujet, String contenu) {
+        ecrire(patientId, sujet, "systeme", contenu);
+    }
+
+    /** Message reçu d'un patient. L'agent Secrétaire le lit après l'enregistrement (voir SecretariatService). */
+    @Transactional
+    public void recevoir(String patientId, String contenu) {
+        ecrire(patientId, "Message du patient", patientId, contenu);
+        evenements.publishEvent(new MessagePatientRecu(patientId, contenu));
+    }
+
+    private void ecrire(String patientId, String sujet, String auteur, String contenu) {
         Conversation conversation = conversations.findFirstByPatientIdOrderByCreeLeDesc(patientId)
                 .orElseGet(() -> conversations.save(Conversation.builder()
                         .patientId(patientId)
                         .sujet(sujet)
                         .creeLe(LocalDateTime.now())
                         .build()));
-        ajouter(conversation.getId(), new MessageRequest("systeme", contenu));
+        ajouter(conversation.getId(), new MessageRequest(auteur, contenu));
     }
 
     @Transactional(readOnly = true)

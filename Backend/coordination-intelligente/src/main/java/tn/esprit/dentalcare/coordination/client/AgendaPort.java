@@ -23,6 +23,9 @@ public interface AgendaPort {
     /** Le prochain rendez-vous confirmé du patient pour cette étape de son plan. */
     Optional<RendezVous> rendezVousDeLEtape(String patientId, Long etapePlanId);
 
+    /** Le prochain rendez-vous confirmé du patient, pour n'importe quel acte. */
+    Optional<RendezVous> prochainRendezVous(String patientId);
+
     /** Le premier créneau libre à partir de cette date, avec le même praticien. */
     Optional<Creneau> premierCreneau(String acteCode, String praticienId, LocalDate aPartirDu);
 

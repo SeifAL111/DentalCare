@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,8 +36,18 @@ public class AgendaFeign implements AgendaPort {
         if (etapePlanId == null) {
             return Optional.empty(); // commande faite en dehors d'un plan
         }
+        return prochain(patientId, r -> etapePlanId.equals(r.etapePlanId()));
+    }
+
+    @Override
+    public Optional<RendezVous> prochainRendezVous(String patientId) {
+        return prochain(patientId, r -> true);
+    }
+
+    private Optional<RendezVous> prochain(String patientId, Predicate<AgendaClient.Rdv> filtre) {
         return appeler(() -> client.rendezVous(patientId)).stream()
-                .filter(r -> etapePlanId.equals(r.etapePlanId()) && "CONFIRME".equals(r.statut()))
+                .filter(filtre)
+                .filter(r -> "CONFIRME".equals(r.statut()))
                 .filter(r -> r.debut().isAfter(LocalDateTime.now()))
                 .min(Comparator.comparing(AgendaClient.Rdv::debut))
                 .map(r -> new RendezVous(r.id(), r.acteCode(), r.debut(), r.praticienId()));

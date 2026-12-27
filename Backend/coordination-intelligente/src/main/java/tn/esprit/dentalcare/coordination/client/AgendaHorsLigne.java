@@ -18,6 +18,11 @@ public class AgendaHorsLigne implements AgendaPort {
     }
 
     @Override
+    public Optional<RendezVous> prochainRendezVous(String patientId) {
+        return Optional.empty();
+    }
+
+    @Override
     public Optional<Creneau> premierCreneau(String acteCode, String praticienId, LocalDate aPartirDu) {
         return Optional.empty();
     }
