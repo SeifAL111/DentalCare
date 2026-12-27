@@ -4,6 +4,7 @@ import feign.FeignException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
@@ -43,8 +44,14 @@ public class AgendaFeign implements AgendaPort {
 
     @Override
     public Optional<Creneau> premierCreneau(String acteCode, String praticienId, LocalDate aPartirDu) {
+        return creneauxLibres(acteCode, praticienId, aPartirDu).stream().findFirst();
+    }
+
+    @Override
+    public List<Creneau> creneauxLibres(String acteCode, String praticienId, LocalDate aPartirDu) {
         return appeler(() -> client.creneaux(acteCode, praticienId, aPartirDu.toString(), JOURS_DE_RECHERCHE)).stream()
-                .min(Comparator.comparing(Creneau::debut));
+                .sorted(Comparator.comparing(Creneau::debut))
+                .toList();
     }
 
     @Override

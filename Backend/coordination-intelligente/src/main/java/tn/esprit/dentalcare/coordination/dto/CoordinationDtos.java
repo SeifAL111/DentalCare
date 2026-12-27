@@ -2,6 +2,7 @@ package tn.esprit.dentalcare.coordination.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
+import tn.esprit.dentalcare.coordination.domain.OrigineProposition;
 import tn.esprit.dentalcare.coordination.domain.StatutProposition;
 import tn.esprit.dentalcare.coordination.domain.TypeProposition;
 
@@ -32,7 +33,9 @@ public final class CoordinationDtos {
             LocalDateTime decideLe,
             String decidePar,
             TypeProposition type,
-            String resultat
+            String resultat,
+            OrigineProposition origine,
+            String raison
     ) {
     }
 

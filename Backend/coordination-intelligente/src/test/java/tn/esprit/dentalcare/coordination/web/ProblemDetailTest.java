@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -21,6 +22,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import tn.esprit.dentalcare.coordination.domain.Proposition;
+import tn.esprit.dentalcare.coordination.domain.StatutProposition;
+import tn.esprit.dentalcare.coordination.domain.TypeProposition;
+import tn.esprit.dentalcare.coordination.repository.PropositionRepository;
 
 /** Les erreurs suivent le format Problem Details (RFC 9457), et Swagger annonce les vrais codes. */
 @SpringBootTest(properties = {"eureka.client.enabled=false", "spring.rabbitmq.listener.simple.auto-startup=false",
@@ -29,6 +34,9 @@ class ProblemDetailTest {
 
     @Autowired
     private WebApplicationContext context;
+
+    @Autowired
+    private PropositionRepository propositions;
 
     private MockMvc mvc;
 
@@ -77,6 +85,21 @@ class ProblemDetailTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.title").value("Conflit"))
                 .andExpect(jsonPath("$.erreur").value(containsString("est déjà REJETEE")));
+    }
+
+    @Test
+    void agendaIndisponible503_laPropositionResteEnAttente() throws Exception {
+        // sans agenda dans les tests : AgendaHorsLigne lance AgendaIndisponibleException
+        Long id = propositions.save(Proposition.builder().patientId("P-PD-503").serviceCible("AGENDA")
+                .titre("Reporter la pose").description("Test").statut(StatutProposition.EN_ATTENTE)
+                .creeLe(LocalDateTime.now()).type(TypeProposition.REPORTER_POSE).rendezVousId(5L)
+                .nouveauDebut(LocalDateTime.now().plusDays(8)).build()).getId();
+        mvc.perform(patch("/api/propositions/" + id + "/approuver"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Service indisponible"))
+                .andExpect(jsonPath("$.erreur").exists());
+        mvc.perform(get("/api/propositions/" + id)).andExpect(jsonPath("$.statut").value("EN_ATTENTE"));
     }
 
     @Test

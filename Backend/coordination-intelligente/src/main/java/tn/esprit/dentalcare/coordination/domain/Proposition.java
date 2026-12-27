@@ -63,6 +63,14 @@ public class Proposition {
 
     private Long nouveauFauteuilId;
 
+    /** null pour une proposition écrite à la main, ou créée avant l'arrivée de l'agent. */
+    @Enumerated(EnumType.STRING)
+    private OrigineProposition origine;
+
+    /** Pourquoi ce choix : la phrase de l'agent, ou la règle appliquée. */
+    @Column(length = 500)
+    private String raison;
+
     /** Ce qui s'est passé après l'approbation. */
     private String resultat;
 }

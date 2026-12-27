@@ -1,6 +1,5 @@
 package tn.esprit.dentalcare.coordination.service;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Optional;
@@ -8,21 +7,19 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tn.esprit.dentalcare.coordination.client.AgendaIndisponibleException;
-import tn.esprit.dentalcare.coordination.client.AgendaPort;
-import tn.esprit.dentalcare.coordination.client.AgendaPort.Creneau;
-import tn.esprit.dentalcare.coordination.client.AgendaPort.RendezVous;
 import tn.esprit.dentalcare.coordination.domain.EvenementTraite;
+import tn.esprit.dentalcare.coordination.domain.OrigineProposition;
 import tn.esprit.dentalcare.coordination.domain.Proposition;
 import tn.esprit.dentalcare.coordination.domain.TypeProposition;
 import tn.esprit.dentalcare.coordination.messaging.AgendaEvent;
 import tn.esprit.dentalcare.coordination.messaging.LaboEvent;
 import tn.esprit.dentalcare.coordination.messaging.SuiviEvent;
 import tn.esprit.dentalcare.coordination.repository.EvenementTraiteRepository;
+import tn.esprit.dentalcare.coordination.service.ReportPoseService.Report;
 
 /**
  * Transforme chaque événement reçu en trace d'audit, puis en message ou en proposition. Ce sont des règles
- * fixes, et une proposition n'agit jamais seule : une personne doit l'approuver.
+ * fixes, sauf le nouveau rendez-vous d'une pose, choisi par l'agent si possible. Une proposition n'agit jamais seule : une personne doit l'approuver.
  */
 @Service
 @Transactional
@@ -36,18 +33,23 @@ public class EvenementService {
     private final PropositionService propositions;
     private final AssistantService assistant;
     private final AuditService audit;
-    private final AgendaPort agenda;
 
     public EvenementService(EvenementTraiteRepository traites, PropositionService propositions,
-                            AssistantService assistant, AuditService audit, AgendaPort agenda) {
+                            AssistantService assistant, AuditService audit) {
         this.traites = traites;
         this.propositions = propositions;
         this.assistant = assistant;
         this.audit = audit;
-        this.agenda = agenda;
     }
 
-    public void traiter(LaboEvent event) {
+    /** Lecture rapide, avant l'appel au modèle : inutile de réfléchir deux fois au même message. */
+    @Transactional(readOnly = true)
+    public boolean dejaRecu(LaboEvent event) {
+        return traites.existsById(cle(event.type(), event.commandeId(), event.date()));
+    }
+
+    /** report : où déplacer la pose, cherché avant (voir ReportPoseService). Vide pour les autres événements. */
+    public void traiter(LaboEvent event, Optional<Report> report) {
         if (dejaTraite(event.type(), event.commandeId(), event.date())) {
             return;
         }
@@ -58,7 +60,7 @@ public class EvenementService {
         } else if (LaboEvent.PROTHESE_EN_RETARD.equals(event.type())) {
             tracer("PROTHESE_EN_RETARD", event.typeProthese() + " de " + event.patientId()
                     + ", promise le " + event.datePromesse().format(JOUR));
-            proposerApresRetard(event);
+            proposerApresRetard(event, report);
         }
     }
 
@@ -93,39 +95,30 @@ public class EvenementService {
         }
     }
 
-    /** Reporter la pose si un rendez-vous tombe avant la nouvelle date, sinon relancer le laboratoire. */
-    private void proposerApresRetard(LaboEvent event) {
+    /** Reporter la pose si un créneau a été trouvé, sinon relancer le laboratoire. */
+    private void proposerApresRetard(LaboEvent event, Optional<Report> report) {
         String retard = event.typeProthese() + " en retard, nouvelle date estimée : "
                 + event.nouvelleDate().format(JOUR) + ". ";
-        try {
-            Optional<RendezVous> pose = agenda.rendezVousDeLEtape(event.patientId(), event.etapePlanId())
-                    .filter(r -> r.debut().toLocalDate().isBefore(event.nouvelleDate()));
-            Optional<Creneau> libre = pose.flatMap(r -> premierCreneau(r, event.nouvelleDate()));
-            if (libre.isPresent()) {
-                propositions.proposer(proposition(TypeProposition.REPORTER_POSE, event.patientId(),
-                        retard + "Déplacer le rendez-vous du " + pose.get().debut().format(JOUR_HEURE)
-                                + " au " + libre.get().debut().format(JOUR_HEURE) + ".")
-                        .rendezVousId(pose.get().id())
-                        .nouveauDebut(libre.get().debut())
-                        .nouveauFauteuilId(libre.get().fauteuilId())
-                        .build());
-                return;
-            }
-        } catch (AgendaIndisponibleException panne) {
-            log.warn("[RabbitMQ] retard de la commande {} : agenda injoignable, on propose de relancer le laboratoire",
-                    event.commandeId());
+        if (report.isEmpty()) {
+            propositions.proposer(proposition(TypeProposition.RELANCER_LABORATOIRE, event.patientId(),
+                    retard + "Appeler le laboratoire pour confirmer cette date.").build());
+            return;
         }
-        propositions.proposer(proposition(TypeProposition.RELANCER_LABORATOIRE, event.patientId(),
-                retard + "Appeler le laboratoire pour confirmer cette date.").build());
-    }
-
-    private Optional<Creneau> premierCreneau(RendezVous pose, LocalDate aPartirDu) {
-        return agenda.premierCreneau(pose.acteCode(), pose.praticienId(), aPartirDu);
+        Report r = report.get();
+        propositions.proposer(proposition(TypeProposition.REPORTER_POSE, event.patientId(),
+                retard + "Déplacer le rendez-vous du " + r.pose().debut().format(JOUR_HEURE)
+                        + " au " + r.creneau().debut().format(JOUR_HEURE) + ".")
+                .rendezVousId(r.pose().id())
+                .nouveauDebut(r.creneau().debut())
+                .nouveauFauteuilId(r.creneau().fauteuilId())
+                .origine(r.origine())
+                .raison(r.raison())
+                .build());
     }
 
     private Proposition.PropositionBuilder proposition(TypeProposition type, String patientId, String description) {
         return Proposition.builder().type(type).patientId(patientId).titre(type.getTitre())
-                .serviceCible(type.getServiceCible()).description(description);
+                .serviceCible(type.getServiceCible()).description(description).origine(OrigineProposition.REGLE);
     }
 
     private void tracer(String action, String detail) {
@@ -135,12 +128,16 @@ public class EvenementService {
 
     /** La clé est enregistrée dans la même transaction que l'effet : les deux réussissent, ou aucun. */
     private boolean dejaTraite(String type, Long id, LocalDateTime date) {
-        String cle = type + "|" + id + "|" + date;
+        String cle = cle(type, id, date);
         if (traites.existsById(cle)) {
             log.info("[RabbitMQ] {} déjà traité, message ignoré (idempotence)", cle);
             return true;
         }
         traites.save(new EvenementTraite(cle));
         return false;
+    }
+
+    private static String cle(String type, Long id, LocalDateTime date) {
+        return type + "|" + id + "|" + date;
     }
 }

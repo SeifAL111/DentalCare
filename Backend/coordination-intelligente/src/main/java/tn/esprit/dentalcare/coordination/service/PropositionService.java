@@ -45,7 +45,8 @@ public class PropositionService {
                 "systeme",
                 saved.getId(),
                 null,
-                saved.getTitre());
+                saved.getRaison() == null ? saved.getTitre()
+                        : saved.getTitre() + " (" + saved.getOrigine() + ") : " + saved.getRaison());
         return toResponse(saved);
     }
 
@@ -114,6 +115,8 @@ public class PropositionService {
                 proposition.getDecideLe(),
                 proposition.getDecidePar(),
                 proposition.getType(),
-                proposition.getResultat());
+                proposition.getResultat(),
+                proposition.getOrigine(),
+                proposition.getRaison());
     }
 }

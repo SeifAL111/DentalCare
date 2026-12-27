@@ -2,6 +2,7 @@ package tn.esprit.dentalcare.coordination.client;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -19,6 +20,11 @@ public class AgendaHorsLigne implements AgendaPort {
     @Override
     public Optional<Creneau> premierCreneau(String acteCode, String praticienId, LocalDate aPartirDu) {
         return Optional.empty();
+    }
+
+    @Override
+    public List<Creneau> creneauxLibres(String acteCode, String praticienId, LocalDate aPartirDu) {
+        return List.of();
     }
 
     @Override
