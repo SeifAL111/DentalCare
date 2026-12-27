@@ -149,6 +149,35 @@ services:
     networks: [dentalcare]
     restart: unless-stopped
 
+  # Modèle de langage local de l'agent Laboratoire (coordination-intelligente). Facultatif.
+  # Le modèle est téléchargé une seule fois, au premier démarrage, puis gardé dans le volume.
+  ollama:
+    image: ollama/ollama:0.40.26
+    container_name: ollama
+    environment:
+      MODELE: &modele-ia qwen2.5:1.5b
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      # Le modèle quitte la mémoire après 5 minutes sans question
+      OLLAMA_KEEP_ALIVE: 5m
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        ollama serve &
+        until ollama list > /dev/null 2>&1; do sleep 1; done
+        ollama show "$$MODELE" > /dev/null 2>&1 || ollama pull "$$MODELE"
+        wait
+    mem_limit: 2g
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama show \"$$MODELE\" > /dev/null 2>&1"]
+      interval: 15s
+      timeout: 5s
+      retries: 40
+    networks: [dentalcare]
+    restart: unless-stopped
+
   # ---------- Microservices ----------
 
   dossier-medical:
@@ -277,6 +306,9 @@ services:
       COORDINATION_DB_URL: jdbc:postgresql://postgres:5432/coordination_intelligente
       COORDINATION_DB_USER: dentalcare
       COORDINATION_DB_PASSWORD: change-me-postgres
+      # Pas de depends_on vers ollama : sans lui, la règle fixe fait les propositions
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: *modele-ia
     depends_on:
       eureka-server:
         condition: service_started
@@ -304,3 +336,4 @@ networks:
 volumes:
   mysql-data:
   postgres-data:
+  ollama-data:
