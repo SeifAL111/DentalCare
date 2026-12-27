@@ -1,0 +1,19 @@
+# Ce qui a changé dans chaque service, et pourquoi
+
+Une note courte par service, pour que chacun puisse expliquer le sien.
+
+## agenda-clinique (Nour El Houda) : réservation automatique des séances
+
+- **Pourquoi** : la conception demande que la Saga réserve les séances quand le patient accepte le plan.
+- **Comment** : `plan.accepte` contient maintenant `reserverSeances`. S'il vaut `true`, `PlanEventListener` appelle `PlanificationService.reserverSeances`.
+- **Règles** : ordre des étapes, une séance par jour, même praticien, fauteuil libre, durée de l'acte. Une dent attend le délai du catalogue. Une couronne attend 14 jours, le temps du laboratoire.
+- **Tout ou rien** : la méthode est `@Transactional`. Si une séance est impossible, l'exception annule toutes les réservations du plan. L'agenda publie alors `agenda.reservation.refusee`.
+- **Pas changé** : la réservation à la main, les tables, les verrous de `ReservationEngine`.
+- **Test à montrer** : `PlanificationTest`.
+
+## plan-traitement (Ahmed) : demander la réservation, et l'annuler si elle échoue
+
+- **Pourquoi** : la Saga doit aussi revenir en arrière quand l'agenda refuse, pas seulement le laboratoire.
+- **Comment** : `PATCH /api/plans/{id}/accepter?reserver=true`. Sans le paramètre, rien ne change.
+- **Le refus** : queue `plan.agenda`, `EvenementsListener.onAgendaEvent`, puis `refuserParAgenda`. Le plan revient à `PROPOSE`, avec le motif (`motifRefusAgenda`, une colonne ajoutée). Le laboratoire annule sa commande grâce à `plan.acceptation.annulee`.
+- **Test à montrer** : `EvenementsRecusTest.refusDeLAgenda_lAcceptationEstAnnulee_etLeLaboratoireEstPrevenu`.

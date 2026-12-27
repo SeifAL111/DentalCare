@@ -49,6 +49,7 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
             }
             @case ('PROPOSE') {
               <button mat-flat-button (click)="transition('accepter')" [disabled]="busy()">Accepter le plan</button>
+              <button mat-stroked-button (click)="accepterEtReserver()" [disabled]="busy()">Accepter et réserver les séances</button>
             }
             @case ('ACCEPTE') {
               <button mat-flat-button (click)="transition('demarrer')" [disabled]="busy()">Démarrer les soins</button>
@@ -73,6 +74,13 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
         <p class="notice error" role="alert">
           Refus du laboratoire : {{ p.motifRefusLabo }}.
           {{ p.statut === 'PROPOSE' ? "L'acceptation du plan a été annulée, vous pourrez l'accepter de nouveau." : '' }}
+        </p>
+      }
+
+      @if (p.motifRefusAgenda) {
+        <p class="notice error" role="alert">
+          Séances non réservées : {{ p.motifRefusAgenda }}.
+          {{ p.statut === 'PROPOSE' ? "L'acceptation du plan a été annulée, aucune séance n'est gardée." : '' }}
         </p>
       }
 
@@ -305,6 +313,20 @@ export class PlanDetail {
     });
   }
 
+  protected accepterEtReserver(): void {
+    const plan = this.plan();
+    if (!plan || this.busy()) return;
+    this.busy.set(true);
+    this.service.accepterEtReserver(plan.id).subscribe({
+      next: (updated) => {
+        this.plan.set(updated);
+        this.info("Plan accepté. L'agenda réserve les séances : voir la page « Rendez-vous ».");
+        this.refreshAfterEvent(updated);
+      },
+      error: (err) => this.fail(err),
+    });
+  }
+
   protected realiser(etape: Etape): void {
     const plan = this.plan();
     if (!plan || this.busy()) return;
@@ -449,7 +471,7 @@ export class PlanDetail {
         this.service.get(plan.id).subscribe({
           next: (recent) => {
             if (this.plan()?.id !== recent.id) return; // l'utilisateur a changé de plan
-            if (recent.motifRefusLabo && !this.isError()) this.message.set('');
+            if ((recent.motifRefusLabo || recent.motifRefusAgenda) && !this.isError()) this.message.set('');
             this.plan.set(recent);
             this.loadRelated(recent);
           },

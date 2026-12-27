@@ -53,7 +53,7 @@ flowchart TB
 - **OpenFeign** : la réponse est nécessaire tout de suite. Chaque appel est protégé par un circuit breaker Resilience4j.
 - **RabbitMQ** : l'autre service peut réagir plus tard.
 - **Prometheus et Grafana** : mesures de la Gateway et des 7 services, lues toutes les 5 secondes. Un service arrêté devient rouge.
-- **Ollama** : le modèle de langage de l'agent Laboratoire. S'il est arrêté, une règle fixe le remplace.
+- **Ollama** : le modèle de langage des agents Laboratoire et Secrétaire. S'il est arrêté, une règle fixe le remplace.
 
 ## Événements RabbitMQ
 
@@ -67,6 +67,7 @@ flowchart TB
 | | `prothese.en.retard` | `coordination.labo` |
 | | `prothese.commande.refusee` | `plan.labo` |
 | `dentalcare.agenda.events` (agenda) | `creneau.libere` | `coordination.agenda` |
+| | `agenda.reservation.refusee` | `plan.agenda` |
 | `dentalcare.suivi.events` (suivi) | `suivi.complication.suspectee` | `agenda.suivi`, `coordination.suivi` |
 | | `suivi.patient.sans.reponse` | `coordination.suivi` |
 | | `suivi.cicatrisation.confirmee` | `plan.suivi` |

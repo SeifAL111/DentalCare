@@ -105,22 +105,29 @@ RabbitMQ (asynchronous). One topic exchange per producer, one queue per consumer
 | 7 | `suivi.patient.sans.reponse` | `dentalcare.suivi.events` | Suivi (checked every hour) | Coordination (`coordination.suivi`): proposes "Relancer le patient" |
 | 8 | `suivi.cicatrisation.confirmee` | `dentalcare.suivi.events` | Suivi (follow-up closed) | Plan (`plan.suivi`): unlocks the next step on the same tooth |
 
-Other messages: `plan.etape.realisee` (Agenda removes the act, Suivi opens the follow-up), `plan.abandonne` (Agenda removes the acts, Laboratoire cancels the orders not yet in production) and the two messages of the Saga below.
+The front has two buttons. "Accepter le plan": a person books each session (page "Actes à planifier"). "Accepter et réserver les séances" (`PATCH /api/plans/{id}/accepter?reserver=true`): Agenda books all the sessions itself, in order, one per day, with the same dentist. After an act, the same tooth waits for the delay of the catalogue; a crown also waits 14 days for the laboratory.
+
+Other messages: `plan.etape.realisee` (Agenda removes the act, Suivi opens the follow-up), `plan.abandonne` (Agenda removes the acts, Laboratoire cancels the orders not yet in production) and the three messages of the Saga below.
 
 **Messages to the patient** (Coordination, page "Messages aux patients"): a ready prosthesis writes one directly. For the rest, the proposition contains the exact text, and the patient's message is created only when a person approves it. By default nothing leaves the application and the page says "E-mail non envoyé". With `NOTIFICATIONS_EMAIL=true`, `MAIL_HOST` and `MAIL_PORT`, the adapter `NotificationEmail` also sends an e-mail to a demonstration address (`<patientId>@example.com`).
 
 **Agent Secrétaire** (Coordination, page "Propositions", button "Message d’un patient"): the staff enters a message received from a patient, and a proposition arrives a few seconds later. Urgent words (pain, bleeding, fever) never go to the model. See [the diagram](Documentation/Diagrams/06-agent-secretaire.md).
 
-**Saga: undo when the laboratory refuses**
+**Saga: undo when the laboratory or the agenda refuses**
 
 ```text
 Plan  --plan.accepte-->             Laboratoire (all laboratories are suspended)
 Plan  <--prothese.commande.refusee-- Laboratoire
 Plan: ACCEPTE -> PROPOSE, quotation no longer accepted, reason shown on the plan
+
+Plan  --plan.accepte-->             Agenda (sessions requested, but one has no free slot: none is kept)
+Plan  <--agenda.reservation.refusee-- Agenda
+Plan: ACCEPTE -> PROPOSE, same undo
+
 Plan  --plan.acceptation.annulee--> Agenda (removes the acts, cancels their appointments) and Laboratoire (cancels the orders)
 ```
 
-There is no central coordinator: each service reacts to a message (choreography). When a laboratory works again, the plan can be accepted again. If the treatment has already started (`EN_COURS`), the plan is kept and only the reason is shown.
+There is no central coordinator: each service reacts to a message (choreography). When the problem is solved, the plan can be accepted again. If the treatment has already started (`EN_COURS`), the plan is kept and only the reason is shown.
 
 Rules shared by all services:
 
@@ -129,7 +136,7 @@ Rules shared by all services:
 - If a consumer is stopped, its messages wait in its queue.
 - A message that fails is tried again 3 times, then stored in the queue `dentalcare.erreurs`.
 - Agenda uses one queue for the four plan events, because a queue keeps the order: after an outage, "act done" is never handled before "plan accepted".
-- Propositions come from fixed rules. A person always approves them. Approving "Reporter la pose" really moves the appointment; if Agenda refuses (409) or is down (503), the proposition stays waiting.
+- Propositions come from an AI agent or from a fixed rule; the page shows which one (IA or REGLE). A person always approves them. Approving "Reporter la pose" really moves the appointment; if Agenda refuses (409) or is down (503), the proposition stays waiting.
 
 Healing: after `DEVIT` or `EXTRACTION`, the next step on the **same tooth** is locked. It opens again when the follow-up is closed, when the healing delay is over, or with the button "Débloquer".
 
@@ -326,8 +333,7 @@ Conception : `Documentation/DentalCare_Dossier_Technique_Conception.pdf`. Les 7 
 | 5 rôles : PATIENT, DENTISTE, ASSISTANT, PROTHESISTE, ADMIN | 2 rôles : `admin` et `user` | L'application est utilisée par l'équipe de la clinique. Les 2 rôles suffisent pour montrer 401 et 403, comme en atelier |
 | Règles liées à un rôle (ordonnance et clôture d'un suivi par le dentiste, un prothésiste limité à son laboratoire) | Tout utilisateur connecté peut le faire ; seule la suppression demande `admin` | Conséquence des 2 rôles |
 | H2 pour Dossier Médical, Plan et Agenda | PostgreSQL dans Docker, H2 pour les tests et le lancement avec Maven | H2 en mémoire perd les données au redémarrage |
-| Saga : l'agenda planifie les séances tout seul | L'agenda reçoit la liste des actes à planifier, une personne choisit le créneau | Le patient doit être d'accord avec l'heure |
-| Saga : annulation si la planification ou la commande échoue | Annulation si aucun laboratoire n'accepte la commande | La planification n'est plus automatique, donc elle ne peut plus échouer dans la Saga |
+| Saga : l'agenda planifie les séances tout seul | Oui, avec le bouton « Accepter et réserver les séances ». Avec « Accepter le plan », une personne choisit les créneaux | Le patient doit être d'accord avec les heures : la clinique choisit le bouton |
 | Le patient est prévenu par e-mail et SMS | Le message est écrit et gardé dans l'application (page « Messages aux patients »). L'envoi par e-mail est codé et testé, mais désactivé. Pas de SMS | Il faut un serveur de messagerie, et le dossier médical n'a pas d'adresse e-mail |
 | Prestataire de paiement externe | Absent. Le devis, l'échéancier et les factures existent | Service externe payant, hors du sujet du module |
 | Agenda : un praticien compétent pour l'acte | La compétence est écrite dans le catalogue, mais aucun service ne la vérifie | L'agenda ne connaît pas les compétences des praticiens. La personne qui réserve choisit |

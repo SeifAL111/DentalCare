@@ -87,6 +87,16 @@ describe('PlanDetail', () => {
     expect(page().querySelector('#dent-36')!.getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('accepter et réserver : le refus de l’agenda est affiché', async () => {
+    await afficher('PROPOSE', 'PLANIFIEE');
+    bouton('Accepter et réserver les séances')!.click();
+    const envoi = http.expectOne((r) => r.method === 'PATCH');
+    expect(envoi.request.url).toMatch(/\/api\/plans\/7\/accepter\?reserver=true$/);
+    envoi.flush({ id: 7, patientId: 'patient-ahmed', statut: 'PROPOSE', etapes: [], motifRefusAgenda: 'Aucun créneau libre pour DEVIT' });
+    await stable();
+    expect(page().textContent).toContain('Séances non réservées : Aucun créneau libre pour DEVIT.');
+  });
+
   it('un brouillon peut être supprimé', async () => {
     await afficher('BROUILLON', 'PLANIFIEE');
     expect(bouton('Supprimer')).toBeTruthy();

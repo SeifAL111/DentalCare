@@ -26,6 +26,11 @@ export class PlanService {
     return this.api.patch<Plan>(`/api/plans/${id}/${action}`, {});
   }
 
+  /** L'agenda réserve toutes les séances. S'il ne peut pas, le plan revient à PROPOSE. */
+  accepterEtReserver(id: number) {
+    return this.api.patch<Plan>(`/api/plans/${id}/accepter?reserver=true`, {});
+  }
+
   realiserEtape(id: number, etapeId: number) {
     return this.api.post<Facture>(`/api/plans/${id}/etapes/${etapeId}/realiser`, {});
   }

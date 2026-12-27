@@ -29,6 +29,8 @@ export interface Plan {
   devis: Devis | null;
   /** Pourquoi le laboratoire a refusé la commande ; l'acceptation du plan a alors été annulée. */
   motifRefusLabo: string | null;
+  /** Pourquoi l'agenda n'a pas pu réserver les séances ; même effet. */
+  motifRefusAgenda: string | null;
 }
 
 export interface Facture {
