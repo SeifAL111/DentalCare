@@ -128,10 +128,15 @@ Healing: after `DEVIT` or `EXTRACTION`, the next step on the **same tooth** is l
 
 Keycloak (security, realm `dentalcare`, see [keycloak/README.md](keycloak/README.md)):
 
-- The gateway is an OAuth2 resource server: no token or a bad token gives **401**.
-- `DELETE /api/**` needs the `admin` role, otherwise **403**.
+- The gateway **and each of the 7 services** are OAuth2 resource servers: no token or a bad token gives **401**, even when a service is called directly. See `config/SecurityConfig.java` in each service.
+- `DELETE /api/**` needs the `admin` role, otherwise **403**. The gateway checks the URL; the service checks the method with `@PreAuthorize("hasRole('admin')")`.
+- OpenFeign calls carry a token (`JetonFeignInterceptor`): the token of the connected user, or the token of the service account `dentalcare-services` (Client Credentials, no role) when the call starts from a RabbitMQ message or a scheduled task.
+- RabbitMQ messages carry no token: the broker has its own login.
 - Swagger, `GET /docs/*/api-docs`, `/eureka/**` and `/actuator/health` stay public. The rest of `/docs/**` is denied, because those routes lead to every URL of a service.
-- For a demo without Keycloak: start the gateway with `SECURITY_ENABLED=false`.
+- In a service, `/actuator/health`, `/actuator/info` and Swagger are public, and `/h2-console` only when the database is H2.
+- For a demo without Keycloak (Maven runs): start the gateway **and the services** with `SECURITY_ENABLED=false`.
+
+Actuator (each service): `health` with details, `info` and `metrics` (`metrics` needs a token). Eureka receives the real health: a service whose database is down becomes `DOWN` (up to about one minute later). RabbitMQ, the config server and Keycloak do not count, because the service still answers without them.
 
 Docker: one Dockerfile per service, `docker-compose.yml` at the root (see above).
 
@@ -241,7 +246,7 @@ Show Eureka `(2)` for the load-balancing story, then stop the extras before CRUD
 
 Prefer **Chrome** or `curl` for JSON. Safari / some IDE previews show a blank page.
 
-The gateway now asks for a Keycloak token. Get one, then call the gateway:
+The gateway and the services ask for a Keycloak token. Get one, then call the gateway:
 
 ```bash
 TOKEN=$(curl -s -d client_id=dentalcare-gateway -d client_secret=dentalcare-gateway-secret \

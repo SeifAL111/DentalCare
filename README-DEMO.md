@@ -2,7 +2,7 @@
 
 Everything below goes through the API Gateway: `http://localhost:8080`.
 
-Since the Keycloak step, the gateway needs a token. For this script either add `-H "Authorization: Bearer $TOKEN"` to each `curl` (see README, Quick checks), or start the gateway with `SECURITY_ENABLED=false`.
+Since the Keycloak step, the gateway and the services need a token. For this script either add `-H "Authorization: Bearer $TOKEN"` to each `curl` (see README, Quick checks), or, with Maven runs, start the gateway and the services with `SECURITY_ENABLED=false`.
 Eureka is only to show that the services are registered: `http://localhost:8761`.
 
 A browser often shows a blank page for these URLs because the response is JSON.
@@ -295,4 +295,5 @@ Save proposition 4 for the demo. To test reject, create another proposition and 
 - The browser talks only to the gateway. The gateway asks Eureka for the service name. No service address is written in the client.
 - Each service has its own database. Dossier, Plan, Agenda, Odontogramme, and Suivi use H2 so this laptop starts without MySQL. Laboratoire and Coordination use PostgreSQL.
 - Odontogramme asks Dossier Médical before an invasive act and before a prescription. Suivi asks Dossier Médical whether the follow-up must be reinforced. Agenda reads the act duration from Plan de Traitement and keeps a local copy if the plan is down. The calls use OpenFeign and the service name in Eureka. RabbitMQ is séance 7, Keycloak séance 8, Docker séance 9.
+- The token is checked twice: by the gateway, then by the service itself (401 without a token, 403 for a delete without the `admin` role). An OpenFeign call sends the user's token; a call started by a RabbitMQ message uses the service account `dentalcare-services`.
 - Suivi is reached through the gateway and uses the same patient id, `patient-ahmed`. Recording a dévitalisation also opens a follow-up when that protocol exists. Extraction and implant have no protocol yet, so those acts stay in the odontogram only.

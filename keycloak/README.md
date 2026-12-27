@@ -8,12 +8,13 @@
 | Realm | `dentalcare` |
 | Client de la Gateway | `dentalcare-gateway` (confidentiel, secret `dentalcare-gateway-secret`, rôles `admin` et `user`) |
 | Client du front-end | `dentalcare-frontend` (public, Authorization Code + PKCE, http://localhost:4200) |
+| Compte de service | `dentalcare-services` (confidentiel, Client Credentials, secret `dentalcare-services-secret`, aucun rôle) : appels OpenFeign sans utilisateur |
 | Utilisateur admin | `ahmed` / `ahmed123` (rôles admin + user) |
 | Utilisateur simple | `amine` / `amine123` (rôle user) |
 
 Comptes et secret de démonstration uniquement : à changer hors du cadre du projet.
 
-## Règles appliquées par la Gateway
+## Règles appliquées par la Gateway, puis par chaque microservice
 
 | Requête | Résultat |
 |---|---|
@@ -35,4 +36,10 @@ curl -i -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/actes-catalo
 curl -i -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/actes-catalogue/DETARTRAGE  # 403 (amine n'est pas admin)
 ```
 
-Pour une démo sans Keycloak : lancer la Gateway avec `SECURITY_ENABLED=false`.
+Pour une démo sans Keycloak (lancement Maven) : lancer la Gateway et les services avec `SECURITY_ENABLED=false`.
+
+## Keycloak déjà lancé avant l'ajout de `dentalcare-services`
+
+Le fichier JSON est lu seulement quand le conteneur est créé. Pour le relire :
+`docker compose up -d --force-recreate keycloak` (les utilisateurs ajoutés à la main dans la console sont perdus,
+les bases des services ne changent pas ; il faut se reconnecter).
