@@ -11,6 +11,8 @@
 #   Eureka              http://localhost:8761
 #   Keycloak            http://localhost:8180   (admin / admin)
 #   RabbitMQ            http://localhost:15672  (guest / guest)
+#   Grafana             http://localhost:3000   (admin / admin)
+#   Prometheus          http://localhost:9090
 #
 # Les 7 microservices ne publient aucun port : on ne les atteint que par la Gateway, avec un token.
 
@@ -319,6 +321,46 @@ services:
       postgres:
         condition: service_healthy
 
+  # ---------- Monitoring ----------
+
+  # Lit les mesures de la Gateway et des 7 services (monitoring/prometheus.yml)
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    container_name: prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=3d
+    ports: ["9090:9090"]
+    mem_limit: 256m
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    networks: [dentalcare]
+    restart: unless-stopped
+
+  # Affiche les mesures : le tableau de bord est chargé depuis monitoring/grafana
+  grafana:
+    image: grafana/grafana:13.4.1
+    container_name: grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_DEFAULT_LANGUAGE: fr-FR
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/dentalcare.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    ports: ["3000:3000"]
+    mem_limit: 512m
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    networks: [dentalcare]
+    restart: unless-stopped
+
   # ---------- Front-end ----------
 
   frontend:
@@ -337,3 +379,5 @@ volumes:
   mysql-data:
   postgres-data:
   ollama-data:
+  prometheus-data:
+  grafana-data:

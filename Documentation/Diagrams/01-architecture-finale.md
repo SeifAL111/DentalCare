@@ -35,6 +35,10 @@ flowchart TB
 
     coord -- "Spring AI : choisir un créneau" --> ollama["Ollama<br/>modèle local, facultatif"]
 
+    prometheus["Prometheus<br/>:9090"] -. "lit les mesures, avec un token" .-> gateway
+    prometheus -. "lit les mesures" .-> services
+    grafana["Grafana<br/>:3000"] --> prometheus
+
     services <== "événements" ==> rabbit["RabbitMQ<br/>:15672"]
 
     dossier --- postgres[("PostgreSQL<br/>une base par service")]
@@ -48,6 +52,7 @@ flowchart TB
 
 - **OpenFeign** : la réponse est nécessaire tout de suite. Chaque appel est protégé par un circuit breaker Resilience4j.
 - **RabbitMQ** : l'autre service peut réagir plus tard.
+- **Prometheus et Grafana** : mesures de la Gateway et des 7 services, lues toutes les 5 secondes. Un service arrêté devient rouge.
 - **Ollama** : le modèle de langage de l'agent Laboratoire. S'il est arrêté, une règle fixe le remplace.
 
 ## Événements RabbitMQ

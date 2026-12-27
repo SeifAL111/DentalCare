@@ -1,0 +1,23 @@
+# Prometheus lit /actuator/prometheus de chaque service toutes les 5 secondes, dans le réseau Docker.
+global:
+  scrape_interval: 5s
+  scrape_timeout: 4s
+
+scrape_configs:
+  - job_name: dentalcare
+    metrics_path: /actuator/prometheus
+    # Les mesures demandent un token, comme le reste : Prometheus utilise le compte de service (Client Credentials).
+    oauth2:
+      client_id: dentalcare-services
+      client_secret: dentalcare-services-secret
+      token_url: http://keycloak:8080/realms/dentalcare/protocol/openid-connect/token
+    # Liste fixe, et pas Eureka : un service arrêté sort d'Eureka, mais il doit rester visible en rouge ici.
+    static_configs:
+      - { targets: ["api-gateway:8080"], labels: { service: api-gateway } }
+      - { targets: ["dossier-medical:8081"], labels: { service: dossier-medical } }
+      - { targets: ["plan-traitement:8082"], labels: { service: plan-traitement } }
+      - { targets: ["agenda-clinique:8083"], labels: { service: agenda-clinique } }
+      - { targets: ["odontogramme-actes:8084"], labels: { service: odontogramme-actes } }
+      - { targets: ["laboratoire-protheses:8085"], labels: { service: laboratoire-protheses } }
+      - { targets: ["suivi-postoperatoire:8086"], labels: { service: suivi-postoperatoire } }
+      - { targets: ["coordination-intelligente:8087"], labels: { service: coordination-intelligente } }

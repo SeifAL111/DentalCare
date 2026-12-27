@@ -34,6 +34,8 @@ docker compose down        # stop (add -v to also delete the databases)
 | Eureka | http://localhost:8761 | - |
 | Keycloak console | http://localhost:8180 | `admin` / `admin` |
 | RabbitMQ console | http://localhost:15672 | `guest` / `guest` |
+| Grafana (monitoring) | http://localhost:3000 | `admin` / `admin` |
+| Prometheus | http://localhost:9090/targets | - |
 
 In Docker, Odontogramme and Suivi use **MySQL**, and the five other services use **PostgreSQL**. Each service has its own database, and the data survives a restart.
 
@@ -250,6 +252,28 @@ Create via Gateway → GET may hit the other instance → **404**.
 For CRUD/Swagger demos, keep second H2 instances **closed**.  
 Labo + Coordination share PostgreSQL → two instances are fine.  
 Show Eureka `(2)` for the load-balancing story, then stop the extras before CRUD.
+
+## Monitoring: Prometheus and Grafana
+
+- Each service and the gateway publish their measures on `/actuator/prometheus` (Micrometer). This page needs a token, like the rest: without one it answers 401.
+- Prometheus reads them every 5 seconds inside the Docker network, with the token of the service account `dentalcare-services`. Its list of services is fixed (`Backend/monitoring/prometheus.yml`): a stopped service leaves Eureka, but it must stay visible here.
+- Grafana loads its dashboard from `Backend/monitoring/grafana`: services running or stopped, circuit breakers, requests per second, response time, errors and Java memory.
+
+To show it, open Grafana, then stop a service. It becomes red after about 5 to 10 seconds:
+
+```bash
+docker compose stop dossier-medical
+```
+
+```bash
+docker compose start dossier-medical
+```
+
+If Keycloak is stopped, Prometheus cannot get a new token and shows every service as stopped after a few minutes.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on each push and pull request: the tests of the 8 back-end services, Eureka and the config-server (one job for each), then the tests and the build of the front-end. The tests use H2, so no database, RabbitMQ or Keycloak is needed.
 
 ## Test with Postman
 
