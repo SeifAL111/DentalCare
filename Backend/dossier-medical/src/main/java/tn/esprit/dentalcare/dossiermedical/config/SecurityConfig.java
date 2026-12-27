@@ -7,6 +7,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authorization.AuthenticatedAuthorizationManager;
+import org.springframework.security.authorization.AuthorityAuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -15,6 +19,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 
 /**
  * Chapitre 8 — le microservice vérifie lui-même le token Keycloak, comme dans l'atelier.
@@ -64,10 +69,17 @@ public class SecurityConfig {
                     if (baseH2) {
                         auth.requestMatchers("/h2-console/**").permitAll();
                     }
-                    auth.anyRequest().authenticated();
+                    // Dossier médical : l'équipe de la clinique et les autres services seulement
+                    auth.anyRequest().access(sauf("patient", "prothesiste"));
                 })
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(rolesKeycloak())))
                 .build();
+    }
+
+    /** Connecté, et sans aucun de ces rôles. Le compte de service des microservices n'a pas de rôle : il passe. */
+    private static AuthorizationManager<RequestAuthorizationContext> sauf(String... roles) {
+        return AuthorizationManagers.allOf(AuthenticatedAuthorizationManager.authenticated(),
+                AuthorizationManagers.not(AuthorityAuthorizationManager.hasAnyRole(roles)));
     }
 
     /** Rôles du token : {@code resource_access.dentalcare-gateway.roles}, « admin » devient ROLE_admin. */
