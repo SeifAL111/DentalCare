@@ -6,6 +6,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -14,8 +15,12 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -43,13 +48,16 @@ class SecurityConfigTest {
         when(decodeur.decode(anyString())).thenThrow(new BadJwtException("token invalide"));
         doReturn(jeton("user")).when(decodeur).decode("user");
         doReturn(jeton("user", "admin")).when(decodeur).decode("admin");
+        for (String role : List.of("dentiste", "assistant", "prothesiste", "patient")) {
+            doReturn(jeton(role)).when(decodeur).decode(role);
+        }
         mvc = MockMvcBuilders.webAppContextSetup(context)
                 .addFilters(context.getBean("springSecurityFilterChain", Filter.class))
                 .build();
     }
 
     private static Jwt jeton(String... roles) {
-        return Jwt.withTokenValue("jeton").header("alg", "RS256").subject("test")
+        return Jwt.withTokenValue("jeton").header("alg", "RS256").subject("test").claim("preferred_username", "test")
                 .claim("resource_access", Map.of("dentalcare-gateway", Map.of("roles", List.of(roles))))
                 .build();
     }
@@ -87,5 +95,26 @@ class SecurityConfigTest {
         mvc.perform(delete("/api/plans/999999").header("Authorization", "Bearer user")).andExpect(status().isForbidden());
         // l'admin passe la sécurité : le service répond que l'élément n'existe pas
         mvc.perform(delete("/api/plans/999999").header("Authorization", "Bearer admin")).andExpect(status().isNotFound());
+    }
+
+    /** Les 5 rôles de la conception. Le patient du test s'appelle « test ». */
+    @ParameterizedTest
+    @CsvSource({
+        "patient,     GET,    /api/plans,                           403",
+        "patient,     GET,    /api/plans?patientId=autre,           403",
+        "patient,     GET,    /api/plans?patientId=test,            200",
+        "patient,     GET,    /api/plans/999999,                    403",
+        "prothesiste, GET,    /api/plans,                           403",
+        "assistant,   GET,    /api/plans,                           200",
+        "assistant,   POST,   /api/plans/999999/etapes/1/realiser,  403",
+        "assistant,   PATCH,  /api/plans/999999/etapes/1/debloquer, 403",
+        "dentiste,    POST,   /api/plans/999999/etapes/1/realiser,  404",
+        "user,        POST,   /api/plans/999999/etapes/1/realiser,  404",
+        "dentiste,    DELETE, /api/plans/999999,                    403"
+    })
+    void chaqueRoleASesDroits(String role, String methode, String chemin, int attendu) throws Exception {
+        mvc.perform(request(HttpMethod.valueOf(methode), chemin).header("Authorization", "Bearer " + role)
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().is(attendu));
     }
 }
