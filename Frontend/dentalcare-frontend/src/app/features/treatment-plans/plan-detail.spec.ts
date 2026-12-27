@@ -58,10 +58,33 @@ describe('PlanDetail', () => {
     expect(page().textContent).toContain('introuvable');
   });
 
-  it('un plan terminé n’a ni « Supprimer » ni colonne Action', async () => {
+  it('un plan terminé n’a plus aucune action', async () => {
     await afficher('TERMINE', 'REALISEE');
     expect(bouton('Supprimer')).toBeUndefined();
-    expect(Array.from(page().querySelectorAll('th')).map((th) => th.textContent)).not.toContain('Action');
+    expect(bouton('Marquer réalisée')).toBeUndefined();
+    expect(bouton('Débloquer')).toBeUndefined();
+    expect(bouton('Abandonner')).toBeUndefined();
+  });
+
+  it('l’arcade et les étapes montrent la même dent', async () => {
+    http.expectOne((r) => r.url.endsWith('/api/plans/7')).flush({
+      id: 7, patientId: 'patient-ahmed', statut: 'EN_COURS', etapes: [
+        { id: 70, ordre: 1, acteCode: 'DEVIT', dent: 36, statut: 'REALISEE' },
+        { id: 71, ordre: 2, acteCode: 'EXTRACTION', dent: 18, statut: 'PLANIFIEE' },
+      ],
+    });
+    await stable();
+    const choisi = () => page().querySelector('.groupe.choisi .dent')?.textContent?.trim();
+    expect(choisi()).toBeUndefined();
+
+    page().querySelector('#dent-18')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+    expect(choisi()).toBe('Dent 18');
+
+    bouton('Dent 36')!.click();
+    fixture.detectChanges();
+    expect(choisi()).toBe('Dent 36');
+    expect(page().querySelector('#dent-36')!.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('un brouillon peut être supprimé', async () => {

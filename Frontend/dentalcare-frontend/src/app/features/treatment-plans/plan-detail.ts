@@ -5,13 +5,13 @@ import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { take, timer } from 'rxjs';
 import { describeHttpError } from '../../core/services/http-error';
 import { BookingDialog } from '../../shared/ui/booking-dialog';
 import { ConfirmData, ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { StatusBadge } from '../../shared/ui/status-badge';
 import { codeLabel, personName } from '../../shared/util/format';
+import { BouchePatient } from '../odontogram/bouche-patient';
 import { Acte, ActeAPlanifier, Echeance, Etape, Facture, Plan, RendezVous, StatutPlan, Suivi } from './plan.models';
 import { PlanService } from './plan.service';
 
@@ -28,19 +28,20 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
 
 @Component({
   selector: 'app-plan-detail',
-  imports: [RouterLink, DatePipe, DecimalPipe, MatButtonModule, MatProgressBarModule, StatusBadge],
+  imports: [RouterLink, DatePipe, DecimalPipe, MatButtonModule, StatusBadge, BouchePatient],
   template: `
-    <a class="back" routerLink="/plans">← Tous les plans</a>
+    <a class="back" routerLink="/plans">Tous les plans</a>
 
     @if (plan(); as p) {
       <header class="page-header">
         <div>
-          <h1 class="page-title">Plan n° {{ p.id }} · {{ name(p.patientId) }}</h1>
-          <p>
-            <app-status [value]="p.statut" />
-            <span class="devis">Devis : <strong>{{ p.devis ? (p.devis.montantTotal | number: '1.2-2') + ' TND' : '–' }}</strong></span>
-          </p>
+          <h1 class="page-title">{{ name(p.patientId) }}</h1>
+          <p class="resume">Plan n° {{ p.id }}<app-status [value]="p.statut" /></p>
         </div>
+        <p class="devis">
+          <span class="muted">Devis</span>
+          <strong>{{ p.devis ? (p.devis.montantTotal | number: '1.2-2') + ' TND' : '–' }}</strong>
+        </p>
         <div class="actions">
           @switch (p.statut) {
             @case ('BROUILLON') {
@@ -94,121 +95,101 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
         </ol>
       }
 
-      <h2 class="section-title">Étapes</h2>
-      <div class="table-wrap">
-        <table class="data">
-          <thead>
-            <tr><th scope="col">Ordre</th><th scope="col">Acte</th><th scope="col">Dent</th><th scope="col">Statut</th>@if (nextEtapeId()) {<th scope="col">Action</th>}</tr>
-          </thead>
-          <tbody>
-            @for (etape of p.etapes; track etape.id) {
-              <tr>
-                <td data-label="Ordre">{{ etape.ordre }}</td>
-                <td data-label="Acte">{{ acteLabel(etape.acteCode) }}</td>
-                <td data-label="Dent">{{ etape.dent ?? '–' }}</td>
-                <td data-label="Statut">
-                  <app-status [value]="etape.statut" />
-                  @if (bloquee(etape)) {
-                    <span class="muted"> jusqu’au {{ etape.bloqueeJusquau | date: 'd MMMM yyyy' }}</span>
-                  }
-                </td>
-                @if (nextEtapeId()) {
-                  <td>
-                    @if (bloquee(etape)) {
-                      <button mat-stroked-button (click)="debloquer(etape)" [disabled]="busy()">Débloquer</button>
-                    } @else if (etape.id === nextEtapeId()) {
-                      <button mat-stroked-button (click)="realiser(etape)" [disabled]="busy()">Marquer réalisée</button>
-                    }
-                  </td>
-                }
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+      <app-bouche-patient [patientId]="p.patientId" [etapes]="p.etapes" [acte]="libelle()" [allumage]="true" [(choisie)]="dent" />
 
       <div class="columns">
         <section>
-          <h2 class="section-title">Rendez-vous à prendre</h2>
-          <p class="muted">Envoyés à l'agenda par RabbitMQ quand le plan est accepté.</p>
-          <ul class="list">
-            @for (acte of rdvAPrendre(); track acte.id) {
-              <li class="booking">
-                <span>{{ acteLabel(acte.acteCode) }} <span class="muted">· reçu le {{ acte.recuLe | date: 'd MMM, HH:mm' }}</span></span>
-                <button mat-stroked-button type="button" (click)="book(acte)">Prendre rendez-vous</button>
-              </li>
-            } @empty {
-              <li class="muted">{{ agendaDown() ? 'Agenda indisponible pour le moment.' : 'Aucun acte en attente de rendez-vous.' }}</li>
-            }
-          </ul>
-        </section>
-        <section>
-          <h2 class="section-title">Suivis ouverts</h2>
-          <p class="muted">Ouverts par RabbitMQ quand une étape est réalisée et qu'un protocole existe.</p>
-          <ul class="list">
-            @for (suivi of suivisDuPlan(); track suivi.id) {
-              <li class="booking">
-                <span>{{ acteLabel(suivi.acteCode) }}{{ suivi.renforce ? ' (renforcé)' : '' }} <app-status [value]="suivi.statut" /></span>
-                @if (suivi.statut !== 'CLOTURE') {
-                  <button mat-stroked-button type="button" (click)="cloturer(suivi)" [disabled]="busy()">Clôturer</button>
+          <h2 class="section-title">Étapes</h2>
+          @for (groupe of groupes(); track groupe.dent) {
+            <div class="groupe" [class.choisi]="groupe.dent !== null && groupe.dent === dent()">
+              @if (groupe.dent) {
+                <button type="button" class="dent" [attr.aria-pressed]="groupe.dent === dent()" (click)="dent.set(groupe.dent)">
+                  Dent {{ groupe.dent }}
+                </button>
+              } @else {
+                <span class="dent">Toute la bouche</span>
+              }
+              <ol>
+                @for (etape of groupe.etapes; track etape.id) {
+                  <li>
+                    <span class="ordre">{{ etape.ordre }}</span>
+                    <span class="acte">
+                      <strong>{{ acteLabel(etape.acteCode) }}</strong>
+                      <app-status [value]="etape.statut" />
+                      @if (bloquee(etape)) {
+                        <span class="muted">Bloquée : la dent cicatrise jusqu’au {{ etape.bloqueeJusquau | date: 'd MMMM yyyy' }}, ou jusqu'à la clôture du suivi.</span>
+                      }
+                    </span>
+                    @if (nextEtapeId() && bloquee(etape)) {
+                      <button mat-stroked-button (click)="debloquer(etape)" [disabled]="busy()">Débloquer</button>
+                    } @else if (etape.id === nextEtapeId()) {
+                      <button [matButton]="p.statut === 'EN_COURS' ? 'filled' : 'outlined'" (click)="realiser(etape)" [disabled]="busy()">Marquer réalisée</button>
+                    }
+                  </li>
                 }
-              </li>
-            } @empty {
-              <li class="muted">{{ suiviDown() ? 'Suivi indisponible pour le moment.' : 'Aucun suivi ouvert pour ce plan.' }}</li>
-            }
-          </ul>
+              </ol>
+            </div>
+          }
         </section>
-        <section>
-          <h2 class="section-title">Factures</h2>
-          <ul class="list">
-            @for (f of factures(); track f.id) {
-              <li><span>Facture n° {{ f.id }} · {{ f.emiseLe | date: 'd MMM yyyy' }}</span><strong>{{ f.montant | number: '1.2-2' }} TND</strong></li>
-            } @empty {
-              <li class="muted">Aucune facture. Une facture est créée à chaque étape réalisée.</li>
-            }
-          </ul>
-        </section>
-        <section>
-          <h2 class="section-title">Échéancier</h2>
-          <ul class="list">
-            @for (e of echeances(); track e.id) {
-              <li><span>{{ e.dateLimite | date: 'd MMM yyyy' }} <app-status [value]="e.statut" /></span><strong>{{ e.montant | number: '1.2-2' }} TND</strong></li>
-            } @empty {
-              <li class="muted">Aucune échéance.</li>
-            }
-          </ul>
-        </section>
+
+        <div>
+          <section>
+            <h2 class="section-title">Rendez-vous à prendre</h2>
+            <ul class="list">
+              @for (acte of rdvAPrendre(); track acte.id) {
+                <li>
+                  <span>{{ acteLabel(acte.acteCode) }}<br /><span class="muted">Reçu le {{ acte.recuLe | date: 'd MMM à HH:mm' }}</span></span>
+                  <button mat-stroked-button type="button" (click)="book(acte)">Prendre rendez-vous</button>
+                </li>
+              } @empty {
+                <li class="muted">{{ agendaDown() ? 'Agenda indisponible pour le moment.' : 'Aucun acte en attente. Ils arrivent par RabbitMQ quand le plan est accepté.' }}</li>
+              }
+            </ul>
+          </section>
+          <section>
+            <h2 class="section-title">Suivis ouverts</h2>
+            <ul class="list">
+              @for (suivi of suivisDuPlan(); track suivi.id) {
+                <li>
+                  <span>{{ acteLabel(suivi.acteCode) }}{{ suivi.renforce ? ' (renforcé)' : '' }}<br /><app-status [value]="suivi.statut" /></span>
+                  @if (suivi.statut !== 'CLOTURE') {
+                    <button mat-stroked-button type="button" (click)="cloturer(suivi)" [disabled]="busy()">Clôturer</button>
+                  }
+                </li>
+              } @empty {
+                <li class="muted">{{ suiviDown() ? 'Suivi indisponible pour le moment.' : 'Aucun suivi ouvert pour ce plan.' }}</li>
+              }
+            </ul>
+          </section>
+          <section>
+            <h2 class="section-title">Échéancier</h2>
+            <ul class="list">
+              @for (e of echeances(); track e.id) {
+                <li><span>{{ e.dateLimite | date: 'd MMMM yyyy' }}<br /><app-status [value]="e.statut" /></span><strong>{{ e.montant | number: '1.2-2' }} TND</strong></li>
+              } @empty {
+                <li class="muted">Aucune échéance. Elles sont créées quand le plan est accepté.</li>
+              }
+            </ul>
+          </section>
+          <section>
+            <h2 class="section-title">Factures</h2>
+            <ul class="list">
+              @for (f of factures(); track f.id) {
+                <li><span>Facture n° {{ f.id }}<br /><span class="muted">{{ f.emiseLe | date: 'd MMMM yyyy' }}</span></span><strong>{{ f.montant | number: '1.2-2' }} TND</strong></li>
+              } @empty {
+                <li class="muted">Aucune facture. Une facture est créée à chaque étape réalisée.</li>
+              }
+            </ul>
+          </section>
+        </div>
       </div>
     } @else if (message()) {
       <p class="notice error" role="alert">{{ message() }}</p>
     } @else {
-      <mat-progress-bar mode="indeterminate" aria-label="Chargement" />
+      <div class="attente" role="status" aria-label="Chargement"></div>
     }
   `,
-  styles: `
-    .back { display: inline-block; margin-bottom: 0.75rem; color: var(--mat-sys-primary); }
-    .devis { margin-left: 0.75rem; }
-    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-    .danger:not(:disabled) { color: var(--mat-sys-error); }
-    .parcours { display: flex; gap: 0.5rem; list-style: none; padding: 0; margin: 1.25rem 0; overflow-x: auto; }
-    .parcours li {
-      flex: 1; min-width: 0; padding-top: 0.5rem; border-top: 4px solid var(--mat-sys-outline-variant);
-      color: var(--mat-sys-on-surface-variant);
-    }
-    .parcours .done { border-color: var(--mat-sys-primary); }
-    .parcours .current { border-color: var(--mat-sys-primary); color: var(--mat-sys-primary); font-weight: 500; }
-    @media (max-width: 700px) {
-      .parcours { gap: 0.25rem; font: var(--mat-sys-label-small); }
-    }
-    .booking { flex-wrap: wrap; align-items: center; }
-    .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 0 1.5rem; }
-    .columns p { margin: -0.25rem 0 0.75rem; }
-    .list { list-style: none; margin: 0; padding: 0; }
-    .list li {
-      display: flex; justify-content: space-between; gap: 1rem; padding: 0.65rem 0;
-      border-top: 1px solid var(--mat-sys-outline-variant);
-    }
-  `,
+  styleUrl: './plan-detail.scss',
 })
 export class PlanDetail {
   private readonly service = inject(PlanService);
@@ -232,6 +213,22 @@ export class PlanDetail {
   protected readonly message = signal('');
   protected readonly isError = signal(false);
   protected readonly busy = signal(false);
+
+  /** Dent choisie sur l'arcade ou dans la liste des étapes. */
+  protected readonly dent = signal<number | null>(null);
+  /** Les étapes, dent par dent, dans l'ordre du plan. */
+  protected readonly groupes = computed(() => {
+    const etapes = [...(this.plan()?.etapes ?? [])].sort((a, b) => a.ordre - b.ordre);
+    return [...new Set(etapes.map((e) => e.dent ?? null))].map((dent) => ({
+      dent,
+      etapes: etapes.filter((e) => (e.dent ?? null) === dent),
+    }));
+  });
+  /** Donné à l'arcade : change quand le catalogue est chargé. */
+  protected readonly libelle = computed(() => {
+    const actes = this.actes();
+    return (code: string) => actes.find((acte) => acte.code === code)?.libelle ?? codeLabel(code);
+  });
 
   protected readonly parcours = PARCOURS;
   protected readonly name = personName;
@@ -272,6 +269,7 @@ export class PlanDetail {
     effect(() => {
       // Autre plan : on efface l'ancien pour ne pas l'afficher si le nouveau est introuvable
       this.plan.set(null);
+      this.dent.set(null);
       this.message.set('');
       this.title.setTitle(`Plan n° ${this.id()} · DentalCare`);
       this.load(Number(this.id()));
@@ -280,7 +278,7 @@ export class PlanDetail {
   }
 
   protected acteLabel(code: string): string {
-    return this.actes().find((acte) => acte.code === code)?.libelle ?? codeLabel(code);
+    return this.libelle()(code);
   }
 
   protected bloquee(etape: Etape): boolean {

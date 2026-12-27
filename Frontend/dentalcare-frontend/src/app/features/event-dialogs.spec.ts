@@ -84,6 +84,15 @@ describe('Formulaires des événements', () => {
     expect(fermeAvec).toContain('Acte n° 9 enregistré');
   });
 
+  it('acte : la dent se choisit aussi sur l’arcade', async () => {
+    await ouvrir(ActeDialog);
+    page().querySelector('#dent-37')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await stable();
+    expect(page().querySelector<HTMLInputElement>('[formControlName=dent]')!.value).toBe('37');
+    await saisir('dent', '46');
+    expect(page().querySelector('#dent-46')!.getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('acte : un refus (409) est expliqué et le formulaire reste ouvert', async () => {
     await ouvrir(ActeDialog);
     await repondre('/api/dossiers', dossiers);

@@ -7,16 +7,17 @@ import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { describeHttpError } from '../../core/services/http-error';
 import { StatusBadge } from '../../shared/ui/status-badge';
 import { personName } from '../../shared/util/format';
-import { Acte, Plan } from './plan.models';
+import { BouchePatient } from '../odontogram/bouche-patient';
+import { Acte, Plan, StatutEtape } from './plan.models';
 import { PlanService } from './plan.service';
 
 /** Numérotation FDI des dents adultes : quadrant 1 à 4, dent 1 à 8. */
 const DENT_FDI = /^[1-4][1-8]$/;
+const dentValide = (dent?: string) => (dent && DENT_FDI.test(dent) ? Number(dent) : null);
 
 @Component({
   selector: 'app-plan-list',
@@ -26,7 +27,7 @@ const DENT_FDI = /^[1-4][1-8]$/;
     DatePipe,
     DecimalPipe,
     MatButtonModule,
-    MatProgressBarModule,
+    BouchePatient,
     StatusBadge,
     MatFormFieldModule,
     MatInputModule,
@@ -38,7 +39,7 @@ const DENT_FDI = /^[1-4][1-8]$/;
         <h1 class="page-title">Plans de traitement</h1>
         <p class="muted">Un plan commence en brouillon, puis il est proposé au patient et accepté.</p>
       </div>
-      <button mat-flat-button type="button" (click)="formOpen.set(!formOpen())" [attr.aria-expanded]="formOpen()">
+      <button [matButton]="formOpen() ? 'outlined' : 'filled'" type="button" (click)="formOpen.set(!formOpen())" [attr.aria-expanded]="formOpen()">
         {{ formOpen() ? 'Fermer le formulaire' : 'Nouveau plan' }}
       </button>
     </header>
@@ -46,6 +47,7 @@ const DENT_FDI = /^[1-4][1-8]$/;
     @if (formOpen()) {
       <section class="panel" aria-label="Nouveau plan">
         <form [formGroup]="form" (ngSubmit)="create()">
+          <h2 class="section-title">Nouveau plan de traitement</h2>
           <mat-form-field appearance="outline" class="patient">
             <mat-label>Patient</mat-label>
             <input matInput formControlName="patientId" placeholder="patient-ahmed" list="patients" autocomplete="off" />
@@ -58,9 +60,12 @@ const DENT_FDI = /^[1-4][1-8]$/;
             }
           </datalist>
 
-          <div formArrayName="etapes">
+          <app-bouche-patient [patientId]="patientConnu()" [etapes]="etapesChoisies()" [aide]="aide()"
+                              [choisie]="dentActive()" (choisieChange)="choisirDent($event)" />
+
+          <div formArrayName="etapes" class="etapes">
             @for (etape of etapes.controls; track etape; let i = $index) {
-              <div class="row" [formGroupName]="i">
+              <div class="row" [class.active]="i === etapeActive()" [formGroupName]="i" (focusin)="etapeActive.set(i)">
                 <span class="ordre" aria-hidden="true">{{ i + 1 }}</span>
                 <mat-form-field appearance="outline" class="acte">
                   <mat-label>Acte de l'étape {{ i + 1 }}</mat-label>
@@ -103,8 +108,8 @@ const DENT_FDI = /^[1-4][1-8]$/;
       <button mat-stroked-button type="submit">Filtrer</button>
     </form>
 
-    @if (loading()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Chargement" />
+    @if (loading() && plans().length === 0) {
+      <div class="attente" role="status" aria-label="Chargement"></div>
     }
     @if (error()) {
       <p class="notice error" role="alert">{{ error() }}</p>
@@ -123,7 +128,14 @@ const DENT_FDI = /^[1-4][1-8]$/;
                 <td data-label="Plan"><a [routerLink]="['/plans', plan.id]">Plan n° {{ plan.id }}</a></td>
                 <td data-label="Patient">{{ name(plan.patientId) }}</td>
                 <td data-label="Statut"><app-status [value]="plan.statut" /></td>
-                <td data-label="Avancement">{{ done(plan) }} / {{ plan.etapes.length }} étape{{ plan.etapes.length > 1 ? 's' : '' }}</td>
+                <td data-label="Avancement">
+                  <span class="avancement" aria-hidden="true">
+                    @for (etape of plan.etapes; track etape.id) {
+                      <i [class.faite]="etape.statut === 'REALISEE'"></i>
+                    }
+                  </span>
+                  {{ done(plan) }} / {{ plan.etapes.length }} étape{{ plan.etapes.length > 1 ? 's' : '' }}
+                </td>
                 <td class="num" data-label="Devis">{{ plan.devis ? (plan.devis.montantTotal | number: '1.2-2') + ' TND' : '–' }}</td>
                 <td data-label="Créé le">{{ plan.creeLe | date: 'd MMM yyyy, HH:mm' }}</td>
               </tr>
@@ -132,7 +144,7 @@ const DENT_FDI = /^[1-4][1-8]$/;
         </table>
       </div>
     } @else if (!loading()) {
-      <p class="notice muted">
+      <p class="notice vide">
         {{ filtered() ? 'Aucun plan pour ce patient. Videz le champ puis cliquez sur « Filtrer » pour tout revoir.'
                       : "Aucun plan pour l'instant. Utilisez « Nouveau plan » pour en créer un." }}
       </p>
@@ -140,18 +152,24 @@ const DENT_FDI = /^[1-4][1-8]$/;
     <p class="source">plan-traitement · <code>GET /api/plans</code> via l'API Gateway</p>
   `,
   styles: `
-    .panel { margin-bottom: 1.5rem; }
-    .patient { width: min(100%, 340px); margin-bottom: 1rem; }
-    .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: baseline; }
-    .ordre { width: 1.25rem; font: var(--mat-sys-title-medium); color: var(--mat-sys-primary); }
+    .panel { margin-bottom: 2.5rem; }
+    .patient { width: min(100%, 340px); margin-bottom: 0.75rem; }
+    .etapes { margin-top: 1.25rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: baseline; padding-left: 0.75rem; border-left: 4px solid transparent; }
+    .row.active { border-left-color: var(--bleu); }
+    .ordre { width: 1.25rem; font-size: 1.25rem; font-weight: 700; }
     .acte { flex: 1 1 220px; max-width: 420px; }
     .dent { width: 160px; }
     .submit {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
-      margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--mat-sys-outline-variant);
+      margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--filet);
     }
-    .filter { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-bottom: 1rem; }
-    td a { color: var(--mat-sys-primary); font-weight: 500; }
+    .submit strong { font-size: 1.25rem; }
+    .filter { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-bottom: 1.25rem; }
+    .avancement { display: inline-flex; gap: 3px; margin-right: 0.5rem; vertical-align: middle; }
+    .avancement i { width: 1.25rem; height: 0.4rem; background: var(--filet); }
+    .avancement .faite { background: var(--realise); }
+    td a { font-weight: 650; }
   `,
 })
 export class PlanList implements OnInit {
@@ -187,6 +205,23 @@ export class PlanList implements OnInit {
     ),
   );
 
+  /** L'étape en cours de saisie : c'est elle qui reçoit la dent choisie sur l'arcade. */
+  protected readonly etapeActive = signal(0);
+  protected readonly aide = computed(() => `Choisissez la dent de l'étape ${this.etapeActive() + 1}.`);
+  protected readonly dentActive = computed(() => dentValide(this.formValue().etapes?.[this.etapeActive()]?.dent));
+  protected readonly etapesChoisies = computed(() =>
+    (this.formValue().etapes ?? []).map((etape) => ({
+      acteCode: etape.acteCode || 'ACTE_A_CHOISIR',
+      dent: dentValide(etape.dent),
+      statut: 'PLANIFIEE' as StatutEtape,
+    })),
+  );
+  /** L'odontogramme n'est lu que pour un patient qui existe, pas à chaque lettre tapée. */
+  protected readonly patientConnu = computed(() => {
+    const id = this.formValue().patientId?.trim() ?? '';
+    return this.patients().includes(id) ? id : null;
+  });
+
   constructor() {
     inject(Title).setTitle('Plans de traitement · DentalCare');
   }
@@ -216,7 +251,7 @@ export class PlanList implements OnInit {
     this.filtered.set(!!patientId?.trim());
     this.service.list(patientId?.trim() || undefined).subscribe({
       next: (plans) => {
-        this.plans.set(plans);
+        this.plans.set([...plans].sort((a, b) => b.id - a.id)); // le plus récent en premier
         this.loading.set(false);
       },
       error: (err) => {
@@ -228,10 +263,16 @@ export class PlanList implements OnInit {
 
   addEtape(): void {
     this.etapes.push(this.newEtape());
+    this.etapeActive.set(this.etapes.length - 1);
+  }
+
+  protected choisirDent(dent: number | null): void {
+    this.etapes.at(this.etapeActive()).patchValue({ dent: dent ? String(dent) : '' });
   }
 
   removeEtape(index: number): void {
     this.etapes.removeAt(index);
+    this.etapeActive.set(Math.min(this.etapeActive(), this.etapes.length - 1));
   }
 
   create(): void {

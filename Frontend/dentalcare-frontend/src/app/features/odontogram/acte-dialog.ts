@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
 import { catchError, of, switchMap } from 'rxjs';
@@ -9,6 +10,7 @@ import { FORM_DIALOG_IMPORTS, FORM_DIALOG_STYLES } from '../../shared/ui/form-di
 import { codeLabel, personName } from '../../shared/util/format';
 import { EtapeAFaire, prochainesEtapes } from '../treatment-plans/etapes-a-faire';
 import { PlanService } from '../treatment-plans/plan.service';
+import { BouchePatient } from './bouche-patient';
 
 /** Codes d'acte de odontogramme-actes (enum TypeActe). */
 const ACTES = ['DIAGNOSTIC_CARIE', 'DETARTRAGE', 'SOIN_CARIE', 'DEVITALISATION', 'EXTRACTION', 'EMPREINTE', 'IMPLANT', 'POSE_COURONNE'];
@@ -16,11 +18,11 @@ const ACTES = ['DIAGNOSTIC_CARIE', 'DETARTRAGE', 'SOIN_CARIE', 'DEVITALISATION',
 /** Enregistre un acte (événement acte.realise). Se ferme avec le message de confirmation. */
 @Component({
   selector: 'app-acte-dialog',
-  imports: FORM_DIALOG_IMPORTS,
+  imports: [FORM_DIALOG_IMPORTS, BouchePatient],
   template: `
     <form [formGroup]="form" (ngSubmit)="save()">
       <h2 mat-dialog-title>Enregistrer un acte</h2>
-      <mat-dialog-content>
+      <mat-dialog-content class="champs">
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Patient</mat-label>
           <select matNativeControl formControlName="patientId">
@@ -54,6 +56,8 @@ const ACTES = ['DIAGNOSTIC_CARIE', 'DETARTRAGE', 'SOIN_CARIE', 'DEVITALISATION',
           <input matInput inputmode="numeric" formControlName="dent" placeholder="46" autocomplete="off" />
           <mat-error>De 11 à 48 (FDI)</mat-error>
         </mat-form-field>
+        <app-bouche-patient [patientId]="valeurs().patientId || null" [etapes]="etapesDuFilm()" aide="Choisissez la dent soignée."
+                            [choisie]="dentChoisie()" (choisieChange)="form.patchValue({ dent: '' + $event })" />
         @if (error()) {
           <p class="notice error" role="alert">{{ error() }}</p>
         }
@@ -64,7 +68,17 @@ const ACTES = ['DIAGNOSTIC_CARIE', 'DETARTRAGE', 'SOIN_CARIE', 'DEVITALISATION',
       </mat-dialog-actions>
     </form>
   `,
-  styles: FORM_DIALOG_STYLES,
+  styles: [
+    FORM_DIALOG_STYLES,
+    `
+      /* Deux champs par ligne, puis l'arcade sur toute la largeur */
+      @media (min-width: 701px) {
+        .champs { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+        .champs > :nth-child(-n + 2) { margin-top: 0.5rem; }
+        app-bouche-patient, .champs > p { grid-column: 1 / -1; }
+      }
+    `,
+  ],
 })
 export class ActeDialog {
   private readonly api = inject(ApiClient);
@@ -86,6 +100,10 @@ export class ActeDialog {
     typeActe: ['', Validators.required],
     dent: ['', [Validators.required, Validators.pattern(/^[1-4][1-8]$/)]],
   });
+
+  protected readonly valeurs = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+  protected readonly dentChoisie = computed(() => Number(this.valeurs().dent) || null);
+  protected readonly etapesDuFilm = computed(() => this.etapes().map((e) => e.etape));
 
   constructor() {
     const { patientId, etapeId } = this.form.controls;
