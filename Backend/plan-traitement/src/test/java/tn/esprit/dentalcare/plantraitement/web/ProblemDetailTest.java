@@ -94,7 +94,7 @@ class ProblemDetailTest {
     void swaggerAnnonceLesVraisCodes() throws Exception {
         String doc = mvc.perform(get("/api-docs")).andReturn().getResponse().getContentAsString();
         assertEquals(Set.of("200", "401"), codes(doc, "/api/plans", "get"));
-        assertEquals(Set.of("201", "400", "401", "404"), codes(doc, "/api/plans", "post"));
+        assertEquals(Set.of("201", "400", "401", "404", "409"), codes(doc, "/api/plans", "post"));
         assertEquals(Set.of("202", "400", "401", "404", "409"), codes(doc, "/api/plans/{id}/accepter", "patch"));
         assertEquals(Set.of("204", "400", "401", "403", "404", "409"), codes(doc, "/api/plans/{id}", "delete"));
         assertEquals(Set.of("201", "400", "401", "409"), codes(doc, "/api/actes-catalogue", "post"));

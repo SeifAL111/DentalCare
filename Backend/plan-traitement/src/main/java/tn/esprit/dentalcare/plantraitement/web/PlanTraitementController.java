@@ -45,6 +45,7 @@ public class PlanTraitementController {
     @ApiResponse(responseCode = "201", description = "Plan créé")
     @ApiResponse(responseCode = "400", description = "Champ invalide, ordre en double ou dent hors de 11 à 48")
     @ApiResponse(responseCode = "404", description = "Acte absent du catalogue")
+    @ApiResponse(responseCode = "409", description = "Acte impossible : la dent est absente dans l'odontogramme")
     public PlanResponse create(@Valid @RequestBody CreatePlanRequest request) {
         return service.create(request);
     }
@@ -102,7 +103,7 @@ public class PlanTraitementController {
     @ApiResponse(responseCode = "201", description = "Étape ajoutée, devis recalculé")
     @ApiResponse(responseCode = "400", description = "Champ invalide, ordre en double ou dent hors de 11 à 48")
     @ApiResponse(responseCode = "404", description = "Plan introuvable, ou acte absent du catalogue")
-    @ApiResponse(responseCode = "409", description = "Seul un plan BROUILLON peut être modifié")
+    @ApiResponse(responseCode = "409", description = "Plan qui n'est pas BROUILLON, ou dent absente dans l'odontogramme")
     public EtapeResponse addEtape(@PathVariable Long id, @Valid @RequestBody EtapeRequest request) {
         return service.addEtape(id, request);
     }
@@ -112,7 +113,7 @@ public class PlanTraitementController {
     @ApiResponse(responseCode = "200", description = "Étape modifiée, devis recalculé")
     @ApiResponse(responseCode = "400", description = "Champ invalide, ordre en double ou dent hors de 11 à 48")
     @ApiResponse(responseCode = "404", description = "Plan ou étape introuvable, ou acte absent du catalogue")
-    @ApiResponse(responseCode = "409", description = "Seul un plan BROUILLON peut être modifié")
+    @ApiResponse(responseCode = "409", description = "Plan qui n'est pas BROUILLON, ou dent absente dans l'odontogramme")
     public EtapeResponse updateEtape(
             @PathVariable Long id,
             @PathVariable Long etapeId,
@@ -138,7 +139,7 @@ public class PlanTraitementController {
     @ApiResponse(responseCode = "200", description = "Plan proposé")
     @ApiResponse(responseCode = "400", description = "Plan sans étape, ou identifiant invalide")
     @ApiResponse(responseCode = "404", description = "Plan introuvable")
-    @ApiResponse(responseCode = "409", description = "Le plan n'est pas BROUILLON")
+    @ApiResponse(responseCode = "409", description = "Le plan n'est pas BROUILLON, ou une dent est absente dans l'odontogramme")
     public PlanResponse proposer(@PathVariable Long id) {
         return service.proposer(id);
     }

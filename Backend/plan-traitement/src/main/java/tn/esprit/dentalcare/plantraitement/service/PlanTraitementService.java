@@ -13,6 +13,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.esprit.dentalcare.plantraitement.client.OdontogrammePort;
 import tn.esprit.dentalcare.plantraitement.domain.ActeCatalogue;
 import tn.esprit.dentalcare.plantraitement.domain.Devis;
 import tn.esprit.dentalcare.plantraitement.domain.Echeance;
@@ -42,23 +43,30 @@ public class PlanTraitementService {
     /** Actes suivis d'une vraie cicatrisation (le délai du catalogue sert aussi, par exemple, au laboratoire). */
     private static final Set<String> ACTES_AVEC_CICATRISATION = Set.of("DEVIT", "EXTRACTION");
 
+    /** Actes impossibles sur une dent absente. */
+    private static final Set<String> ACTES_SUR_DENT_PRESENTE =
+            Set.of("DEVIT", "SOIN_CARIE", "EXTRACTION", "EMPREINTE", "POSE_COURONNE");
+
     private final PlanTraitementRepository planRepository;
     private final EtapePlanRepository etapePlanRepository;
     private final ActeCatalogueService catalogueService;
     private final FactureRepository factureRepository;
     private final ApplicationEventPublisher events;
+    private final OdontogrammePort odontogramme;
 
     public PlanTraitementService(
             PlanTraitementRepository planRepository,
             EtapePlanRepository etapePlanRepository,
             ActeCatalogueService catalogueService,
             FactureRepository factureRepository,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            OdontogrammePort odontogramme) {
         this.planRepository = planRepository;
         this.etapePlanRepository = etapePlanRepository;
         this.catalogueService = catalogueService;
         this.factureRepository = factureRepository;
         this.events = events;
+        this.odontogramme = odontogramme;
     }
 
     public PlanResponse create(CreatePlanRequest request) {
@@ -78,6 +86,7 @@ public class PlanTraitementService {
             etape.setStatut(StatutEtape.PLANIFIEE);
             plan.addEtape(etape);
         }
+        verifierDents(plan.getPatientId(), plan.getEtapes());
 
         recalculateFinancials(plan);
         return PlanResponse.from(planRepository.save(plan));
@@ -134,6 +143,7 @@ public class PlanTraitementService {
         etape.setActeCode(acte.getCode());
         etape.setDent(request.dent());
         etape.setStatut(StatutEtape.PLANIFIEE);
+        verifierDents(plan.getPatientId(), List.of(etape));
         EtapePlan saved = etapePlanRepository.saveAndFlush(etape);
 
         // keep in-memory collection consistent
@@ -154,6 +164,7 @@ public class PlanTraitementService {
         etape.setOrdre(request.ordre());
         etape.setActeCode(acte.getCode());
         etape.setDent(request.dent());
+        verifierDents(plan.getPatientId(), List.of(etape));
         EtapePlan saved = etapePlanRepository.saveAndFlush(etape);
 
         recalculateFinancials(plan);
@@ -183,6 +194,7 @@ public class PlanTraitementService {
         if (plan.getEtapes().isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Cannot propose a plan without steps");
         }
+        verifierDents(plan.getPatientId(), plan.getEtapes());
         plan.setStatut(StatutPlan.PROPOSE);
         plan.setMisAJourLe(LocalDateTime.now());
         return PlanResponse.from(planRepository.save(plan));
@@ -473,6 +485,26 @@ public class PlanTraitementService {
                 .anyMatch(e -> e.getOrdre().equals(request.ordre()));
         if (duplicateOrdre) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Duplicate step order: " + request.ordre());
+        }
+    }
+
+    /**
+     * Demande l'état actuel des dents à odontogramme-actes (OpenFeign) et refuse un acte sur une dent absente.
+     * Si le service ne répond pas, la liste est vide : le plan continue sans ce contrôle.
+     */
+    private void verifierDents(String patientId, List<EtapePlan> etapes) {
+        List<EtapePlan> aVerifier = etapes.stream()
+                .filter(e -> e.getDent() != null && ACTES_SUR_DENT_PRESENTE.contains(e.getActeCode()))
+                .toList();
+        if (aVerifier.isEmpty()) {
+            return; // rien à demander
+        }
+        Set<Integer> absentes = odontogramme.dentsAbsentes(patientId);
+        for (EtapePlan etape : aVerifier) {
+            if (absentes.contains(etape.getDent())) {
+                throw new ApiException(HttpStatus.CONFLICT,
+                        etape.getActeCode() + " impossible : la dent " + etape.getDent() + " est absente");
+            }
         }
     }
 

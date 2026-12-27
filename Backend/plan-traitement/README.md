@@ -16,6 +16,12 @@ mvn spring-boot:run
 
 http://localhost:8082/swagger-ui/index.html
 
+## OpenFeign: plan-traitement → odontogramme-actes
+
+When steps are added or changed, and when the plan is proposed, the service reads the present state of the teeth (`GET /api/odontogrammes/{patientId}`). An act on an absent tooth is refused with a 409. The rule is in `PlanTraitementService.verifierDents`.
+
+If Odontogramme is down or slow (2 seconds), the circuit breaker answers with an empty list: the plan continues, and the log says that the teeth were not checked.
+
 ## Main APIs
 
 | Method | Path | Description |
