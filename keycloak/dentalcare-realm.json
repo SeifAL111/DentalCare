@@ -42,6 +42,20 @@
         "post.logout.redirect.uris": "http://localhost:4200/*"
       },
       "fullScopeAllowed": true
+    },
+    {
+      "clientId": "dentalcare-services",
+      "name": "DentalCare Microservices",
+      "description": "Compte de service des microservices (Client Credentials) : appels sans utilisateur. Aucun rôle.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "dentalcare-services-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false
     }
   ],
   "roles": {

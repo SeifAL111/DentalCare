@@ -28,6 +28,11 @@ x-spring-env: &spring-env
   EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
   SPRING_RABBITMQ_HOST: rabbitmq
   CONFIG_SERVER_URL: http://config-server:8888
+  # Keycloak : chaque service vérifie le token. L'émetteur (iss) est l'URL vue par le navigateur ;
+  # les clés, et le token du compte de service, sont lus en interne.
+  KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/dentalcare
+  KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/dentalcare/protocol/openid-connect/certs
+  KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/dentalcare/protocol/openid-connect/token
   # Heures des rendez-vous et des événements (les conteneurs sont en UTC par défaut)
   TZ: Africa/Tunis
   JAVA_TOOL_OPTIONS: "-Xms64m -Xmx320m"
@@ -66,9 +71,6 @@ services:
     ports: ["8080:8080"]
     environment:
       <<: *spring-env
-      # L'émetteur (iss) des tokens est l'URL vue par le navigateur ; les clés sont lues en interne.
-      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/dentalcare
-      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/dentalcare/protocol/openid-connect/certs
       CORS_ALLOWED_ORIGINS: http://localhost:4200
     depends_on:
       eureka-server:
