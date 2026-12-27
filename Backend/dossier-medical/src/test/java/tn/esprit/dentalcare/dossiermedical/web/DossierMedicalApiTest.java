@@ -29,6 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "eureka.client.enabled=false",
         "dossier.seed.enabled=false",
+        // Règles métier seulement : la sécurité a son propre test (SecurityConfigTest)
+        "dentalcare.security.enabled=false",
         "spring.datasource.url=jdbc:h2:mem:dossier_medical_test;DB_CLOSE_DELAY=-1;MODE=PostgreSQL"
 })
 class DossierMedicalApiTest {

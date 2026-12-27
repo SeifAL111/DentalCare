@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -57,6 +58,7 @@ public class PartageController {
     }
 
     @DeleteMapping("/{dossierId}/partages/{partageId}")
+    @PreAuthorize("hasRole('admin')")
     @Operation(summary = "Révoquer un lien de partage", description = "Le lien cesse de fonctionner, l'historique est conservé.")
     @ApiResponse(responseCode = "204", description = "Lien révoqué")
     @ApiResponse(responseCode = "404", description = "Partage absent de ce dossier")

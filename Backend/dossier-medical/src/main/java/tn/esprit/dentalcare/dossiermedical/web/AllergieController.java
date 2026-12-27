@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -69,6 +70,7 @@ public class AllergieController {
     }
 
     @DeleteMapping("/{allergieId}")
+    @PreAuthorize("hasRole('admin')")
     @Operation(summary = "Supprimer une allergie (erreur de saisie)",
             description = "Si c'était la dernière, le statut des allergies redevient NON_RENSEIGNE.")
     @ApiResponse(responseCode = "204", description = "Allergie supprimée")
