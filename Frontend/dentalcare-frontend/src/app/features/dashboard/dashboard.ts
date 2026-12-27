@@ -23,7 +23,7 @@ interface Indicator {
     <header class="page-header">
       <div>
         <h1 class="page-title">Bonjour {{ name() }}</h1>
-        <p class="muted">Voici l'activité du cabinet.</p>
+        <p class="muted">Voici l'activité de la clinique.</p>
       </div>
       <a mat-flat-button routerLink="/plans" [queryParams]="{ nouveau: 1 }">Nouveau plan de traitement</a>
     </header>

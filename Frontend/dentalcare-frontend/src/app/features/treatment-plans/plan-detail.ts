@@ -257,7 +257,7 @@ export class PlanDetail {
     );
   });
 
-  /** Plan abandonné : l'agenda n'annule rien tout seul, c'est au cabinet de décider. */
+  /** Plan abandonné : l'agenda n'annule rien tout seul, c'est à la clinique de décider. */
   protected readonly rdvAAnnuler = computed(() => {
     const etapes = new Set(this.etapesAFaire().map((e) => e.id));
     return this.rendezVous().filter((r) => r.statut === 'CONFIRME' && r.etapePlanId !== null && etapes.has(r.etapePlanId));

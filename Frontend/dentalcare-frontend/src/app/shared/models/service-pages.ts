@@ -109,7 +109,7 @@ export const SERVICE_PAGES: ServicePage[] = [
   },
   {
     key: 'fauteuils', title: 'Fauteuils', service: 'agenda-clinique', path: '/api/fauteuils',
-    description: 'Fauteuils du cabinet et leur salle.',
+    description: 'Fauteuils de la clinique et leur salle.',
     empty: 'Aucun fauteuil.',
     columns: [
       { key: 'numero', label: 'Fauteuil' },
@@ -165,7 +165,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       commande('Lancer la fabrication', 'ACCEPTEE', 'EN_FABRICATION', "La commande ne peut plus être annulée si le plan est abandonné."),
       commande('Contrôler', 'EN_FABRICATION', 'CONTROLE', 'La prothèse est fabriquée et passe au contrôle.'),
       commande('Déclarer prête', 'CONTROLE', 'PRETE', "L'agenda et la coordination sont prévenus par RabbitMQ (événement prothese.prete)."),
-      commande('Livrer', 'PRETE', 'LIVREE', 'La prothèse est envoyée au cabinet.'),
+      commande('Livrer', 'PRETE', 'LIVREE', 'La prothèse est envoyée à la clinique.'),
       commande('Déclarer posée', 'LIVREE', 'POSEE', 'La prothèse est posée chez le patient.'),
     ],
     columns: [
