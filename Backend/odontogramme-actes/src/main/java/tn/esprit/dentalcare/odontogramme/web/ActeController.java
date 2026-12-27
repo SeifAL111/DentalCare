@@ -56,7 +56,7 @@ public class ActeController {
     }
 
     @GetMapping("/recents")
-    @Operation(summary = "Derniers actes du cabinet", description = "Les 50 derniers actes, tous patients, sans leur événement.")
+    @Operation(summary = "Derniers actes de la clinique", description = "Les 50 derniers actes, tous patients, sans leur événement.")
     public List<ActeResponse> recents() {
         return acteService.recents();
     }
