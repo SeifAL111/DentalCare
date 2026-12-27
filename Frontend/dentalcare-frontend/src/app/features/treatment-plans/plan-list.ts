@@ -5,6 +5,7 @@ import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -12,6 +13,7 @@ import { describeHttpError } from '../../core/services/http-error';
 import { StatusBadge } from '../../shared/ui/status-badge';
 import { personName } from '../../shared/util/format';
 import { BouchePatient } from '../odontogram/bouche-patient';
+import { NoteDialog } from '../coordination/note-dialog';
 import { Acte, Plan, StatutEtape } from './plan.models';
 import { PlanService } from './plan.service';
 
@@ -39,9 +41,12 @@ const dentValide = (dent?: string) => (dent && DENT_FDI.test(dent) ? Number(dent
         <h1 class="page-title">Plans de traitement</h1>
         <p class="muted">Un plan commence en brouillon, puis il est proposé au patient et accepté.</p>
       </div>
-      <button [matButton]="formOpen() ? 'outlined' : 'filled'" type="button" (click)="formOpen.set(!formOpen())" [attr.aria-expanded]="formOpen()">
-        {{ formOpen() ? 'Fermer le formulaire' : 'Nouveau plan' }}
-      </button>
+      <div class="actions">
+        <button mat-stroked-button type="button" (click)="depuisUneNote()">À partir d’une note</button>
+        <button [matButton]="formOpen() ? 'outlined' : 'filled'" type="button" (click)="formOpen.set(!formOpen())" [attr.aria-expanded]="formOpen()">
+          {{ formOpen() ? 'Fermer le formulaire' : 'Nouveau plan' }}
+        </button>
+      </div>
     </header>
 
     @if (formOpen()) {
@@ -152,6 +157,7 @@ const dentValide = (dent?: string) => (dent && DENT_FDI.test(dent) ? Number(dent
     <p class="source">plan-traitement · <code>GET /api/plans</code> via l'API Gateway</p>
   `,
   styles: `
+    .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
     .panel { margin-bottom: 2.5rem; }
     .patient { width: min(100%, 340px); margin-bottom: 0.75rem; }
     .etapes { margin-top: 1.25rem; }
@@ -175,6 +181,7 @@ const dentValide = (dent?: string) => (dent && DENT_FDI.test(dent) ? Number(dent
 export class PlanList implements OnInit {
   private readonly service = inject(PlanService);
   private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
   private readonly fb = inject(FormBuilder);
 
   /** /plans?nouveau=1 ouvre directement le formulaire. */
@@ -190,6 +197,13 @@ export class PlanList implements OnInit {
   protected readonly formOpen = signal(false);
   protected readonly patients = signal<string[]>([]);
   protected readonly name = personName;
+
+  /** La proposition s'approuve sur la page « Propositions ». */
+  protected depuisUneNote(): void {
+    this.dialog.open<NoteDialog, void, boolean>(NoteDialog, { width: '520px', maxWidth: '95vw' })
+      .afterClosed()
+      .subscribe((ok) => ok && this.router.navigate(['/services/propositions']));
+  }
 
   protected readonly form = this.fb.nonNullable.group({
     patientId: ['', Validators.required],

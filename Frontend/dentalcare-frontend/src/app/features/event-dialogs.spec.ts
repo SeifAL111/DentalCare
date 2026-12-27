@@ -7,6 +7,7 @@ import { AuthService } from '../core/auth/auth.service';
 import { ActeDialog } from './odontogram/acte-dialog';
 import { CommandeDialog } from './laboratory/commande-dialog';
 import { MessageDialog } from './coordination/message-dialog';
+import { NoteDialog } from './coordination/note-dialog';
 import { ReponseDialog } from './follow-up/reponse-dialog';
 import { VerificationDialog } from './follow-up/verification-dialog';
 
@@ -173,5 +174,23 @@ describe('Formulaires des événements', () => {
     expect(envoi.request.body).toEqual({ patientId: 'patient-ahmed', contenu: 'Un autre jour svp' });
     envoi.flush(null);
     expect(fermeAvec).toContain('Actualiser');
+  });
+
+  it('note du dentiste : une note non comprise reste dans le formulaire', async () => {
+    await ouvrir(NoteDialog);
+    await repondre('/api/dossiers', dossiers);
+    await saisir('patientId', 'Ahmed');
+    const texte = page().querySelector<HTMLTextAreaElement>('textarea')!;
+    texte.value = 'Voir avec le patient';
+    texte.dispatchEvent(new Event('input'));
+    await valider();
+    const envoi = http.expectOne((r) => r.method === 'POST');
+    expect(envoi.request.url).toMatch(/\/api\/assistant\/plans$/);
+    expect(envoi.request.body).toEqual({ patientId: 'patient-ahmed', note: 'Voir avec le patient' });
+    envoi.flush({ detail: 'L’agent n’a pas compris la note' }, { status: 422, statusText: 'Unprocessable' });
+    await stable();
+    expect(page().textContent).toContain('pas compris la note');
+    expect(texte.value).toBe('Voir avec le patient');
+    expect(fermeAvec).toBeUndefined();
   });
 });
