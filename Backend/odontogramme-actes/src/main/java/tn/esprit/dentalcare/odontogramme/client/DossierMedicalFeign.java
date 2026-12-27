@@ -45,6 +45,10 @@ public class DossierMedicalFeign implements DossierMedicalPort {
             throw refus;
         } catch (FeignException.NotFound absent) {
             throw new BusinessRuleException("Aucun dossier médical pour le patient " + patientId);
+        } catch (FeignException.Unauthorized | FeignException.Forbidden tokenRefuse) {
+            // Ce n'est pas une panne : on n'enregistre pas un acte sans avoir pu lire le consentement
+            throw new ServiceIndisponibleException("Acte refusé : le dossier médical n'a pas accepté le token, "
+                    + "le consentement ne peut pas être vérifié. Reconnectez-vous.");
         } catch (RuntimeException indisponible) {
             log.warn("Dossier médical injoignable, consentement non vérifié pour {} : {}",
                     patientId, indisponible.getMessage());

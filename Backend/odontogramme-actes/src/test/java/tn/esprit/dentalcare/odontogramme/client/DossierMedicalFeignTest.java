@@ -54,6 +54,15 @@ class DossierMedicalFeignTest {
         verify(client, times(3)).consentement(anyString(), anyString());
     }
 
+    /** Un token refusé n'est pas une panne : sans réponse sur le consentement, l'acte n'est pas enregistré. */
+    @Test
+    void unTokenRefuseParLeDossierBloqueLActe() {
+        doThrow(new FeignException.Unauthorized("token refusé", REQUETE, null, null))
+                .when(client).consentement(anyString(), anyString());
+        assertThrows(ServiceIndisponibleException.class,
+                () -> dossier.verifierConsentement("patient-ahmed", "EXTRACTION"));
+    }
+
     @Test
     @DirtiesContext // le circuit ouvert ici ne doit pas gêner l'autre test
     void uneErreur500RefuseLaPrescriptionCarLesAllergiesSontInconnues() {
