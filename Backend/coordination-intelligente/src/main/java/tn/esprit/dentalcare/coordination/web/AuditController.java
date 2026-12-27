@@ -1,5 +1,6 @@
 package tn.esprit.dentalcare.coordination.web;
 
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -17,6 +18,7 @@ public class AuditController {
     private final AuditService auditService;
 
     @GetMapping
+    @ApiResponse(responseCode = "200", description = "Journal, du plus récent au plus ancien")
     public List<AuditResponse> lister() {
         return auditService.lister();
     }

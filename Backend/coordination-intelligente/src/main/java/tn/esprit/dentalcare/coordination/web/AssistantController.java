@@ -1,5 +1,6 @@
 package tn.esprit.dentalcare.coordination.web;
 
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -27,22 +28,31 @@ public class AssistantController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @ApiResponse(responseCode = "201", description = "Conversation ouverte")
+    @ApiResponse(responseCode = "400", description = "Champ manquant ou vide")
     public ConversationResponse ouvrir(@Valid @RequestBody ConversationRequest request) {
         return service.ouvrir(request);
     }
 
     @GetMapping
+    @ApiResponse(responseCode = "200", description = "Conversations, sans leurs messages")
     public List<ConversationResponse> lister() {
         return service.lister();
     }
 
     @GetMapping("/{id}")
+    @ApiResponse(responseCode = "200", description = "Conversation avec ses messages")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
+    @ApiResponse(responseCode = "404", description = "Conversation introuvable")
     public ConversationResponse detail(@PathVariable Long id) {
         return service.detail(id);
     }
 
     @PostMapping("/{id}/messages")
     @ResponseStatus(HttpStatus.CREATED)
+    @ApiResponse(responseCode = "201", description = "Message ajouté")
+    @ApiResponse(responseCode = "400", description = "Champ manquant ou vide, ou identifiant invalide")
+    @ApiResponse(responseCode = "404", description = "Conversation introuvable")
     public MessageResponse ajouter(@PathVariable Long id, @Valid @RequestBody MessageRequest request) {
         return service.ajouter(id, request);
     }
