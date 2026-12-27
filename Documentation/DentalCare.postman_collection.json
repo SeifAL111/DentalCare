@@ -42,6 +42,10 @@
     {
       "key": "etapeId",
       "value": ""
+    },
+    {
+      "key": "propositionId",
+      "value": ""
     }
   ],
   "item": [
@@ -631,6 +635,105 @@
             "header": [],
             "url": "{{gateway}}/api/plans/{{planId}}/accepter",
             "description": "À lancer après le scénario principal."
+          },
+          "response": []
+        },
+        {
+          "name": "Couronne sur une dent absente : 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Le plan a lu l'odontogramme\", () => pm.expect(pm.response.json().detail).to.include(\"la dent 48 est absente\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/plans",
+            "description": "La dent 48 de patient-ahmed est absente. plan-traitement le demande à odontogramme-actes avec OpenFeign.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"patient-ahmed\",\n  \"etapes\": [\n    {\n      \"ordre\": 1,\n      \"acteCode\": \"POSE_COURONNE\",\n      \"dent\": 48\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Décider une proposition",
+      "item": [
+        {
+          "name": "Créer une proposition de test",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"propositionId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/propositions",
+            "description": "Proposition sans action : la refuser ne change rien dans l'agenda.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"patient-ahmed\",\n  \"serviceCible\": \"AGENDA\",\n  \"titre\": \"Test Postman\",\n  \"description\": \"Proposition de test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refuser : le nom vient du token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Le nom dans l'adresse est ignoré\", () => pm.expect(pm.response.json().decidePar).to.eql(\"ahmed\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/propositions/{{propositionId}}/rejeter?decidePar=quelqu-un-d-autre",
+            "description": "Le nom est lu dans le token (preferred_username). Le paramètre decidePar est ignoré."
           },
           "response": []
         }

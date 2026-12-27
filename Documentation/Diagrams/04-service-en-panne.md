@@ -30,6 +30,7 @@ Le repli dépend du risque :
 |---|---|
 | odontogramme vers dossier-medical, **ordonnance** | refusée (503) : on ne prescrit pas sans connaître les allergies |
 | odontogramme vers dossier-medical, **acte** | enregistré, avec un avertissement dans les logs |
+| plan-traitement vers odontogramme, dents absentes | le plan continue sans ce contrôle ; l'odontogramme refusera l'acte le jour du soin |
 | agenda vers plan-traitement, durée d'un acte | copie locale du catalogue |
 | coordination vers agenda, retard d'une prothèse | on propose d'appeler le laboratoire |
 

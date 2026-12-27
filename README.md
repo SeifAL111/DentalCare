@@ -80,6 +80,7 @@ OpenFeign (service-to-service):
 - Odontogramme → Dossier (consent, contraindications)
 - Odontogramme → Suivi (open follow-up when a protocol exists)
 - Suivi → Dossier (risk factors)
+- Plan → Odontogramme (absent teeth: an act on an absent tooth is refused with 409; if Odontogramme is down, the plan continues without this check)
 - Agenda → Plan (act duration; local fallback if Plan is down)
 - Coordination → Agenda (find the appointment and a free slot, move the appointment)
 
@@ -131,6 +132,7 @@ Keycloak (security, realm `dentalcare`, see [keycloak/README.md](keycloak/README
 - The gateway **and each of the 7 services** are OAuth2 resource servers: no token or a bad token gives **401**, even when a service is called directly. See `config/SecurityConfig.java` in each service.
 - `DELETE /api/**` needs the `admin` role, otherwise **403**. The gateway checks the URL; the service checks the method with `@PreAuthorize("hasRole('admin')")`.
 - OpenFeign calls carry a token (`JetonFeignInterceptor`): the token of the connected user, or the token of the service account `dentalcare-services` (Client Credentials, no role) when the call starts from a RabbitMQ message or a scheduled task.
+- The person who approves or refuses a proposition is read from the token (`preferred_username`), never from the request.
 - RabbitMQ messages carry no token: the broker has its own login.
 - Swagger, `GET /docs/*/api-docs`, `/eureka/**` and `/actuator/health` stay public. The rest of `/docs/**` is denied, because those routes lead to every URL of a service.
 - In a service, `/actuator/health`, `/actuator/info` and Swagger are public, and `/h2-console` only when the database is H2.
@@ -296,11 +298,22 @@ Conception : `Documentation/DentalCare_Dossier_Technique_Conception.pdf`. Les 7 
 | 5 rôles : PATIENT, DENTISTE, ASSISTANT, PROTHESISTE, ADMIN | 2 rôles : `admin` et `user` | L'application est utilisée par l'équipe de la clinique. Les 2 rôles suffisent pour montrer 401 et 403, comme en atelier |
 | Règles liées à un rôle (ordonnance et clôture d'un suivi par le dentiste, un prothésiste limité à son laboratoire) | Tout utilisateur connecté peut le faire ; seule la suppression demande `admin` | Conséquence des 2 rôles |
 | H2 pour Dossier Médical, Plan et Agenda | PostgreSQL dans Docker, H2 pour les tests et le lancement avec Maven | H2 en mémoire perd les données au redémarrage |
-| OpenFeign : le Plan lit l'état des dents dans l'Odontogramme | Non fait côté service : le front-end affiche l'odontogramme à côté du plan | Le plan garde seulement le numéro de la dent ; l'odontogramme refuse déjà un acte incompatible |
 | Saga : l'agenda planifie les séances tout seul | L'agenda reçoit la liste des actes à planifier, une personne choisit le créneau | Le patient doit être d'accord avec l'heure |
 | Saga : annulation si la planification ou la commande échoue | Annulation si aucun laboratoire n'accepte la commande | La planification n'est plus automatique, donc elle ne peut plus échouer dans la Saga |
 | E-mail et SMS, prestataire de paiement externe | Absents. Le devis, l'échéancier et les factures existent | Services externes payants, hors du sujet du module |
-| Bonus : dictée vocale | Non faite | Bonus |
+| Agenda : un praticien compétent pour l'acte | La compétence est écrite dans le catalogue, mais aucun service ne la vérifie | L'agenda ne connaît pas les compétences des praticiens. La personne qui réserve choisit |
+| Plan : un délai minimum entre toutes les étapes | Seulement après une dévitalisation ou une extraction, sur la même dent | Les autres délais du catalogue ne sont pas une cicatrisation (par exemple l'attente du laboratoire) |
+| Une étape n'est planifiable qu'après la cicatrisation confirmée | On peut réserver avant, mais pas réaliser l'acte. L'étape s'ouvre aussi quand le délai est passé | Le rendez-vous se prend souvent à l'avance |
+| Suivi : protocole renforcé si le patient a un facteur de risque | Le suivi est marqué « renforcé », mais les jours et les seuils ne changent pas | Les valeurs renforcées doivent être fixées par un dentiste |
+| Suivi : le patient est relancé, puis signalé | Il est signalé tout de suite à la coordination, qui propose de l'appeler | Pas d'e-mail ni de SMS |
+| Dossier Médical : traitements en cours | Absents. Les antécédents et les allergies existent | Le contrôle d'une ordonnance utilise seulement les allergies |
+| Proposition : état EXECUTEE | La proposition s'arrête à APPROUVEE et garde le résultat de l'action | L'action est faite au moment de l'approbation : les deux états arrivent ensemble |
+| Audit : outils appelés par l'agent | L'audit garde l'événement, la proposition, la raison et la décision | L'agent n'appelle pas d'outil |
+| Prothèse prête : rendez-vous de pose, ou proposition de l'agent | L'acte est marqué « prothèse prête » dans l'agenda, et la coordination écrit un message | L'agent traite seulement le retard |
+| Compte de service limité à la lecture | Il n'a aucun rôle et notre code lit seulement avec lui, mais Keycloak ne bloque pas une écriture | Il faudrait un rôle de plus sur chaque POST et PATCH |
+| `POST /api/assistant/messages` | `POST /api/assistant/conversations/{id}/messages` | Un message appartient à une conversation |
+| Un espace pour chaque rôle, dont le patient | Le front-end est fait pour l'équipe de la clinique. La liste d'attente et les offres se testent dans Swagger | Conséquence des 2 rôles |
+| Bonus : dictée vocale, traçage distribué des requêtes | Non faits | Bonus |
 
 Ajouts qui n'étaient pas prévus : un config-server, un circuit breaker sur tous les appels OpenFeign, l'appel OpenFeign de la Coordination vers l'Agenda pour déplacer un rendez-vous, des événements d'annulation (`plan.abandonne`, `plan.acceptation.annulee`, `prothese.commande.refusee`) et une queue pour les messages en erreur.
 

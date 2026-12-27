@@ -26,6 +26,7 @@ flowchart TB
     services -. "s'inscrivent" .-> eureka
     services -. "lisent" .-> config
 
+    plan -- "OpenFeign : dents absentes" --> odonto
     agenda -- "OpenFeign : durée de l'acte" --> plan
     odonto -- "OpenFeign : consentement, contre-indication" --> dossier
     odonto -- "OpenFeign : ouvrir un suivi" --> suivi
