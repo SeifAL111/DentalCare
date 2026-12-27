@@ -1,6 +1,7 @@
 package tn.esprit.dentalcare.plantraitement.web;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -151,8 +152,11 @@ public class PlanTraitementController {
     @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
     @ApiResponse(responseCode = "404", description = "Plan introuvable")
     @ApiResponse(responseCode = "409", description = "Le plan n'est pas PROPOSE")
-    public PlanResponse accepter(@PathVariable Long id) {
-        return service.accepter(id);
+    public PlanResponse accepter(
+            @PathVariable Long id,
+            @Parameter(description = "true : l'agenda réserve toutes les séances. Sinon une personne les réserve.")
+            @RequestParam(defaultValue = "false") boolean reserver) {
+        return service.accepter(id, reserver);
     }
 
     @PatchMapping("/{id}/demarrer")

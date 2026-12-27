@@ -51,6 +51,18 @@ public class PlanTraitement {
     @Column(length = 255)
     private String motifRefusLabo;
 
+    /** Pourquoi l'agenda n'a pas pu réserver les séances ; effacé à la prochaine acceptation. */
+    @Column(length = 255)
+    private String motifRefusAgenda;
+
+    public String getMotifRefusAgenda() {
+        return motifRefusAgenda;
+    }
+
+    public void setMotifRefusAgenda(String motifRefusAgenda) {
+        this.motifRefusAgenda = motifRefusAgenda;
+    }
+
     public String getMotifRefusLabo() {
         return motifRefusLabo;
     }

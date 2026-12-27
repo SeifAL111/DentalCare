@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * plan-traitement est Producer (son exchange) et Consumer (ses trois queues).
+ * plan-traitement est Producer (son exchange) et Consumer (ses quatre queues).
  *
  * <p>Chaque service producteur a son exchange de type <b>topic</b> : le consommateur choisit les
  * événements qui l'intéressent grâce à la routing key ({@code plan.accepte}, {@code plan.#}...).
@@ -26,6 +26,7 @@ public class RabbitMQConfig {
     public static final String QUEUE_ACTES = "plan.actes";
     public static final String QUEUE_LABO = "plan.labo";
     public static final String QUEUE_SUIVI = "plan.suivi";
+    public static final String QUEUE_AGENDA = "plan.agenda";
     public static final String QUEUE_ERREURS = "dentalcare.erreurs";
 
     // ---------- Producer ----------
@@ -81,6 +82,21 @@ public class RabbitMQConfig {
     @Bean
     public Binding cicatrisationBinding(Queue suiviQueue, TopicExchange suiviEventsExchange) {
         return BindingBuilder.bind(suiviQueue).to(suiviEventsExchange).with(SuiviEvent.CICATRISATION_CONFIRMEE);
+    }
+
+    @Bean
+    public TopicExchange agendaEventsExchange() {
+        return new TopicExchange("dentalcare.agenda.events", true, false);
+    }
+
+    @Bean
+    public Queue agendaQueue() {
+        return new Queue(QUEUE_AGENDA, true);
+    }
+
+    @Bean
+    public Binding reservationRefuseeBinding(Queue agendaQueue, TopicExchange agendaEventsExchange) {
+        return BindingBuilder.bind(agendaQueue).to(agendaEventsExchange).with(AgendaEvent.RESERVATION_REFUSEE);
     }
 
     // ---------- Erreurs et format ----------

@@ -54,6 +54,19 @@ class PlanEventsTest {
     }
 
     @Test
+    void laReservationDesSeancesEstDemandee_avecLesDelaisDuCatalogue() {
+        PlanResponse plan = service.create(new CreatePlanRequest("PAT-EVT", List.of(
+                new EtapeRequest(1, "EXTRACTION", 36), new EtapeRequest(2, "DETARTRAGE", null))));
+        service.proposer(plan.id());
+        service.accepter(plan.id(), true);
+
+        PlanEvent event = envoye("plan.accepte");
+
+        assertEquals(true, event.reserverSeances());
+        assertEquals(List.of(7, 0), event.etapesPlanifiees().stream().map(EtapePlanifiee::delaiJours).toList());
+    }
+
+    @Test
     void planAbandonneEstAnnonce() {
         PlanResponse plan = planAccepte();
         service.abandonner(plan.id());

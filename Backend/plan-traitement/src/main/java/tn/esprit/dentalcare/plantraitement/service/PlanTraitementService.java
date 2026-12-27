@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -202,15 +203,16 @@ public class PlanTraitementService {
 
     /**
      * Accept quotation: the plan is frozen, then Agenda and Laboratoire are told by RabbitMQ (Saga).
-     * If the lab refuses the order, {@link #refuserParLaboratoire} cancels the acceptance.
+     * If one of them refuses, {@link #refuserParLaboratoire} or {@link #refuserParAgenda} cancels the acceptance.
      */
-    public PlanResponse accepter(Long id) {
+    public PlanResponse accepter(Long id, boolean reserverSeances) {
         PlanTraitement plan = getEntity(id);
         if (plan.getStatut() != StatutPlan.PROPOSE) {
             throw new ApiException(HttpStatus.CONFLICT, "Only PROPOSE plans can be accepted");
         }
         plan.setStatut(StatutPlan.ACCEPTE);
         plan.setMotifRefusLabo(null);
+        plan.setMotifRefusAgenda(null);
         plan.setMisAJourLe(LocalDateTime.now());
         if (plan.getDevis() != null) {
             plan.getDevis().setAccepteLe(LocalDate.now());
@@ -228,10 +230,17 @@ public class PlanTraitementService {
                 saved.getEtapes().stream().map(EtapePlan::getActeCode).toList(),
                 LocalDateTime.now(),
                 saved.getEtapes().stream()
-                        .map(e -> new PlanEvent.EtapePlanifiee(e.getId(), e.getActeCode(), e.getDent()))
+                        .map(e -> new PlanEvent.EtapePlanifiee(e.getId(), e.getActeCode(), e.getDent(),
+                                catalogueService.getEntity(e.getActeCode()).getDelaiCicatrisationJours()))
                         .toList(),
-                null));
+                null,
+                reserverSeances));
         return PlanResponse.from(saved);
+    }
+
+    /** Acceptation simple : les séances sont réservées à la main. */
+    public PlanResponse accepter(Long id) {
+        return accepter(id, false);
     }
 
     public PlanResponse demarrer(Long id) {
@@ -264,6 +273,7 @@ public class PlanTraitementService {
                 null,
                 LocalDateTime.now(),
                 null,
+                null,
                 null));
         return PlanResponse.from(saved);
     }
@@ -273,11 +283,20 @@ public class PlanTraitementService {
      * revient à PROPOSE et l'agenda est prévenu. Sinon le plan continue : on garde seulement le motif.
      */
     public boolean refuserParLaboratoire(Long planId, String motif) {
+        return annulerAcceptation(planId, plan -> plan.setMotifRefusLabo(motif));
+    }
+
+    /** Même compensation quand l'agenda n'a pas pu réserver les séances demandées. */
+    public boolean refuserParAgenda(Long planId, String motif) {
+        return annulerAcceptation(planId, plan -> plan.setMotifRefusAgenda(motif));
+    }
+
+    private boolean annulerAcceptation(Long planId, Consumer<PlanTraitement> noterLeMotif) {
         PlanTraitement plan = planRepository.findById(planId).orElse(null);
         if (plan == null || (plan.getStatut() != StatutPlan.ACCEPTE && plan.getStatut() != StatutPlan.EN_COURS)) {
             return false; // plan inconnu, abandonné, ou message déjà traité
         }
-        plan.setMotifRefusLabo(motif);
+        noterLeMotif.accept(plan);
         plan.setMisAJourLe(LocalDateTime.now());
         if (plan.getStatut() == StatutPlan.EN_COURS) {
             return false;
@@ -296,6 +315,7 @@ public class PlanTraitementService {
                 null,
                 null,
                 LocalDateTime.now(),
+                null,
                 null,
                 null));
         return true;
@@ -383,7 +403,8 @@ public class PlanTraitementService {
                 null,
                 LocalDateTime.now(),
                 null,
-                acteId));
+                acteId,
+                null));
 
         return FactureResponse.from(saved);
     }

@@ -13,7 +13,8 @@ public record PlanResponse(
         LocalDateTime misAJourLe,
         List<EtapeResponse> etapes,
         DevisResponse devis,
-        String motifRefusLabo
+        String motifRefusLabo,
+        String motifRefusAgenda
 ) {
     public static PlanResponse from(PlanTraitement plan) {
         return new PlanResponse(
@@ -24,7 +25,8 @@ public record PlanResponse(
                 plan.getMisAJourLe(),
                 plan.getEtapes().stream().map(EtapeResponse::from).toList(),
                 plan.getDevis() == null ? null : DevisResponse.from(plan.getDevis()),
-                plan.getMotifRefusLabo()
+                plan.getMotifRefusLabo(),
+                plan.getMotifRefusAgenda()
         );
     }
 }

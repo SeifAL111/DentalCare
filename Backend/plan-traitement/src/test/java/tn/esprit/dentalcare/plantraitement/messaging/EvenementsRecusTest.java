@@ -135,6 +135,19 @@ class EvenementsRecusTest {
     }
 
     @Test
+    void refusDeLAgenda_lAcceptationEstAnnulee_etLeLaboratoireEstPrevenu() {
+        PlanResponse plan = accepte(etape(1, "DEVIT", 36), etape(2, "DETARTRAGE", null));
+        AgendaEvent refus = new AgendaEvent("agenda.reservation.refusee", plan.id(), "Aucun créneau libre pour DEVIT");
+        listener.onAgendaEvent(refus);
+        listener.onAgendaEvent(refus); // livré deux fois
+
+        assertEquals(StatutPlan.PROPOSE, relire(plan).statut());
+        assertTrue(relire(plan).motifRefusAgenda().contains("DEVIT"));
+        verify(rabbitTemplate).convertAndSend(any(String.class), eq("plan.acceptation.annulee"), any(Object.class));
+        assertNull(service.accepter(plan.id()).motifRefusAgenda());
+    }
+
+    @Test
     void refusDuLaboratoire_unPlanEnCoursNEstPasAnnule() {
         PlanResponse plan = accepte(etape(1, "EMPREINTE", 36), etape(2, "POSE_COURONNE", 36));
         service.realiserEtape(plan.id(), plan.etapes().get(0).id());
@@ -218,6 +231,7 @@ class EvenementsRecusTest {
         Map<String, String> queues = bindings.stream()
                 .collect(Collectors.toMap(Binding::getDestination, b -> b.getExchange() + " " + b.getRoutingKey()));
         assertEquals(Map.of(
+                "plan.agenda", "dentalcare.agenda.events agenda.reservation.refusee",
                 "plan.actes", "dentalcare.actes.events acte.realise",
                 "plan.labo", "dentalcare.labo.events prothese.commande.refusee",
                 "plan.suivi", "dentalcare.suivi.events suivi.cicatrisation.confirmee"), queues);

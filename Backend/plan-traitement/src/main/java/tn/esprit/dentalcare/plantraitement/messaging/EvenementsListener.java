@@ -8,7 +8,7 @@ import tn.esprit.dentalcare.plantraitement.service.PlanTraitementService;
 import tn.esprit.dentalcare.plantraitement.web.ApiException;
 
 /**
- * Consumer RabbitMQ : le plan réagit à ce qui se passe dans trois autres services.
+ * Consumer RabbitMQ : le plan réagit à ce qui se passe dans quatre autres services.
  *
  * <p>Un message peut arriver deux fois, ou ne plus correspondre à l'état du plan. Dans ce cas le
  * service métier refuse (ApiException) ou répond false : on journalise et le message est terminé.
@@ -45,6 +45,14 @@ public class EvenementsListener {
     public void onLaboEvent(LaboEvent event) {
         boolean annulee = service.refuserParLaboratoire(event.planId(), event.motif());
         log.warn("[RabbitMQ] plan {} : commande refusée par le laboratoire ({}), acceptation {}",
+                event.planId(), event.motif(), annulee ? "annulée" : "conservée");
+    }
+
+    /** Agenda : les séances n'ont pas pu être réservées, on annule aussi l'acceptation (Saga). */
+    @RabbitListener(queues = RabbitMQConfig.QUEUE_AGENDA)
+    public void onAgendaEvent(AgendaEvent event) {
+        boolean annulee = service.refuserParAgenda(event.planId(), event.motif());
+        log.warn("[RabbitMQ] plan {} : séances refusées par l'agenda ({}), acceptation {}",
                 event.planId(), event.motif(), annulee ? "annulée" : "conservée");
     }
 
