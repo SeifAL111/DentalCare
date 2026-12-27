@@ -1,6 +1,10 @@
 {
   "realm": "dentalcare",
   "displayName": "DentalCare",
+  "loginTheme": "dentalcare",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr"],
+  "defaultLocale": "fr",
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": false,

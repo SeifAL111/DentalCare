@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 440">
+<defs>
+<g id="incisive"><path fill="#dbe9ef" opacity=".34" d="M12 0Q50 7 88 0C97-30 92-70 76-92C73-150 62-205 50-222C38-205 27-150 24-92C8-70 3-30 12 0Z"/><path fill="#10202b" opacity=".38" d="M50-56C60-80 55-160 50-196C45-160 40-80 50-56Z"/><path fill="#dbe9ef" opacity=".36" d="M12 0Q50 7 88 0C97-30 92-70 76-92Q50-74 24-92C8-70 3-30 12 0Z"/></g>
+<g id="canine"><path fill="#dbe9ef" opacity=".34" d="M50 9C70 2 90-14 93-34C95-62 86-82 78-98C74-170 62-235 50-250C38-235 26-170 22-98C14-82 5-62 7-34C10-14 30 2 50 9Z"/><path fill="#10202b" opacity=".38" d="M50-58C61-84 55-180 50-222C45-180 39-84 50-58Z"/><path fill="#dbe9ef" opacity=".36" d="M50 9C70 2 90-14 93-34C95-62 86-82 78-98Q50-78 22-98C14-82 5-62 7-34C10-14 30 2 50 9Z"/></g>
+<g id="premolaire"><path fill="#dbe9ef" opacity=".34" d="M28 4Q40-5 50-8Q60-5 72 4C92 0 98-28 94-50C92-72 84-84 78-94C74-150 64-200 52-215C40-200 28-150 22-94C16-84 8-72 6-50C2-28 8 0 28 4Z"/><path fill="#10202b" opacity=".38" d="M50-58C62-84 56-150 51-188C45-150 38-84 50-58Z"/><path fill="#dbe9ef" opacity=".36" d="M28 4Q40-5 50-8Q60-5 72 4C92 0 98-28 94-50C92-72 84-84 78-94Q50-74 22-94C16-84 8-72 6-50C2-28 8 0 28 4Z"/></g>
+<g id="molaire"><path fill="#dbe9ef" opacity=".34" d="M20 3Q32-7 42-4Q50-12 58-4Q68-7 80 3C98-2 101-30 97-50C96-66 92-76 90-86C92-130 90-175 78-196C66-180 62-130 56-112Q50-104 44-112C38-130 34-180 22-196C10-175 8-130 10-86C8-76 4-66 3-50C-1-30 2-2 20 3Z"/><path fill="#10202b" opacity=".38" d="M32-58Q50-48 68-58C80-80 82-130 78-170C72-130 68-92 58-80Q50-74 42-80C32-92 28-130 22-170C18-130 20-80 32-58Z"/><path fill="#dbe9ef" opacity=".36" d="M20 3Q32-7 42-4Q50-12 58-4Q68-7 80 3C98-2 101-30 97-50C96-66 92-76 90-86Q50-70 10-86C8-76 4-66 3-50C-1-30 2-2 20 3Z"/></g>
+</defs>
+<use href="#incisive" transform="translate(470 226.8) rotate(0.7) scale(-0.58 0.62) translate(-50 0)"/>
+<use href="#incisive" transform="translate(415.5 225.5) rotate(2.1) scale(-0.47 0.62) translate(-50 0)"/>
+<use href="#canine" transform="translate(363 222.9) rotate(3.4) scale(-0.54 0.62) translate(-50 0)"/>
+<use href="#premolaire" transform="translate(307.5 219.0) rotate(4.8) scale(-0.53 0.62) translate(-50 0)"/>
+<use href="#premolaire" transform="translate(252.5 213.7) rotate(6.2) scale(-0.53 0.62) translate(-50 0)"/>
+<use href="#molaire" transform="translate(190 206.1) rotate(7.7) scale(-0.68 0.62) translate(-50 0)"/>
+<use href="#molaire" transform="translate(120 195.7) rotate(9.4) scale(-0.68 0.62) translate(-50 0)"/>
+<use href="#molaire" transform="translate(53 183.6) rotate(11.1) scale(-0.62 0.62) translate(-50 0)"/>
+<use href="#incisive" transform="translate(530 226.8) rotate(-0.7) scale(0.58 0.62) translate(-50 0)"/>
+<use href="#incisive" transform="translate(584.5 225.5) rotate(-2.1) scale(0.47 0.62) translate(-50 0)"/>
+<use href="#canine" transform="translate(637 222.9) rotate(-3.4) scale(0.54 0.62) translate(-50 0)"/>
+<use href="#premolaire" transform="translate(692.5 219.0) rotate(-4.8) scale(0.53 0.62) translate(-50 0)"/>
+<use href="#premolaire" transform="translate(747.5 213.7) rotate(-6.2) scale(0.53 0.62) translate(-50 0)"/>
+<use href="#molaire" transform="translate(810 206.1) rotate(-7.7) scale(0.68 0.62) translate(-50 0)"/>
+<use href="#molaire" transform="translate(880 195.7) rotate(-9.4) scale(0.68 0.62) translate(-50 0)"/>
+<use href="#molaire" transform="translate(947 183.6) rotate(-11.1) scale(0.62 0.62) translate(-50 0)"/>
+<use href="#incisive" transform="translate(470 236.8) rotate(0.7) scale(-0.58 -0.62) translate(-50 0)"/>
+<use href="#incisive" transform="translate(415.5 235.5) rotate(2.1) scale(-0.47 -0.62) translate(-50 0)"/>
+<use href="#canine" transform="translate(363 232.9) rotate(3.4) scale(-0.54 -0.62) translate(-50 0)"/>
+<use href="#premolaire" transform="translate(307.5 229.0) rotate(4.8) scale(-0.53 -0.62) translate(-50 0)"/>
+<use href="#premolaire" transform="translate(252.5 223.7) rotate(6.2) scale(-0.53 -0.62) translate(-50 0)"/>
+<use href="#molaire" transform="translate(190 216.1) rotate(7.7) scale(-0.68 -0.62) translate(-50 0)"/>
+<use href="#molaire" transform="translate(120 205.7) rotate(9.4) scale(-0.68 -0.62) translate(-50 0)"/>
+<use href="#molaire" transform="translate(53 193.6) rotate(11.1) scale(-0.62 -0.62) translate(-50 0)"/>
+<use href="#incisive" transform="translate(530 236.8) rotate(-0.7) scale(0.58 -0.62) translate(-50 0)"/>
+<use href="#incisive" transform="translate(584.5 235.5) rotate(-2.1) scale(0.47 -0.62) translate(-50 0)"/>
+<use href="#canine" transform="translate(637 232.9) rotate(-3.4) scale(0.54 -0.62) translate(-50 0)"/>
+<use href="#premolaire" transform="translate(692.5 229.0) rotate(-4.8) scale(0.53 -0.62) translate(-50 0)"/>
+<use href="#premolaire" transform="translate(747.5 223.7) rotate(-6.2) scale(0.53 -0.62) translate(-50 0)"/>
+<use href="#molaire" transform="translate(810 216.1) rotate(-7.7) scale(0.68 -0.62) translate(-50 0)"/>
+<use href="#molaire" transform="translate(880 205.7) rotate(-9.4) scale(0.68 -0.62) translate(-50 0)"/>
+<use href="#molaire" transform="translate(947 193.6) rotate(-11.1) scale(0.62 -0.62) translate(-50 0)"/>
+</svg>

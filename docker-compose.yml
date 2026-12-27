@@ -90,6 +90,7 @@ services:
     ports: ["8180:8080"]
     volumes:
       - ./keycloak/dentalcare-realm.json:/opt/keycloak/data/import/dentalcare-realm.json:ro
+      - ./keycloak/themes/dentalcare:/opt/keycloak/themes/dentalcare:ro
     networks: [dentalcare]
     restart: unless-stopped
 

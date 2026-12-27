@@ -8,6 +8,7 @@
 | Realm | `dentalcare` |
 | Client de la Gateway | `dentalcare-gateway` (confidentiel, secret `dentalcare-gateway-secret`, rôles `admin` et `user`) |
 | Client du front-end | `dentalcare-frontend` (public, Authorization Code + PKCE, http://localhost:4200) |
+| Page de connexion | thème `dentalcare` (`keycloak/themes/dentalcare`), en français |
 | Compte de service | `dentalcare-services` (confidentiel, Client Credentials, secret `dentalcare-services-secret`, aucun rôle) : appels OpenFeign sans utilisateur |
 | Utilisateur admin | `ahmed` / `ahmed123` (rôles admin + user) |
 | Utilisateur simple | `amine` / `amine123` (rôle user) |
