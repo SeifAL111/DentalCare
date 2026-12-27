@@ -66,15 +66,15 @@ interface Creneau {
     .who { margin: 0 0 1rem; color: var(--mat-sys-on-surface); }
     .date { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
     .date input {
-      font: inherit; color: var(--mat-sys-on-surface); padding: 0.55rem 0.75rem; border-radius: 8px;
+      font: inherit; color: var(--mat-sys-on-surface); padding: 0.55rem 0.75rem; border-radius: 4px;
       border: 1px solid var(--mat-sys-outline); background: var(--mat-sys-surface-container-lowest);
     }
-    h3 { margin: 0; font: var(--mat-sys-title-medium); color: var(--mat-sys-on-surface); }
+    h3 { margin: 0; font-size: 1.125rem; color: var(--mat-sys-on-surface); }
     h3::first-letter { text-transform: uppercase; }
     .muted { margin: 0.75rem 0 0.4rem; }
     .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 0.4rem; }
     .slot {
-      font: inherit; min-height: 40px; border-radius: 8px; cursor: pointer; color: var(--mat-sys-on-surface);
+      font: inherit; min-height: 40px; border-radius: 4px; cursor: pointer; color: var(--mat-sys-on-surface);
       border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container-lowest);
     }
     .slot:hover { border-color: var(--mat-sys-primary); }

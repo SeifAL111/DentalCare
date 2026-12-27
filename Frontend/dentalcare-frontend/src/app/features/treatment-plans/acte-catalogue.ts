@@ -1,7 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { Title } from '@angular/platform-browser';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { describeHttpError } from '../../core/services/http-error';
 import { codeLabel } from '../../shared/util/format';
 import { Acte } from './plan.models';
@@ -9,7 +8,7 @@ import { PlanService } from './plan.service';
 
 @Component({
   selector: 'app-acte-catalogue',
-  imports: [DecimalPipe, MatProgressBarModule],
+  imports: [DecimalPipe],
   template: `
     <header class="page-header">
       <div>
@@ -18,7 +17,7 @@ import { PlanService } from './plan.service';
       </div>
     </header>
     @if (loading()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Chargement" />
+      <div class="attente" role="status" aria-label="Chargement"></div>
     }
     @if (error()) {
       <p class="notice error" role="alert">{{ error() }}</p>
@@ -34,7 +33,7 @@ import { PlanService } from './plan.service';
           <tbody>
             @for (acte of actes(); track acte.code) {
               <tr>
-                <td data-label="Acte">{{ acte.libelle }}</td>
+                <td data-label="Acte"><strong>{{ acte.libelle }}</strong></td>
                 <td data-label="Code"><code>{{ acte.code }}</code></td>
                 <td class="num" data-label="Durée">{{ acte.dureeMinutes }} min</td>
                 <td class="num" data-label="Tarif">{{ acte.tarif | number: '1.2-2' }} TND</td>
@@ -46,7 +45,7 @@ import { PlanService } from './plan.service';
         </table>
       </div>
     } @else if (!loading()) {
-      <p class="notice muted">Le catalogue est vide.</p>
+      <p class="notice vide">Le catalogue est vide.</p>
     }
     <p class="source">plan-traitement · <code>GET /api/actes-catalogue</code> via l'API Gateway</p>
   `,

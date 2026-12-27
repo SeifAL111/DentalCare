@@ -1,72 +1,163 @@
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  gap: 0.25rem;
-  height: auto;
-  min-height: 60px;
-  /* Aligné sur la largeur de <main> */
-  padding-inline: max(1rem, calc((100% - 1160px) / 2));
-  flex-wrap: wrap;
-  background: var(--mat-sys-surface);
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
+:host {
+  display: block;
+  padding-left: 248px;
 }
-.brand {
+.marque {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font: var(--mat-sys-title-large);
-  color: var(--mat-sys-primary);
+  gap: 0.6rem;
+  color: var(--encre);
+  font-size: 1.25rem;
+  font-weight: 700;
   text-decoration: none;
-  margin-right: 1rem;
+}
+.barre {
+  display: none;
+}
+.cote {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: 248px;
+  box-sizing: border-box;
+  background: var(--email);
+  border-right: 1px solid var(--filet);
+}
+.cote .marque {
+  padding: 1rem 1.25rem 0.7rem;
 }
 nav {
-  display: flex;
-  flex-wrap: wrap;
-}
-.spacer {
   flex: 1;
+  overflow-y: auto;
+  padding-bottom: 0.5rem;
 }
-.badge {
-  margin-left: 0.35rem;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
-  font: var(--mat-sys-label-small);
+nav a {
+  display: block;
+  padding: 0.2rem 1.25rem;
+  border-left: 4px solid transparent;
+  color: var(--encre);
+  text-decoration: none;
 }
-.active {
-  background: var(--mat-sys-secondary-container);
+nav a:hover {
+  background: var(--porcelaine);
+}
+nav a.active {
+  border-left-color: var(--bleu);
+  color: var(--bleu);
+  font-weight: 650;
+}
+nav h2,
+nav h3 {
+  margin: 0;
+  padding-inline: 1.5rem;
+}
+nav h2 {
+  margin-top: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--filet);
+  font-size: 1rem;
+  font-weight: 700;
+}
+nav h3 {
+  padding-top: 0.45rem;
+  padding-bottom: 0;
+  color: var(--encre-douce);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.compte {
+  display: grid;
+  padding: 0.6rem 1.5rem;
+  border: 0;
+  border-top: 1px solid var(--filet);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.compte:hover {
+  background: var(--porcelaine);
+}
+.compte strong::first-letter {
+  text-transform: uppercase;
+}
+.compte strong {
+  display: inline-block;
+}
+.compte span {
+  color: var(--encre-douce);
 }
 main {
-  max-width: 1160px;
+  max-width: 1180px;
+  box-sizing: border-box;
   margin: 0 auto;
-  padding: 1.75rem 1rem 3rem;
+  padding: 2rem 2.25rem 4rem;
+  outline: none;
+}
+.evitement {
+  position: fixed;
+  top: -4rem;
+  left: 1rem;
+  z-index: 30;
+  padding: 0.6rem 1rem;
+  background: var(--email);
+}
+.evitement:focus {
+  top: 1rem;
 }
 .toast {
   position: fixed;
   bottom: 1rem;
   left: 50%;
   transform: translateX(-50%);
-  padding: 0.6rem 1.2rem;
-  border-radius: 8px;
-  background: var(--mat-sys-inverse-surface);
-  color: var(--mat-sys-inverse-on-surface);
+  padding: 0.7rem 1.2rem;
+  border-radius: 4px;
+  background: var(--encre);
+  color: var(--email);
 }
-/* Téléphone : le menu passe sous le logo et le compte */
-@media (max-width: 700px) {
-  .topbar {
-    padding-block: 0.25rem;
+@media (max-width: 960px) {
+  :host {
+    padding-left: 0;
   }
-  nav {
-    order: 3;
-    width: 100%;
-    flex-wrap: nowrap;
+  .barre {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
     justify-content: space-between;
-    overflow: auto hidden;
+    padding: 0.6rem 1rem;
+    background: var(--email);
+    border-bottom: 1px solid var(--filet);
   }
-  nav .mdc-button {
-    padding-inline: 0.5rem;
-    font-size: 0.8125rem;
+  .cote {
+    width: min(300px, 85vw);
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: transform 180ms ease-out, visibility 180ms;
+  }
+  .cote.ouvert {
+    visibility: visible;
+    transform: none;
+  }
+  nav a {
+    padding-block: 0.6rem;
+  }
+  .voile {
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    background: rgb(16 32 43 / 0.5);
+  }
+  main {
+    padding: 1.25rem 1rem 3rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cote {
+    transition: none;
   }
 }

@@ -1,24 +1,21 @@
 import { Component, computed, input } from '@angular/core';
 import { statutLabel, statutTone } from '../util/format';
 
-/** Pastille colorée pour un statut : <app-status value="ACCEPTE" /> */
+/** Statut : un point de couleur et le mot : <app-status value="ACCEPTE" /> */
 @Component({
   selector: 'app-status',
   template: `<span class="status" [class]="tone()">{{ label() }}</span>`,
   styles: `
-    .status {
-      display: inline-block;
-      padding: 0.15rem 0.6rem;
-      border-radius: 999px;
-      font: var(--mat-sys-label-medium);
-      white-space: nowrap;
-      background: #e8ecef;
-      color: #3c474d;
+    .status { white-space: nowrap; }
+    .status::before {
+      content: ''; display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: 0.45rem;
+      border-radius: 50%; background: #748791;
     }
-    .info { background: #d9e8fb; color: #0d4a87; }
-    .success { background: #d8f0de; color: #14592b; }
-    .warning { background: #fdebc8; color: #6d4300; }
-    .danger { background: #fbdcd9; color: #8c1d18; }
+    .info::before { background: var(--bleu); }
+    .success::before { background: var(--realise); }
+    .warning::before { background: var(--gencive); }
+    .danger { color: var(--alerte); }
+    .danger::before { background: var(--alerte); }
   `,
 })
 export class StatusBadge {

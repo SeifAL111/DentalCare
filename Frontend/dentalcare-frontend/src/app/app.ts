@@ -1,30 +1,43 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatToolbarModule } from '@angular/material/toolbar';
-import { filter, map } from 'rxjs';
+import { filter } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
 import { SERVICE_PAGES } from './shared/models/service-pages';
 
+/** Les pages des microservices, rangées selon le travail de la clinique. */
+const MENU = [
+  { titre: 'Agenda', cles: ['a-planifier', 'rendez-vous', 'fauteuils'] },
+  { titre: 'Soins', cles: ['dossiers', 'actes'] },
+  { titre: 'Suivi', cles: ['suivis', 'suivis-en-alerte', 'protocoles'] },
+  { titre: 'Laboratoire', cles: ['protheses', 'protheses-en-retard', 'laboratoires'] },
+  { titre: 'Coordination', cles: ['propositions', 'audit'] },
+].map(({ titre, cles }) => ({ titre, pages: cles.map((cle) => SERVICE_PAGES.find((page) => page.key === cle)!) }));
+
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatToolbarModule, MatButtonModule, MatMenuModule],
+  imports: [NgTemplateOutlet, RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatMenuModule],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
   protected readonly auth = inject(AuthService);
-  protected readonly pages = SERVICE_PAGES;
-  /** Le menu « Services » n'est pas un lien : on le colore à la main. */
-  protected readonly onService = toSignal(
-    inject(Router).events.pipe(
-      filter((event) => event instanceof NavigationEnd),
-      map((event) => event.urlAfterRedirects.startsWith('/services')),
-    ),
-  );
+  protected readonly menu = MENU;
   protected readonly copied = signal(false);
+  /** Téléphone : le menu s'ouvre par-dessus la page. */
+  protected readonly menuOuvert = signal(false);
+
+  constructor() {
+    inject(Router)
+      .events.pipe(filter((event) => event instanceof NavigationEnd), takeUntilDestroyed())
+      .subscribe(() => {
+        this.menuOuvert.set(false);
+        window.scrollTo?.(0, 0);
+      });
+  }
 
   protected retry(): void {
     window.location.reload();

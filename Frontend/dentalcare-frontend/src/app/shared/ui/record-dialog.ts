@@ -69,7 +69,7 @@ interface Dossier {
   `,
   styles: `
     mat-dialog-content { color: var(--mat-sys-on-surface); }
-    h3 { margin: 1.25rem 0 0.25rem; font: var(--mat-sys-title-medium); }
+    h3 { margin: 1.25rem 0 0.25rem; font-size: 1.125rem; }
     ul { list-style: none; margin: 0; padding: 0; }
     li { padding: 0.6rem 0; border-top: 1px solid var(--mat-sys-outline-variant); }
   `,

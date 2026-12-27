@@ -6,7 +6,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { AuthService } from '../../core/auth/auth.service';
 import { ApiClient } from '../../core/services/api-client';
 import { describeHttpError } from '../../core/services/http-error';
@@ -28,7 +27,7 @@ const FORMULAIRES = { acte: ActeDialog, reponse: ReponseDialog, verification: Ve
 /** Affiche en tableau la réponse JSON d'un endpoint GET d'un microservice. */
 @Component({
   selector: 'app-resource-list',
-  imports: [RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, StatusBadge],
+  imports: [RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, StatusBadge],
   template: `
     @if (page(); as p) {
       <header class="page-header">
@@ -44,8 +43,8 @@ const FORMULAIRES = { acte: ActeDialog, reponse: ReponseDialog, verification: Ve
         </div>
       </header>
 
-      @if (loading()) {
-        <mat-progress-bar mode="indeterminate" aria-label="Chargement" />
+      @if (loading() && rows().length === 0) {
+        <div class="attente" role="status" aria-label="Chargement"></div>
       }
       @if (done()) {
         <p class="notice" role="status">{{ done() }}</p>
@@ -110,7 +109,7 @@ const FORMULAIRES = { acte: ActeDialog, reponse: ReponseDialog, verification: Ve
           </table>
         </div>
       } @else if (!loading() && !error()) {
-        <p class="notice muted">{{ p.empty }}</p>
+        <p class="notice vide">{{ p.empty }}</p>
       }
       <p class="source">{{ p.service }} · <code>GET {{ p.path }}</code> via l'API Gateway</p>
     } @else {
@@ -121,7 +120,9 @@ const FORMULAIRES = { acte: ActeDialog, reponse: ReponseDialog, verification: Ve
   styles: `
     .row-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .row-actions button { white-space: nowrap; }
-    .search { width: min(100%, 340px); margin: 0.25rem 0 1rem; }
+    @media (min-width: 961px) { td .row-actions { flex-wrap: nowrap; } }
+    td .row-actions { --mat-button-outlined-container-height: 36px; --mat-button-outlined-horizontal-padding: 12px; }
+    .search { width: min(100%, 340px); margin-bottom: 1rem; }
   `,
 })
 export class ResourceList {
@@ -189,7 +190,11 @@ export class ResourceList {
   /** Le formulaire se ferme avec un message si l'enregistrement a réussi. */
   protected openForm(button: FormButton, row?: Row): void {
     this.dialog
-      .open<unknown, Row | undefined, string>(FORMULAIRES[button.form], { data: row, width: '480px' })
+      .open<unknown, Row | undefined, string>(FORMULAIRES[button.form], {
+        data: row,
+        width: button.form === 'acte' ? '760px' : '480px', // l'arcade a besoin de place
+        maxWidth: '95vw',
+      })
       .afterClosed()
       .subscribe((message) => {
         if (message) {

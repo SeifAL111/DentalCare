@@ -10,7 +10,7 @@ const STATUTS: Record<string, [label: string, tone: Tone]> = {
   ACCEPTE: ['Accepté', 'success'],
   EN_COURS: ['En cours', 'info'],
   TERMINE: ['Terminé', 'success'],
-  ABANDONNE: ['Abandonné', 'danger'],
+  ABANDONNE: ['Abandonné', 'neutral'],
   // Étapes
   PLANIFIEE: ['Planifiée', 'neutral'],
   EN_ATTENTE_CICATRISATION: ['Cicatrisation', 'warning'],
@@ -22,7 +22,7 @@ const STATUTS: Record<string, [label: string, tone: Tone]> = {
   // Rendez-vous
   CONFIRME: ['Confirmé', 'success'],
   DEPLACE: ['Déplacé', 'neutral'],
-  ANNULE: ['Annulé', 'danger'],
+  ANNULE: ['Annulé', 'neutral'],
   ABSENT: ['Absent', 'warning'],
   // Dossier médical (allergies)
   RENSEIGNEES: ['Allergies connues', 'warning'],
