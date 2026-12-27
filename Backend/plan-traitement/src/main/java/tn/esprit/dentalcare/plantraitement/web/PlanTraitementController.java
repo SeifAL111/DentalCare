@@ -108,7 +108,7 @@ public class PlanTraitementController {
 
     @PatchMapping("/{id}/accepter")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    @Operation(summary = "Accept quotation (PROPOSE → ACCEPTE). Saga will be added in S7.")
+    @Operation(summary = "Accept quotation (PROPOSE → ACCEPTE). Starts the Saga with Agenda and Laboratoire (RabbitMQ).")
     public PlanResponse accepter(@PathVariable Long id) {
         return service.accepter(id);
     }
