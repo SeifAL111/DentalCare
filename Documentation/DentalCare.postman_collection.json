@@ -1,0 +1,640 @@
+{
+  "info": {
+    "name": "DentalCare",
+    "description": "Toutes les requêtes passent par l'API Gateway. Lancer les dossiers dans l'ordre : « Connexion » enregistre les tokens. Comptes de démonstration du projet uniquement.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "gateway",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "keycloak",
+      "value": "http://localhost:8180"
+    },
+    {
+      "key": "client_secret",
+      "value": "dentalcare-gateway-secret"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "token_amine",
+      "value": ""
+    },
+    {
+      "key": "planId",
+      "value": ""
+    },
+    {
+      "key": "etapeId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Connexion",
+      "item": [
+        {
+          "name": "Token de ahmed (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": "{{keycloak}}/realms/dentalcare/protocol/openid-connect/token",
+            "description": "Le token est enregistré dans la variable « token ». Il expire : relancer cette requête après un 401.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "dentalcare-gateway"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{client_secret}}"
+                },
+                {
+                  "key": "username",
+                  "value": "ahmed"
+                },
+                {
+                  "key": "password",
+                  "value": "ahmed123"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Token de amine (user)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token_amine\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": "{{keycloak}}/realms/dentalcare/protocol/openid-connect/token",
+            "description": "Le token est enregistré dans la variable « token_amine ». Il expire : relancer cette requête après un 401.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "dentalcare-gateway"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{client_secret}}"
+                },
+                {
+                  "key": "username",
+                  "value": "amine"
+                },
+                {
+                  "key": "password",
+                  "value": "amine123"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Sécurité",
+      "item": [
+        {
+          "name": "Sans token : 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/plans",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Avec un token : 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/plans"
+          },
+          "response": []
+        },
+        {
+          "name": "amine supprime : 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/api/actes-catalogue/DETARTRAGE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_amine}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "DELETE est réservé au rôle admin. Rien n'est supprimé."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Scénario principal",
+      "item": [
+        {
+          "name": "Catalogue des actes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/actes-catalogue"
+          },
+          "response": []
+        },
+        {
+          "name": "Dossier médical du patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/patient/patient-ahmed"
+          },
+          "response": []
+        },
+        {
+          "name": "Créer un plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Statut BROUILLON\", () => pm.expect(pm.response.json().statut).to.eql(\"BROUILLON\"));",
+                  "pm.collectionVariables.set(\"planId\", pm.response.json().id);",
+                  "pm.collectionVariables.set(\"etapeId\", pm.response.json().etapes[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/plans",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"patient-ahmed\",\n  \"etapes\": [\n    {\n      \"ordre\": 1,\n      \"acteCode\": \"DETARTRAGE\"\n    },\n    {\n      \"ordre\": 2,\n      \"acteCode\": \"POSE_COURONNE\",\n      \"dent\": 26\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Proposer le plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Statut PROPOSE\", () => pm.expect(pm.response.json().statut).to.eql(\"PROPOSE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/plans/{{planId}}/proposer"
+          },
+          "response": []
+        },
+        {
+          "name": "Devis",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/plans/{{planId}}/devis"
+          },
+          "response": []
+        },
+        {
+          "name": "Accepter le plan : 202",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 202\", () => pm.response.to.have.status(202));",
+                  "pm.test(\"Statut ACCEPTE\", () => pm.expect(pm.response.json().statut).to.eql(\"ACCEPTE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/plans/{{planId}}/accepter",
+            "description": "Publie plan.accepte dans RabbitMQ : l'agenda et le laboratoire réagissent seuls."
+          },
+          "response": []
+        },
+        {
+          "name": "L'agenda a reçu les actes à planifier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Le plan est dans la liste\", () => pm.expect(pm.response.json().some(a => String(a.planId) === String(pm.collectionVariables.get(\"planId\")))).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/rdv/a-planifier",
+            "description": "Si le plan n'y est pas encore, attendre une seconde et relancer."
+          },
+          "response": []
+        },
+        {
+          "name": "Le laboratoire a reçu la commande",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Une commande pour ce plan\", () => pm.expect(pm.response.json().some(c => String(c.planId) === String(pm.collectionVariables.get(\"planId\")))).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/protheses"
+          },
+          "response": []
+        },
+        {
+          "name": "Commencer les soins",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Statut EN_COURS\", () => pm.expect(pm.response.json().statut).to.eql(\"EN_COURS\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/plans/{{planId}}/demarrer"
+          },
+          "response": []
+        },
+        {
+          "name": "Réaliser la première étape : facture",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{gateway}}/api/plans/{{planId}}/etapes/{{etapeId}}/realiser"
+          },
+          "response": []
+        },
+        {
+          "name": "Factures du plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/plans/{{planId}}/factures"
+          },
+          "response": []
+        },
+        {
+          "name": "Propositions de la coordination",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/propositions"
+          },
+          "response": []
+        },
+        {
+          "name": "Abandonner le plan (fin du test)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Statut ABANDONNE\", () => pm.expect(pm.response.json().statut).to.eql(\"ABANDONNE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/plans/{{planId}}/abandonner",
+            "description": "Le laboratoire annule la commande et l'agenda retire l'acte : la collection peut être relancée."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Erreurs (Problem Details)",
+      "item": [
+        {
+          "name": "Champs invalides : 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Format Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  pm.expect(pm.response.json().title).to.eql(\"Requête invalide\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/plans",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"\",\n  \"etapes\": [\n    {\n      \"ordre\": 0,\n      \"acteCode\": \"DEVIT\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Identifiant qui n'est pas un nombre : 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Format Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  pm.expect(pm.response.json().title).to.eql(\"Requête invalide\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/plans/abc"
+          },
+          "response": []
+        },
+        {
+          "name": "Plan inconnu : 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Format Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  pm.expect(pm.response.json().title).to.eql(\"Ressource introuvable\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/plans/999999"
+          },
+          "response": []
+        },
+        {
+          "name": "Accepter un plan abandonné : 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Format Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  pm.expect(pm.response.json().title).to.eql(\"Conflit\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/plans/{{planId}}/accepter",
+            "description": "À lancer après le scénario principal."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

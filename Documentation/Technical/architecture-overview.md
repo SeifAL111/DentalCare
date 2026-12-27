@@ -19,7 +19,7 @@ Microservices ── RabbitMQ ───→ the other service can react later
 | S6 | OpenFeign between services, with a Resilience4j circuit breaker | `client` package of odontogramme, suivi, agenda, coordination |
 | S7 | RabbitMQ: 8 business events, and a Saga with undo | `messaging` package of the services |
 | S8 | Keycloak: token required, `admin` role to delete | `keycloak/`, `Backend/api-gateway` |
-| S9 | Docker image per service, one `docker-compose.yml` | `Dockerfile` of each service |
+| S9 | Docker image per service, one `Backend/docker-compose.yml` | `Dockerfile` of each service |
 | – | Shared configuration | `Backend/config-server` |
 
 The table of events (who sends, who receives, which queue) and the Saga are in the [README](../../README.md), part "Architecture".

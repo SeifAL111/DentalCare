@@ -1,7 +1,7 @@
 # Keycloak — realm `dentalcare` (chapitre 8)
 
 `dentalcare-realm.json` est importé automatiquement au démarrage de Keycloak
-(`docker compose up`, option `--import-realm`). Console : http://localhost:8180 (admin / admin).
+(`docker compose up`, option `--import-realm`). `Documentation/dentalcare-realm.json` en est une copie, à refaire après chaque changement. Console : http://localhost:8180 (admin / admin).
 
 | Élément | Valeur |
 |---|---|
