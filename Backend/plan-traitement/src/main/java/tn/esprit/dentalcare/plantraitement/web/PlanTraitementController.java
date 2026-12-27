@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -94,6 +95,7 @@ public class PlanTraitementController {
     }
 
     @DeleteMapping("/{id}/etapes/{etapeId}")
+    @PreAuthorize("hasRole('admin')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Delete a step from a draft plan")
     public void deleteEtape(@PathVariable Long id, @PathVariable Long etapeId) {
@@ -157,6 +159,7 @@ public class PlanTraitementController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('admin')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Delete draft plan only")
     public void delete(@PathVariable Long id) {
