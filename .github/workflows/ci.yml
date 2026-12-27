@@ -1,0 +1,67 @@
+# À chaque push et à chaque pull request : tests des services, puis tests et build du front-end.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un nouveau push sur la même branche arrête la vérification précédente
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Tests ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      # Un service en échec n'arrête pas les autres : chacun a son résultat
+      fail-fast: false
+      matrix:
+        service:
+          - api-gateway
+          - eureka-server
+          - config-server
+          - dossier-medical
+          - plan-traitement
+          - agenda-clinique
+          - odontogramme-actes
+          - laboratoire-protheses
+          - suivi-postoperatoire
+          - coordination-intelligente
+    defaults:
+      run:
+        working-directory: Backend/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+          cache-dependency-path: Backend/${{ matrix.service }}/pom.xml
+      # H2 en mémoire : ni base de données, ni RabbitMQ, ni Keycloak à lancer
+      - run: mvn -B -ntp verify
+
+  frontend:
+    name: Tests et build du front-end
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Frontend/dentalcare-frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Frontend/dentalcare-frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx ng test --watch=false
+      - run: npx ng build
