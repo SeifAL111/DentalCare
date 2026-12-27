@@ -38,6 +38,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 /** De vraies requêtes HTTP vers un faux odontogramme : dent présente, dent absente, service en panne ou trop lent. */
 @SpringBootTest(properties = {"eureka.client.enabled=false", "spring.rabbitmq.listener.simple.auto-startup=false",
+        "spring.security.oauth2.client.provider.keycloak.token-uri=http://localhost:1/token", // jamais le vrai Keycloak
         "spring.cloud.openfeign.client.config.default.readTimeout=400"})
 @DirtiesContext
 class OdontogrammeFeignTest {

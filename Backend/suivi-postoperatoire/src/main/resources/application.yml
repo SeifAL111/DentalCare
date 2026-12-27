@@ -62,6 +62,8 @@ dentalcare:
   rabbitmq:
     exchange: dentalcare.plan.events
 
+# Les mesures du circuit breaker apportent aussi le module « bulkhead », inutile ici : il ferait perdre le token de l'utilisateur
+spring.cloud.circuitbreaker.bulkhead.resilience4j.enabled: false
 spring.cloud.openfeign.client.config.default.connectTimeout: 2000
 spring.cloud.openfeign.client.config.default.readTimeout: 4000
 
@@ -81,7 +83,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health,info,metrics,prometheus
   endpoint:
     health:
       show-details: always

@@ -26,6 +26,8 @@ class SecurityRulesTest {
         "GET,    /docs/dossier-medical/api/dossiers,      401",
         "DELETE, /docs/plan-traitement/api/plans/1,       401",
         "GET,    /docs/plan-traitement/h2-console,        401",
+        "GET,    /actuator/prometheus,                    401",
+        "GET,    /docs/plan-traitement/actuator/prometheus, 401",
         "GET,    /actuator/health,                        200"
     })
     void sansToken(String methode, String chemin, int attendu) throws Exception {
