@@ -37,7 +37,7 @@ docker compose down        # stop (add -v to also delete the databases)
 
 In Docker, Odontogramme and Suivi use **MySQL**, and the five other services use **PostgreSQL**. Each service has its own database, and the data survives a restart.
 
-The 7 services publish no port: they are only reachable through the gateway, with a token. Swagger for all of them: http://localhost:8080/swagger-ui.html (in the app, open the user menu, choose "Copier le token", then paste it in "Authorize").
+The 7 services publish no port: they are only reachable through the gateway, with a token. Swagger for all of them: http://localhost:8080/swagger-ui.html (in the app, click your name at the bottom of the left menu, choose "Copier le token", then paste it in "Authorize").
 
 `docker/postgres/init.sql` only runs on an empty volume. If your `postgres` volume is older, create the missing databases once:
 
@@ -210,7 +210,11 @@ npm start
 ```
 
 You are sent to the Keycloak login page first. The app then calls only the gateway, with your token.
-Screens: treatment plans (create, propose, accept, realise steps, invoices), act catalog, and read-only pages for the other services.
+Screens: home (what needs attention, patients in treatment, next appointments), treatment plans, act catalog, and one page per list of the other services (left menu, under "Services").
+
+The dental arch (`features/odontogram/arcade-dentaire.ts`) is an SVG of the 32 teeth with their FDI numbers. It reads `GET /api/odontogrammes/{patientId}` and adds the steps of the plans. It is used on the home page, on a plan, in "Nouveau plan" and in "Enregistrer un acte". Click a tooth, or use Tab, the arrow keys and Enter. The font and the drawings are in the project, so the page works without Internet.
+
+The login page is a Keycloak theme: `keycloak/themes/dentalcare` (our CSS on top of the built-in theme).
 
 ## Second instance (load balancing demo)
 

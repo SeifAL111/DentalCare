@@ -78,7 +78,7 @@ The gateway needs a moment to see the services in Eureka.
 
 ## 1b. The events, on the web page
 
-Open `http://localhost:4200` and sign in. No command is needed. All the pages are in the menu "Services", except the plans ("Plans de traitement"). An event takes about one second: click "Actualiser" if the page was already open.
+Open `http://localhost:4200` and sign in. No command is needed. All the pages are in the left menu under "Services", except the plans ("Plans de traitement"). On a small window, click "Menu" first. An event takes about one second: click "Actualiser" if the page was already open.
 
 Before the demo, "Plans de traitement" → "Nouveau plan": patient `patient-ahmed`, step 1 "Dévitalisation", step 2 "Pose de couronne", the same tooth for both. Take a tooth that has no act yet in "Actes réalisés" (for example 26). Use `patient-ahmed`: this patient signed the consent for the root canal. For another patient, the act can be refused with "Consentement signé obligatoire", which is also a rule worth showing.
 
