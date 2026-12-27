@@ -21,7 +21,7 @@ Needs Docker Desktop only. The first build takes several minutes (Maven and npm 
 
 ```bash
 cd "/Users/ahmedbejaoui/Desktop/projet awd/DentalCare"
-docker compose up -d --build
+docker compose up -d --build      # works from Backend/ too: the services are in Backend/docker-compose.yml
 docker compose ps          # wait until the services are running
 docker compose logs -f plan-traitement   # follow one service
 docker compose down        # stop (add -v to also delete the databases)
@@ -138,7 +138,9 @@ Keycloak (security, realm `dentalcare`, see [keycloak/README.md](keycloak/README
 
 Actuator (each service): `health` with details, `info` and `metrics` (`metrics` needs a token). Eureka receives the real health: a service whose database is down becomes `DOWN` (up to about one minute later). RabbitMQ, the config server and Keycloak do not count, because the service still answers without them.
 
-Docker: one Dockerfile per service, `docker-compose.yml` at the root (see above).
+Docker: one Dockerfile per service, and `Backend/docker-compose.yml`. The `docker-compose.yml` at the root only includes it, so the same command works from both folders.
+
+Errors: Plan de Traitement, Coordination and Dossier Médical answer with Problem Details (RFC 9457, `application/problem+json`): `type`, `title`, `status`, `detail`, `instance`.
 
 ## Ports
 
@@ -154,6 +156,13 @@ Docker: one Dockerfile per service, `docker-compose.yml` at the root (see above)
 | Suivi Post-opératoire | 8086 |
 | Coordination Intelligente | 8087 |
 | Angular frontend | 4200 |
+| Config server | 8888 |
+| Keycloak | 8180 |
+| RabbitMQ (messages / console) | 5672 / 15672 |
+| MySQL | 3306 |
+| PostgreSQL | 5432 |
+
+In Docker, the 7 services and the config server publish no port on the computer.
 
 ## How to launch
 
@@ -238,6 +247,10 @@ For CRUD/Swagger demos, keep second H2 instances **closed**.
 Labo + Coordination share PostgreSQL → two instances are fine.  
 Show Eureka `(2)` for the load-balancing story, then stop the extras before CRUD.
 
+## Test with Postman
+
+Import `Documentation/DentalCare.postman_collection.json`, then run the folders in order. "1. Connexion" stores the tokens of `ahmed` and `amine` in variables. The other folders show 401, 403, the main scenario and the Problem Details errors. The scenario creates one plan and abandons it at the end.
+
 ## Quick checks
 
 | Check | URL |
@@ -269,6 +282,24 @@ Full teacher walkthrough (reads, Feign 409 proofs, proposition approval): see **
 
 Do **not** approve proposition **4** until you are in front of the teacher.
 
+## Écarts par rapport à la conception de la validation 1
+
+Conception : `Documentation/DentalCare_Dossier_Technique_Conception.pdf`. Les 7 microservices et leur découpage n'ont pas changé.
+
+| Prévu | Réalisé | Raison |
+|---|---|---|
+| 3 agents IA (Spring AI, Ollama, pgvector) | Règles fixes : un événement crée une proposition, une personne l'approuve ou la refuse | Noyau livré d'abord. La validation humaine et le journal d'audit prévus sont conservés |
+| 5 rôles : PATIENT, DENTISTE, ASSISTANT, PROTHESISTE, ADMIN | 2 rôles : `admin` et `user` | L'application est utilisée par l'équipe de la clinique. Les 2 rôles suffisent pour montrer 401 et 403, comme en atelier |
+| Règles liées à un rôle (ordonnance et clôture d'un suivi par le dentiste, un prothésiste limité à son laboratoire) | Tout utilisateur connecté peut le faire ; seule la suppression demande `admin` | Conséquence des 2 rôles |
+| H2 pour Dossier Médical, Plan et Agenda | PostgreSQL dans Docker, H2 pour les tests et le lancement avec Maven | H2 en mémoire perd les données au redémarrage |
+| OpenFeign : le Plan lit l'état des dents dans l'Odontogramme | Non fait côté service : le front-end affiche l'odontogramme à côté du plan | Le plan garde seulement le numéro de la dent ; l'odontogramme refuse déjà un acte incompatible |
+| Saga : l'agenda planifie les séances tout seul | L'agenda reçoit la liste des actes à planifier, une personne choisit le créneau | Le patient doit être d'accord avec l'heure |
+| Saga : annulation si la planification ou la commande échoue | Annulation si aucun laboratoire n'accepte la commande | La planification n'est plus automatique, donc elle ne peut plus échouer dans la Saga |
+| E-mail et SMS, prestataire de paiement externe | Absents. Le devis, l'échéancier et les factures existent | Services externes payants, hors du sujet du module |
+| Bonus : dictée vocale | Non faite | Bonus |
+
+Ajouts qui n'étaient pas prévus : un config-server, un circuit breaker sur tous les appels OpenFeign, l'appel OpenFeign de la Coordination vers l'Agenda pour déplacer un rendez-vous, des événements d'annulation (`plan.abandonne`, `plan.acceptation.annulee`, `prothese.commande.refusee`) et une queue pour les messages en erreur.
+
 ## Project layout
 
 ```text
@@ -283,12 +314,17 @@ DentalCare/
 │   ├── laboratoire-protheses/
 │   ├── suivi-postoperatoire/
 │   ├── coordination-intelligente/
-│   └── config-server/
+│   ├── config-server/
+│   └── docker-compose.yml   (all the containers)
 ├── Frontend/dentalcare-frontend/
 ├── keycloak/          (realm export, imported by Docker)
 ├── docker/            (database init scripts)
-├── docker-compose.yml
+├── docker-compose.yml       (includes Backend/docker-compose.yml)
 ├── Documentation/
+│   ├── Diagrams/            (final architecture and sequence diagrams)
+│   ├── DentalCare.postman_collection.json
+│   ├── dentalcare-realm.json (copy of the Keycloak realm)
+│   └── Presentation/
 ├── README.md
 └── README-DEMO.md
 ```
