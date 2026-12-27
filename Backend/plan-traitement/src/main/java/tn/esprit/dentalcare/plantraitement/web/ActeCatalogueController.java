@@ -1,6 +1,7 @@
 package tn.esprit.dentalcare.plantraitement.web;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -32,12 +33,15 @@ public class ActeCatalogueController {
 
     @GetMapping
     @Operation(summary = "List procedure catalogue")
+    @ApiResponse(responseCode = "200", description = "Catalogue complet")
     public List<ActeCatalogueResponse> findAll() {
         return service.findAll();
     }
 
     @GetMapping("/{code}")
     @Operation(summary = "Get one catalogue entry")
+    @ApiResponse(responseCode = "200", description = "Acte trouvé")
+    @ApiResponse(responseCode = "404", description = "Acte absent du catalogue")
     public ActeCatalogueResponse findOne(@PathVariable String code) {
         return service.findByCode(code);
     }
@@ -45,12 +49,18 @@ public class ActeCatalogueController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Create catalogue entry")
+    @ApiResponse(responseCode = "201", description = "Acte ajouté")
+    @ApiResponse(responseCode = "400", description = "Champ manquant ou invalide")
+    @ApiResponse(responseCode = "409", description = "Ce code existe déjà")
     public ActeCatalogueResponse create(@Valid @RequestBody ActeCatalogueRequest request) {
         return service.create(request);
     }
 
     @PutMapping("/{code}")
     @Operation(summary = "Update catalogue entry")
+    @ApiResponse(responseCode = "200", description = "Acte modifié")
+    @ApiResponse(responseCode = "400", description = "Champ manquant ou invalide")
+    @ApiResponse(responseCode = "404", description = "Acte absent du catalogue")
     public ActeCatalogueResponse update(
             @PathVariable String code,
             @Valid @RequestBody ActeCatalogueRequest request) {
@@ -61,6 +71,9 @@ public class ActeCatalogueController {
     @PreAuthorize("hasRole('admin')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Delete catalogue entry")
+    @ApiResponse(responseCode = "204", description = "Acte supprimé")
+    @ApiResponse(responseCode = "403", description = "Réservé au rôle admin")
+    @ApiResponse(responseCode = "404", description = "Acte absent du catalogue")
     public void delete(@PathVariable String code) {
         service.delete(code);
     }
