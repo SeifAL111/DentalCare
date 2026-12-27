@@ -97,13 +97,13 @@ describe('ResourceList', () => {
       expect(boutons().map((b) => b.textContent?.trim())).toEqual(['Approuver', 'Refuser']);
     });
 
-    it('est envoyée au nom de l’utilisateur connecté, une seule fois', async () => {
+    it('est envoyée une seule fois, sans nom : le service le lit dans le token', async () => {
       await ouvrir(true);
       boutons()[0].click();
       fixture.detectChanges();
       expect(boutons().every((b) => b.disabled)).toBe(true);
       const requete = http.expectOne((r) => r.method === 'PATCH');
-      expect(requete.request.url).toContain('/api/propositions/1/approuver?decidePar=ahmed');
+      expect(requete.request.url).toMatch(/\/api\/propositions\/1\/approuver$/);
       requete.flush({});
       http.expectOne((r) => r.method === 'GET').flush([]);
       await stable();

@@ -6,7 +6,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { AuthService } from '../../core/auth/auth.service';
 import { ApiClient } from '../../core/services/api-client';
 import { describeHttpError } from '../../core/services/http-error';
 import { ReponseDialog } from '../../features/follow-up/reponse-dialog';
@@ -130,7 +129,6 @@ const FORMULAIRES = { acte: ActeDialog, reponse: ReponseDialog, verification: Ve
 export class ResourceList {
   private readonly api = inject(ApiClient);
   private readonly dialog = inject(MatDialog);
-  private readonly user = inject(AuthService).username;
   private readonly title = inject(Title);
   private request?: Subscription;
 
@@ -223,7 +221,7 @@ export class ResourceList {
     this.busy.set(true);
     this.done.set('');
     this.error.set('');
-    this.api.patch(action.path(row['id'], this.user()), {}).subscribe({
+    this.api.patch(action.path(row['id']), {}).subscribe({
       next: () => {
         this.busy.set(false);
         this.done.set(action.done);

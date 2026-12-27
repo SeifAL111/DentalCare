@@ -4,6 +4,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -56,9 +58,8 @@ public class PropositionController {
     @ApiResponse(responseCode = "404", description = "Proposition introuvable")
     @ApiResponse(responseCode = "409", description = "Déjà décidée, ou déplacement refusé par l'agenda")
     @ApiResponse(responseCode = "503", description = "Agenda indisponible : la proposition reste en attente")
-    public PropositionResponse approuver(@PathVariable Long id,
-                                         @RequestParam(defaultValue = "praticien-moreau") String decidePar) {
-        return service.decider(id, StatutProposition.APPROUVEE, decidePar);
+    public PropositionResponse approuver(@PathVariable Long id, Authentication connecte) {
+        return service.decider(id, StatutProposition.APPROUVEE, utilisateur(connecte));
     }
 
     @PatchMapping("/{id}/rejeter")
@@ -66,8 +67,16 @@ public class PropositionController {
     @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
     @ApiResponse(responseCode = "404", description = "Proposition introuvable")
     @ApiResponse(responseCode = "409", description = "Déjà décidée")
-    public PropositionResponse rejeter(@PathVariable Long id,
-                                       @RequestParam(defaultValue = "praticien-moreau") String decidePar) {
-        return service.decider(id, StatutProposition.REJETEE, decidePar);
+    public PropositionResponse rejeter(@PathVariable Long id, Authentication connecte) {
+        return service.decider(id, StatutProposition.REJETEE, utilisateur(connecte));
+    }
+
+    /** Qui décide : le nom vient du token Keycloak, jamais de la requête. */
+    private static String utilisateur(Authentication connecte) {
+        if (connecte instanceof JwtAuthenticationToken jeton) {
+            String nom = jeton.getToken().getClaimAsString("preferred_username");
+            return nom != null ? nom : jeton.getName();
+        }
+        return "inconnu"; // service lancé sans Keycloak
     }
 }

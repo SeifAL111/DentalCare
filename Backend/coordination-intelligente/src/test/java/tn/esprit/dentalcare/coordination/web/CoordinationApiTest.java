@@ -46,7 +46,7 @@ class CoordinationApiTest {
         mvc.perform(patch("/api/propositions/" + id + "/approuver"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.statut").value("APPROUVEE"))
-                .andExpect(jsonPath("$.decidePar").value("praticien-moreau"));
+                .andExpect(jsonPath("$.decidePar").value("inconnu"));
 
         mvc.perform(patch("/api/propositions/" + id + "/approuver"))
                 .andExpect(status().isConflict());

@@ -4,8 +4,12 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.Filter;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -60,6 +65,27 @@ class SecurityConfigTest {
     @Test
     void avecUnTokenValideLeServiceRepond() throws Exception {
         mvc.perform(get("/api/propositions").header("Authorization", "Bearer user")).andExpect(status().isOk());
+    }
+
+    /** Le nom vient du token (preferred_username) : un autre nom dans l'adresse est ignoré. */
+    @Test
+    void celuiQuiDecideEstLUtilisateurDuToken() throws Exception {
+        doReturn(Jwt.withTokenValue("jeton").header("alg", "RS256").subject("id-keycloak")
+                .claim("preferred_username", "amine").build()).when(decodeur).decode("amine");
+        for (String decision : List.of("approuver", "rejeter")) {
+            String cree = mvc.perform(post("/api/propositions").header("Authorization", "Bearer amine")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"patientId\":\"P\",\"serviceCible\":\"AGENDA\",\"titre\":\"T\",\"description\":\"D\"}"))
+                    .andReturn().getResponse().getContentAsString();
+            int id = JsonPath.read(cree, "$.id");
+            mvc.perform(patch("/api/propositions/" + id + "/" + decision + "?decidePar=quelqu-un-d-autre")
+                            .header("Authorization", "Bearer amine"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.decidePar").value("amine"));
+            mvc.perform(get("/api/audit").header("Authorization", "Bearer amine"))
+                    .andExpect(jsonPath("$[?(@.propositionId == " + id + " && @.acteur == 'amine')]").exists())
+                    .andExpect(jsonPath("$[?(@.acteur == 'quelqu-un-d-autre')]").doesNotExist());
+        }
     }
 
     @Test

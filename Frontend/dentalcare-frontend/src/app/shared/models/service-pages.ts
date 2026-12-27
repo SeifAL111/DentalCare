@@ -13,8 +13,8 @@ export interface RowAction {
   label: string;
   /** Statuts dans lesquels le bouton est proposé. */
   statut: string | string[];
-  /** Adresse appelée ; user = utilisateur connecté (Keycloak). */
-  path: (id: unknown, user: string) => string;
+  /** Adresse appelée. Le service lit l'utilisateur dans le token. */
+  path: (id: unknown) => string;
   title: string;
   text: string;
   done: string;
@@ -255,12 +255,12 @@ export const SERVICE_PAGES: ServicePage[] = [
     empty: 'Aucune proposition.',
     actions: [
       {
-        label: 'Approuver', statut: 'EN_ATTENTE', path: (id, user) => `/api/propositions/${id}/approuver?decidePar=${encodeURIComponent(user)}`,
+        label: 'Approuver', statut: 'EN_ATTENTE', path: (id) => `/api/propositions/${id}/approuver`,
         title: 'Approuver cette proposition ?', text: "La décision est définitive et inscrite dans le journal d'audit.",
         done: 'Proposition approuvée.',
       },
       {
-        label: 'Refuser', statut: 'EN_ATTENTE', path: (id, user) => `/api/propositions/${id}/rejeter?decidePar=${encodeURIComponent(user)}`,
+        label: 'Refuser', statut: 'EN_ATTENTE', path: (id) => `/api/propositions/${id}/rejeter`,
         title: 'Refuser cette proposition ?', text: "La décision est définitive et inscrite dans le journal d'audit.",
         done: 'Proposition refusée.',
       },
