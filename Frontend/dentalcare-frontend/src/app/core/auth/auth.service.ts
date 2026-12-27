@@ -2,8 +2,13 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import Keycloak from 'keycloak-js';
 import { KEYCLOAK_SETTINGS } from './keycloak-config';
 
-/** Client du rôle dans Keycloak (rôles admin / user lus par la Gateway). */
+/** Client des rôles dans Keycloak, lus par la Gateway et les services. */
 const ROLES_CLIENT = 'dentalcare-gateway';
+
+const ROLES = [
+  ['admin', 'Administrateur'], ['dentiste', 'Dentiste'], ['assistant', 'Assistant'],
+  ['prothesiste', 'Prothésiste'], ['patient', 'Patient'],
+] as const;
 
 /**
  * Authentification Keycloak (chapitre 8) : login par redirection (Authorization Code + PKCE),
@@ -17,6 +22,11 @@ export class AuthService {
   readonly username = signal<string>('');
   readonly roles = signal<string[]>([]);
   readonly isAdmin = computed(() => this.roles().includes('admin'));
+  readonly isPatient = computed(() => this.roles().includes('patient'));
+  readonly isProthesiste = computed(() => this.roles().includes('prothesiste'));
+  /** Voit toute l'application. Un patient et un prothésiste ont seulement quelques pages. */
+  readonly isEquipe = computed(() => !this.isPatient() && !this.isProthesiste());
+  readonly roleLabel = computed(() => ROLES.find(([role]) => this.roles().includes(role))?.[1] ?? 'Utilisateur');
 
   /** Keycloak ne répond pas : l'application affiche un message au lieu d'une page blanche. */
   readonly unreachable = signal(false);

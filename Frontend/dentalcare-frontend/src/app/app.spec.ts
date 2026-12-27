@@ -25,4 +25,18 @@ describe('App', () => {
     expect(page.querySelector('main button')?.textContent?.trim()).toBe('Réessayer');
     expect(page.querySelector('nav')).toBeNull();
   });
+
+  const liens = (roles: string[]) => {
+    TestBed.inject(AuthService).roles.set(roles);
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('nav a')).map((a) => a.textContent?.trim());
+  };
+
+  it('le menu suit le rôle', () => {
+    expect(liens(['patient'])).toEqual(['Rendez-vous', 'Messages aux patients']);
+    expect(liens(['prothesiste'])).toEqual(['Commandes de prothèses', 'Prothèses en retard', 'Laboratoires']);
+    expect(liens(['user'])).toHaveLength(17);
+    expect(liens(['assistant'])).toContain('Accueil');
+  });
 });

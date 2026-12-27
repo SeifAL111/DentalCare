@@ -10,6 +10,7 @@ Une note courte par service, pour que chacun puisse expliquer le sien.
 - **Tout ou rien** : la méthode est `@Transactional`. Si une séance est impossible, l'exception annule toutes les réservations du plan. L'agenda publie alors `agenda.reservation.refusee`.
 - **Pas changé** : la réservation à la main, les tables, les verrous de `ReservationEngine`.
 - **Test à montrer** : `PlanificationTest`.
+- **Rôles** : dans `SecurityConfig`, un patient lit seulement `GET /api/rdv?patientId=lui`, un prothésiste n'a pas accès.
 
 ## plan-traitement (Ahmed) : demander la réservation, et l'annuler si elle échoue
 
@@ -17,3 +18,22 @@ Une note courte par service, pour que chacun puisse expliquer le sien.
 - **Comment** : `PATCH /api/plans/{id}/accepter?reserver=true`. Sans le paramètre, rien ne change.
 - **Le refus** : queue `plan.agenda`, `EvenementsListener.onAgendaEvent`, puis `refuserParAgenda`. Le plan revient à `PROPOSE`, avec le motif (`motifRefusAgenda`, une colonne ajoutée). Le laboratoire annule sa commande grâce à `plan.acceptation.annulee`.
 - **Test à montrer** : `EvenementsRecusTest.refusDeLAgenda_lAcceptationEstAnnulee_etLeLaboratoireEstPrevenu`.
+- **Rôles** : dans `SecurityConfig`, réaliser ou débloquer une étape demande `dentiste`, `user` ou `admin`. Un patient lit seulement `GET /api/plans?patientId=lui`.
+
+## Les 5 rôles : ce qui est commun à tous les services
+
+- **Pourquoi** : la conception prévoit PATIENT, DENTISTE, ASSISTANT, PROTHESISTE et ADMIN. Il y avait seulement `admin` et `user`.
+- **Comment** : Keycloak met les rôles dans le token. La Gateway les vérifie, puis chaque service les vérifie encore dans son `SecurityConfig`, car un appel peut ne pas passer par la Gateway.
+- **`sauf("patient", "prothesiste")`** veut dire : connecté, et sans ces rôles. Le compte de service des microservices n'a pas de rôle, donc il passe toujours.
+- **401** : pas de token, ou token faux. **403** : token correct, mais le rôle n'a pas ce droit.
+- **Pas changé** : supprimer demande toujours `admin`. `ahmed` et `amine` gardent leurs droits.
+- **Test à montrer** : `SecurityConfigTest.chaqueRoleASesDroits`, dans chaque service.
+
+| Service | Règle ajoutée |
+|---|---|
+| dossier-medical (Arij Yousfi) | Fermé au patient et au prothésiste |
+| odontogramme-actes (Ahmed Guesmi) | Un acte, une ordonnance ou une correction demande `dentiste`, `user` ou `admin` ; fermé au patient et au prothésiste |
+| suivi-postoperatoire (Youssef Ayachi) | Clôturer un suivi demande `dentiste`, `user` ou `admin` ; fermé au patient et au prothésiste |
+| laboratoire-protheses (Seifeddine Alaimi) | Ouvert au prothésiste, fermé au patient |
+| coordination-intelligente (toute l'équipe) | Un patient lit seulement `GET /api/notifications?patientId=lui` ; fermé au prothésiste |
+| api-gateway (toute l'équipe) | Les mêmes limites pour le patient et le prothésiste, avant les services. Aucune route n'a changé |

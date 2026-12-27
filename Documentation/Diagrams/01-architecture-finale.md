@@ -3,7 +3,7 @@
 ```mermaid
 flowchart TB
     front["Front-end Angular<br/>:4200"]
-    keycloak["Keycloak<br/>:8180<br/>rôles admin et user"]
+    keycloak["Keycloak<br/>:8180<br/>5 rôles + user"]
     gateway["API Gateway<br/>:8080<br/>vérifie le token"]
     eureka["Eureka<br/>:8761"]
     config["config-server<br/>configuration partagée"]

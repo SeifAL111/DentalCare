@@ -12,7 +12,7 @@ export function describeHttpError(err: unknown): string {
     case 401:
       return 'Session expirée, reconnectez-vous (401).';
     case 403:
-      return 'Action réservée au rôle admin (403).';
+      return 'Votre rôle ne permet pas cette action (403).';
     case 404:
       return 'Élément introuvable (404).';
     case 500: // la Gateway répond 500 tant qu'elle ne sait pas que le service est arrêté

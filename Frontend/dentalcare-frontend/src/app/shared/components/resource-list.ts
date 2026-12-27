@@ -6,6 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { AuthService } from '../../core/auth/auth.service';
 import { ApiClient } from '../../core/services/api-client';
 import { describeHttpError } from '../../core/services/http-error';
 import { MessageDialog } from '../../features/coordination/message-dialog';
@@ -36,7 +37,7 @@ const FORMULAIRES = { acte: ActeDialog, reponse: ReponseDialog, verification: Ve
           <p class="muted">{{ p.description }}</p>
         </div>
         <div class="row-actions">
-          @if (p.create; as create) {
+          @if (auth.isEquipe() && p.create; as create) {
             <button mat-flat-button type="button" (click)="openForm(create)">{{ create.label }}</button>
           }
           <button mat-stroked-button type="button" (click)="load(p.path)" [disabled]="loading()">Actualiser</button>
@@ -129,6 +130,7 @@ const FORMULAIRES = { acte: ActeDialog, reponse: ReponseDialog, verification: Ve
 })
 export class ResourceList {
   private readonly api = inject(ApiClient);
+  protected readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   private readonly title = inject(Title);
   private request?: Subscription;
@@ -145,7 +147,7 @@ export class ResourceList {
   protected readonly busy = signal(false);
   protected readonly hasActions = computed(() => {
     const p = this.page();
-    return !!(p?.booking || p?.record || p?.actions || p?.forms);
+    return !this.auth.isPatient() && !!(p?.booking || p?.record || p?.actions || p?.forms);
   });
 
   /** Colonnes déclarées dans SERVICE_PAGES, limitées à celles que le service renvoie. */
@@ -257,7 +259,9 @@ export class ResourceList {
     this.request?.unsubscribe();
     this.loading.set(true);
     this.error.set('');
-    this.request = this.api.get<unknown>(path).subscribe({
+    // Un patient demande ses propres données ; sans ce paramètre, le service répond 403
+    const url = this.auth.isPatient() ? `${path}?patientId=${encodeURIComponent(this.auth.username())}` : path;
+    this.request = this.api.get<unknown>(url).subscribe({
       next: (data) => {
         this.rows.set(toRows(data));
         this.loading.set(false);

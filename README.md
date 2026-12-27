@@ -144,6 +144,17 @@ Keycloak (security, realm `dentalcare`, see [keycloak/README.md](keycloak/README
 
 - The gateway **and each of the 7 services** are OAuth2 resource servers: no token or a bad token gives **401**, even when a service is called directly. See `config/SecurityConfig.java` in each service.
 - `DELETE /api/**` needs the `admin` role, otherwise **403**. The gateway checks the URL; the service checks the method with `@PreAuthorize("hasRole('admin')")`.
+- **5 roles** (Keycloak client `dentalcare-gateway`), checked by the gateway and again in the `SecurityConfig` of each service:
+
+  | Role | Demo account | Rights |
+  |---|---|---|
+  | `admin` | `ahmed` / `ahmed123` | Everything, including delete |
+  | `dentiste` | `dentiste` / `dentiste123` | Everything, except delete |
+  | `assistant` | `assistant` / `assistant123` | Like the dentist, but no care: no act, prescription, tooth correction, step done or unlocked, follow-up closed |
+  | `prothesiste` | `prothesiste` / `prothesiste123` | Only `/api/laboratoires` and `/api/protheses` |
+  | `patient` | `patient-paul-henry` / `paul123` | Only reads his plans, appointments and messages: `?patientId=` must be his user name |
+
+  The first role `user` (`amine` / `amine123`) stays, with the same rights as before: everything except delete.
 - OpenFeign calls carry a token (`JetonFeignInterceptor`): the token of the connected user, or the token of the service account `dentalcare-services` (Client Credentials, no role) when the call starts from a RabbitMQ message or a scheduled task.
 - The person who approves or refuses a proposition is read from the token (`preferred_username`), never from the request.
 - RabbitMQ messages carry no token: the broker has its own login.
@@ -330,8 +341,8 @@ Conception : `Documentation/DentalCare_Dossier_Technique_Conception.pdf`. Les 7 
 | 3 agents IA : Secrétaire, Clinique, Laboratoire | 2 agents, Laboratoire et Secrétaire, avec Spring AI et un modèle local (Ollama). Les autres propositions viennent de règles fixes | Des agents complets et vérifiés plutôt que trois incomplets. La validation humaine et le journal d'audit prévus sont conservés |
 | L'agent appelle les API lui-même, comme des outils | Java lit l'agenda, puis donne la liste au modèle | Le petit modèle n'appelait pas les outils et inventait sa réponse (6 essais). Donner les données d'abord est fiable |
 | Base de connaissances avec pgvector | Absente | L'agent choisit dans une liste de créneaux : il n'a pas de documents à chercher |
-| 5 rôles : PATIENT, DENTISTE, ASSISTANT, PROTHESISTE, ADMIN | 2 rôles : `admin` et `user` | L'application est utilisée par l'équipe de la clinique. Les 2 rôles suffisent pour montrer 401 et 403, comme en atelier |
-| Règles liées à un rôle (ordonnance et clôture d'un suivi par le dentiste, un prothésiste limité à son laboratoire) | Tout utilisateur connecté peut le faire ; seule la suppression demande `admin` | Conséquence des 2 rôles |
+| 5 rôles : PATIENT, DENTISTE, ASSISTANT, PROTHESISTE, ADMIN | Oui, en minuscules, avec en plus le premier rôle `user` | `user` garde les droits du début, pour ne pas changer la démonstration |
+| Règles liées à un rôle (ordonnance et clôture d'un suivi par le dentiste, un prothésiste limité à son laboratoire) | Oui pour le dentiste. Le prothésiste voit les commandes de tous les laboratoires | Le compte Keycloak n'est pas lié à un laboratoire |
 | H2 pour Dossier Médical, Plan et Agenda | PostgreSQL dans Docker, H2 pour les tests et le lancement avec Maven | H2 en mémoire perd les données au redémarrage |
 | Saga : l'agenda planifie les séances tout seul | Oui, avec le bouton « Accepter et réserver les séances ». Avec « Accepter le plan », une personne choisit les créneaux | Le patient doit être d'accord avec les heures : la clinique choisit le bouton |
 | Le patient est prévenu par e-mail et SMS | Le message est écrit et gardé dans l'application (page « Messages aux patients »). L'envoi par e-mail est codé et testé, mais désactivé. Pas de SMS | Il faut un serveur de messagerie, et le dossier médical n'a pas d'adresse e-mail |
@@ -347,7 +358,7 @@ Conception : `Documentation/DentalCare_Dossier_Technique_Conception.pdf`. Les 7 
 | Prothèse prête : rendez-vous de pose, ou proposition de l'agent | L'acte est marqué « prothèse prête » dans l'agenda, et la coordination écrit un message | L'agent traite seulement le retard |
 | Compte de service limité à la lecture | Il n'a aucun rôle et notre code lit seulement avec lui, mais Keycloak ne bloque pas une écriture | Il faudrait un rôle de plus sur chaque POST et PATCH |
 | `POST /api/assistant/messages` | `POST /api/assistant/conversations/{id}/messages` | Un message appartient à une conversation |
-| Un espace pour chaque rôle, dont le patient | Le front-end est fait pour l'équipe de la clinique. La liste d'attente et les offres se testent dans Swagger | Conséquence des 2 rôles |
+| Un espace pour chaque rôle, dont le patient | Le menu suit le rôle. Le patient voit ses rendez-vous et ses messages ; ses plans se lisent par l'API | La liste d'attente, les offres et la réponse à un suivi restent faites par la clinique ou dans Swagger |
 | Bonus : dictée vocale, traçage distribué des requêtes | Non faits | Bonus |
 
 Ajouts qui n'étaient pas prévus : un config-server, un circuit breaker sur tous les appels OpenFeign, l'appel OpenFeign de la Coordination vers l'Agenda pour déplacer un rendez-vous, des événements d'annulation (`plan.abandonne`, `plan.acceptation.annulee`, `prothese.commande.refusee`) et une queue pour les messages en erreur.

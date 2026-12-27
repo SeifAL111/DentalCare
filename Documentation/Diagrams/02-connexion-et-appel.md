@@ -25,7 +25,7 @@ sequenceDiagram
     G-->>F: 200
 
     Note over F,G: Sans token, ou token expiré : 401, la Gateway n'appelle pas le service
-    Note over F,G: DELETE /api/... avec le rôle user seulement : 403
+    Note over F,G: DELETE /api/... avec le rôle user seulement, ou un rôle sans ce droit : 403
 ```
 
 - Gateway : `Backend/api-gateway/.../security/SecurityConfig.java` et `ApiGatewayApplication.java` (routes `lb://nom-du-service`).

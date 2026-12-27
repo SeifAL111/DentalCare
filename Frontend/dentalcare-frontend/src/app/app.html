@@ -19,11 +19,13 @@
   <div class="cote" [class.ouvert]="menuOuvert()" (keydown.escape)="menuOuvert.set(false)">
     <a routerLink="/" class="marque"><ng-container [ngTemplateOutlet]="logo" />DentalCare</a>
     <nav aria-label="Navigation principale">
+      @if (auth.isEquipe()) {
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Accueil</a>
       <a routerLink="/plans" routerLinkActive="active" ariaCurrentWhenActive="page">Plans de traitement</a>
       <a routerLink="/catalogue" routerLinkActive="active" ariaCurrentWhenActive="page">Catalogue des actes</a>
+      }
       <h2>Services</h2>
-      @for (groupe of menu; track groupe.titre) {
+      @for (groupe of menu(); track groupe.titre) {
         <h3>{{ groupe.titre }}</h3>
         @for (page of groupe.pages; track page.key) {
           <a [routerLink]="['/services', page.key]" routerLinkActive="active" ariaCurrentWhenActive="page">{{ page.title }}</a>
@@ -32,7 +34,7 @@
     </nav>
     <button type="button" class="compte" [matMenuTriggerFor]="account">
       <strong>{{ auth.username() }}</strong>
-      <span>{{ auth.isAdmin() ? 'Administrateur' : 'Utilisateur' }}</span>
+      <span>{{ auth.roleLabel() }}</span>
     </button>
   </div>
   <mat-menu #account="matMenu">

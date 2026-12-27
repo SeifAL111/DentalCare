@@ -190,4 +190,25 @@ describe('ResourceList', () => {
     const rdv = ['CONFIRME', 'ANNULE'].map((statut, id) => ({ id, statut }));
     expect((await lignes(rdv, 'rendez-vous')).map((l) => l.at(-1))).toEqual(['Annuler le rendez-vous', '']);
   });
+
+  it('un patient demande seulement ses rendez-vous, sans bouton d’action', async () => {
+    TestBed.configureTestingModule({
+      imports: [ResourceList],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const auth = TestBed.inject(AuthService);
+    auth.roles.set(['patient']);
+    auth.username.set('patient-paul-henry');
+    const fixture = TestBed.createComponent(ResourceList);
+    fixture.componentRef.setInput('key', 'rendez-vous');
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne((req) => req.url.endsWith('/api/rdv?patientId=patient-paul-henry'))
+      .flush([{ id: 1, patientId: 'patient-paul-henry', statut: 'CONFIRME' }]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(page.textContent).not.toContain('Annuler le rendez-vous');
+  });
 });
