@@ -38,4 +38,4 @@ The table of events (who sends, who receives, which queue) and the Saga are in t
 
 ## Not implemented
 
-- Two of the three AI agents (Secrétaire, Clinique) and pgvector. The Laboratoire agent exists, the other propositions come from fixed rules
+- pgvector and voice dictation. The three agents exist (Laboratoire, Secrétaire, Clinique); the other propositions come from fixed rules

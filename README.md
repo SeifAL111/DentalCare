@@ -113,6 +113,8 @@ Other messages: `plan.etape.realisee` (Agenda removes the act, Suivi opens the f
 
 **Agent Secrétaire** (Coordination, page "Propositions", button "Message d’un patient"): the staff enters a message received from a patient, and a proposition arrives a few seconds later. Urgent words (pain, bleeding, fever) never go to the model. See [the diagram](Documentation/Diagrams/06-agent-secretaire.md).
 
+**Agent Clinique** (Coordination, page "Plans de traitement", button "À partir d’une note"): the dentist types a note, the model lists the acts and the teeth, and Java refuses the answer if an act or a tooth was added or forgotten. The result is a proposition; a dentist approves it, and only then is the plan created, as a draft. There is no fixed rule behind it: without a safe answer, the plan is written by hand. See [the diagram and the measure](Documentation/Diagrams/07-agent-clinique.md).
+
 **Saga: undo when the laboratory or the agenda refuses**
 
 ```text
@@ -168,7 +170,7 @@ Docker: one Dockerfile per service, and `Backend/docker-compose.yml`. The `docke
 
 Errors: Plan de Traitement, Coordination and Dossier Médical answer with Problem Details (RFC 9457, `application/problem+json`): `type`, `title`, `status`, `detail`, `instance`.
 
-Ollama (container `ollama`) runs the small language model of the Laboratoire and Secrétaire agents (`qwen2.5:1.5b`). The first start downloads it once (about 1 GB, after an image of 6 GB). It uses about 1.5 GB of memory during an answer, limited to 2 GB. It is optional: `docker compose stop ollama` and a fixed rule makes the propositions. Details: [coordination-intelligente](Backend/coordination-intelligente/README.md).
+Ollama (container `ollama`) runs the small language model of the three agents, Laboratoire, Secrétaire and Clinique (`qwen2.5:1.5b`). The first start downloads it once (about 1 GB, after an image of 6 GB). It uses about 1.5 GB of memory during an answer, limited to 2 GB. It is optional: `docker compose stop ollama` and a fixed rule makes the propositions of the first two; the agent Clinique answers 422 and the plan is written by hand. Details: [coordination-intelligente](Backend/coordination-intelligente/README.md).
 
 ## Ports
 
@@ -338,7 +340,7 @@ Conception : `Documentation/DentalCare_Dossier_Technique_Conception.pdf`. Les 7 
 
 | Prévu | Réalisé | Raison |
 |---|---|---|
-| 3 agents IA : Secrétaire, Clinique, Laboratoire | 2 agents, Laboratoire et Secrétaire, avec Spring AI et un modèle local (Ollama). Les autres propositions viennent de règles fixes | Des agents complets et vérifiés plutôt que trois incomplets. La validation humaine et le journal d'audit prévus sont conservés |
+| 3 agents IA : Secrétaire, Clinique, Laboratoire | Les 3, avec Spring AI et un modèle local (Ollama). L'agent Clinique lit une note écrite, sans dictée vocale. Les autres propositions viennent de règles fixes | Un petit modèle local se trompe parfois : Java vérifie chaque réponse, et une personne approuve |
 | L'agent appelle les API lui-même, comme des outils | Java lit l'agenda, puis donne la liste au modèle | Le petit modèle n'appelait pas les outils et inventait sa réponse (6 essais). Donner les données d'abord est fiable |
 | Base de connaissances avec pgvector | Absente | L'agent choisit dans une liste de créneaux : il n'a pas de documents à chercher |
 | 5 rôles : PATIENT, DENTISTE, ASSISTANT, PROTHESISTE, ADMIN | Oui, en minuscules, avec en plus le premier rôle `user` | `user` garde les droits du début, pour ne pas changer la démonstration |
@@ -357,7 +359,7 @@ Conception : `Documentation/DentalCare_Dossier_Technique_Conception.pdf`. Les 7 
 | Audit : outils appelés par l'agent | L'audit garde l'événement, la proposition, la raison et la décision | L'agent n'appelle pas d'outil |
 | Prothèse prête : rendez-vous de pose, ou proposition de l'agent | L'acte est marqué « prothèse prête » dans l'agenda, et la coordination écrit un message | L'agent traite seulement le retard |
 | Compte de service limité à la lecture | Il n'a aucun rôle et notre code lit seulement avec lui, mais Keycloak ne bloque pas une écriture | Il faudrait un rôle de plus sur chaque POST et PATCH |
-| `POST /api/assistant/messages` | `POST /api/assistant/conversations/{id}/messages` | Un message appartient à une conversation |
+| `POST /api/assistant/messages` | `POST /api/assistant/messages` pour le message d'un patient, `/conversations/{id}/messages` pour une conversation, `/plans` pour la note du dentiste | Trois usages différents |
 | Un espace pour chaque rôle, dont le patient | Le menu suit le rôle. Le patient voit ses rendez-vous et ses messages ; ses plans se lisent par l'API | La liste d'attente, les offres et la réponse à un suivi restent faites par la clinique ou dans Swagger |
 | Bonus : dictée vocale, traçage distribué des requêtes | Non faits | Bonus |
 
@@ -398,5 +400,5 @@ DentalCare/
 - Eureka · Spring Cloud Gateway · OpenFeign · RabbitMQ · Keycloak
 - MySQL (Odontogramme, Suivi) · PostgreSQL (the other services) · H2 (tests and Maven runs)
 - Angular frontend (keycloak-js)
-- Spring AI 2.0.4 · Ollama (local model, Laboratoire and Secrétaire agents)
+- Spring AI 2.0.4 · Ollama (local model, the three agents)
 - Docker · Docker Compose
