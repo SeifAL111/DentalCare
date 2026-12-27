@@ -41,7 +41,7 @@ public class DataInitializer implements CommandLineRunner {
             Protocole devitalisation = new Protocole(
                     "DEVITALISATION",
                     Arrays.asList(1, 3),
-                    "Prendre les antalgiques prescrits en cas de douleur. Éviter de mâcher des aliments durs du côté traité pendant 48 heures. Pratiquer un brossage délicat de la zone opérée. En cas de gonflement ou de douleur aiguë persistante, contacter le cabinet dentaire immédiatement."
+                    "Prendre les antalgiques prescrits en cas de douleur. Éviter de mâcher des aliments durs du côté traité pendant 48 heures. Pratiquer un brossage délicat de la zone opérée. En cas de gonflement ou de douleur aiguë persistante, contacter la clinique dentaire immédiatement."
             );
 
             QuestionSuivi questionDouleur = new QuestionSuivi(
