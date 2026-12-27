@@ -21,7 +21,8 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 /** De vraies requêtes HTTP vers un faux agenda : prouve que PATCH part bien et que 4xx et panne sont distingués. */
-@SpringBootTest(properties = "dentalcare.feign.enabled=true")
+// Sans token ici : il a son propre test (JetonFeignTest)
+@SpringBootTest(properties = {"dentalcare.feign.enabled=true", "dentalcare.security.enabled=false"})
 @DirtiesContext
 class AgendaFeignTest {
 
