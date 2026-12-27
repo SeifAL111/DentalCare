@@ -1,0 +1,151 @@
+/* Le film radio : seul endroit sombre de l'application */
+:host {
+  --os: #dbe9ef;
+  --planifiee: #7c9bff;
+  --attente: #f08aa2;
+  --realisee: #45c795;
+  display: block;
+  container-type: inline-size;
+  background: var(--film);
+  color: var(--os);
+  border-radius: 4px;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 23rem; /* le reste de la page reste visible sous le film */
+  padding: 0.75rem 0.5rem 0;
+  box-sizing: border-box;
+}
+.dent {
+  cursor: pointer;
+  outline: none;
+}
+.zone {
+  fill: transparent;
+}
+.corps {
+  fill: var(--os);
+  opacity: 0.34;
+}
+.email {
+  fill: var(--os);
+  opacity: 0.36;
+}
+.nerf {
+  fill: var(--film);
+  opacity: 0.38;
+}
+.couleur {
+  opacity: 0;
+}
+.dent:hover .corps {
+  opacity: 0.55;
+}
+/* Étapes du plan */
+.planifiee .couleur { fill: var(--planifiee); opacity: 0.92; }
+.attente .couleur { fill: var(--attente); opacity: 0.92; }
+.realisee .couleur { fill: var(--realisee); opacity: 0.92; }
+/* Soins existants : sur une radio, le métal et la céramique sont blancs, une carie est sombre */
+.metal {
+  fill: #fff;
+}
+.carie {
+  fill: var(--film);
+}
+.ABSENTE .corps {
+  fill: none;
+  stroke: var(--os);
+  stroke-width: 2;
+  stroke-dasharray: 6 7;
+  vector-effect: non-scaling-stroke;
+}
+.ABSENTE .email,
+.ABSENTE .nerf,
+.IMPLANT .nerf,
+.IMPLANT .corps {
+  display: none;
+}
+.numero {
+  fill: var(--os);
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.planifiee .numero, .attente .numero, .realisee .numero {
+  fill: #fff;
+  font-weight: 700;
+}
+.fond-numero {
+  fill: transparent;
+}
+.choisie .fond-numero {
+  fill: #fff;
+}
+.choisie .numero {
+  fill: var(--film);
+  font-weight: 700;
+}
+.choisie .corps {
+  stroke: #fff;
+  stroke-width: 3;
+  opacity: 1;
+  fill-opacity: 0.4;
+  vector-effect: non-scaling-stroke;
+}
+.dent:focus-visible .fond-numero {
+  stroke: #fff;
+  stroke-width: 3;
+}
+.pied {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding: 0.6rem 1rem 0.9rem;
+}
+.lecture {
+  margin: 0;
+  color: #fff;
+  font-weight: 600;
+}
+.legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.repere {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.4rem;
+  border-radius: 2px;
+  background: #fff;
+}
+.repere.planifiee { background: var(--planifiee); }
+.repere.attente { background: var(--attente); }
+.repere.realisee { background: var(--realisee); }
+.repere.CARIEE { background: var(--film); box-shadow: inset 0 0 0 2px var(--os); }
+.repere.ABSENTE { background: none; box-sizing: border-box; border: 2px dashed var(--os); }
+
+/* Petit film (téléphone, formulaire) : numéros plus grands pour rester lisibles */
+@container (max-width: 620px) {
+  .numero { font-size: 34px; }
+  .fond-numero { x: -25px; width: 50px; y: -19px; height: 38px; }
+  .pied { padding-inline: 0.75rem; }
+}
+
+/* Seule animation de l'application : les dents du plan s'allument, en moins d'une seconde */
+.allumage .couleur {
+  animation: allumer 300ms ease-out both;
+  animation-delay: calc(var(--rang) * 600ms);
+}
+@keyframes allumer {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .allumage .couleur { animation: none; }
+}
