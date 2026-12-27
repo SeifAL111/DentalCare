@@ -3,18 +3,28 @@ package tn.esprit.dentalcare.coordination.config;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authorization.AuthenticatedAuthorizationManager;
+import org.springframework.security.authorization.AuthorityAuthorizationManager;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManagers;
+import org.springframework.security.authorization.AuthorizationResult;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 
 /**
  * Chapitre 8 — le microservice vérifie lui-même le token Keycloak, comme dans l'atelier.
@@ -54,10 +64,29 @@ public class SecurityConfig {
                     auth.requestMatchers("/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll();
                     // Sans cette ligne, une erreur 404 ou 500 serait affichée comme une 401
                     auth.requestMatchers("/error").permitAll();
-                    auth.anyRequest().authenticated();
+                    // Un patient lit seulement ses messages, un prothésiste ne lit que le laboratoire
+                    auth.requestMatchers(HttpMethod.GET, "/api/notifications")
+                            .access(AuthorizationManagers.allOf(sauf("prothesiste"), SecurityConfig::patientChezLui));
+                    // Le reste : l'équipe de la clinique et les autres services
+                    auth.anyRequest().access(sauf("patient", "prothesiste"));
                 })
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(rolesKeycloak())))
                 .build();
+    }
+
+    /** Connecté, et sans aucun de ces rôles. Le compte de service des microservices n'a pas de rôle : il passe. */
+    private static AuthorizationManager<RequestAuthorizationContext> sauf(String... roles) {
+        return AuthorizationManagers.allOf(AuthenticatedAuthorizationManager.authenticated(),
+                AuthorizationManagers.not(AuthorityAuthorizationManager.hasAnyRole(roles)));
+    }
+
+    /** Un patient doit demander ses propres données : {@code ?patientId=} est son nom d'utilisateur Keycloak. */
+    private static AuthorizationResult patientChezLui(
+            Supplier<? extends Authentication> auth, RequestAuthorizationContext demande) {
+        boolean patient = auth.get().getAuthorities().stream().anyMatch(a -> "ROLE_patient".equals(a.getAuthority()));
+        return new AuthorizationDecision(!patient || auth.get().getPrincipal() instanceof Jwt jwt
+                && jwt.getClaimAsString("preferred_username") != null
+                && jwt.getClaimAsString("preferred_username").equals(demande.getRequest().getParameter("patientId")));
     }
 
     /** Rôles du token : {@code resource_access.dentalcare-gateway.roles}, « admin » devient ROLE_admin. */
