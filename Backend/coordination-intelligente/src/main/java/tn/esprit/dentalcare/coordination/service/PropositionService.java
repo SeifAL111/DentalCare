@@ -23,6 +23,7 @@ public class PropositionService {
     private final PropositionRepository repository;
     private final AuditService auditService;
     private final AgendaPort agenda;
+    private final NotificationService notifications;
 
     @Transactional
     public PropositionResponse creer(PropositionRequest request) {
@@ -74,7 +75,7 @@ public class PropositionService {
                     "La proposition " + id + " est déjà " + proposition.getStatut());
         }
         if (decision == StatutProposition.APPROUVEE && proposition.getType() != null) {
-            proposition.setResultat(executer(proposition)); // en cas d'erreur, la proposition reste EN_ATTENTE
+            proposition.setResultat(executer(proposition) + prevenirPatient(proposition)); // en cas d'erreur, la proposition reste EN_ATTENTE
         }
         proposition.setStatut(decision);
         proposition.setDecideLe(LocalDateTime.now());
@@ -95,7 +96,18 @@ public class PropositionService {
             return proposition.getType().getResultat();
         }
         agenda.deplacer(proposition.getRendezVousId(), proposition.getNouveauDebut(), proposition.getNouveauFauteuilId());
-        return "Rendez-vous déplacé au " + proposition.getNouveauDebut().format(DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm"));
+        return "Rendez-vous déplacé au " + proposition.getNouveauDebut().format(DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm")) + ".";
+    }
+
+    /** Après l'action, pour ne jamais annoncer au patient un déplacement que l'agenda a refusé. */
+    private String prevenirPatient(Proposition proposition) {
+        if (proposition.getMessagePatient() == null) {
+            return "";
+        }
+        return switch (notifications.prevenir(proposition.getPatientId(), proposition.getTitre(), proposition.getMessagePatient())) {
+            case EMAIL_ENVOYE -> " Message envoyé au patient par e-mail.";
+            case DANS_APPLICATION, EMAIL_ECHEC -> " Message écrit dans l'application, e-mail non envoyé.";
+        };
     }
 
     private Proposition charger(Long id) {
@@ -117,6 +129,7 @@ public class PropositionService {
                 proposition.getType(),
                 proposition.getResultat(),
                 proposition.getOrigine(),
-                proposition.getRaison());
+                proposition.getRaison(),
+                proposition.getMessagePatient());
     }
 }

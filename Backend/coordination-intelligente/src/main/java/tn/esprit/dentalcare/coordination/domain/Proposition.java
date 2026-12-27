@@ -71,6 +71,10 @@ public class Proposition {
     @Column(length = 500)
     private String raison;
 
+    /** Message écrit au patient si la proposition est approuvée ; null = rien à lui dire. */
+    @Column(length = 1000)
+    private String messagePatient;
+
     /** Ce qui s'est passé après l'approbation. */
     private String resultat;
 }

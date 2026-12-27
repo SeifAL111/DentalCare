@@ -107,6 +107,8 @@ RabbitMQ (asynchronous). One topic exchange per producer, one queue per consumer
 
 Other messages: `plan.etape.realisee` (Agenda removes the act, Suivi opens the follow-up), `plan.abandonne` (Agenda removes the acts, Laboratoire cancels the orders not yet in production) and the two messages of the Saga below.
 
+**Messages to the patient** (Coordination, page "Messages aux patients"): a ready prosthesis writes one directly. For the rest, the proposition contains the exact text, and the patient's message is created only when a person approves it. By default nothing leaves the application and the page says "E-mail non envoyé". With `NOTIFICATIONS_EMAIL=true`, `MAIL_HOST` and `MAIL_PORT`, the adapter `NotificationEmail` also sends an e-mail to a demonstration address (`<patientId>@example.com`).
+
 **Saga: undo when the laboratory refuses**
 
 ```text
@@ -324,7 +326,8 @@ Conception : `Documentation/DentalCare_Dossier_Technique_Conception.pdf`. Les 7 
 | H2 pour Dossier Médical, Plan et Agenda | PostgreSQL dans Docker, H2 pour les tests et le lancement avec Maven | H2 en mémoire perd les données au redémarrage |
 | Saga : l'agenda planifie les séances tout seul | L'agenda reçoit la liste des actes à planifier, une personne choisit le créneau | Le patient doit être d'accord avec l'heure |
 | Saga : annulation si la planification ou la commande échoue | Annulation si aucun laboratoire n'accepte la commande | La planification n'est plus automatique, donc elle ne peut plus échouer dans la Saga |
-| E-mail et SMS, prestataire de paiement externe | Absents. Le devis, l'échéancier et les factures existent | Services externes payants, hors du sujet du module |
+| Le patient est prévenu par e-mail et SMS | Le message est écrit et gardé dans l'application (page « Messages aux patients »). L'envoi par e-mail est codé et testé, mais désactivé. Pas de SMS | Il faut un serveur de messagerie, et le dossier médical n'a pas d'adresse e-mail |
+| Prestataire de paiement externe | Absent. Le devis, l'échéancier et les factures existent | Service externe payant, hors du sujet du module |
 | Agenda : un praticien compétent pour l'acte | La compétence est écrite dans le catalogue, mais aucun service ne la vérifie | L'agenda ne connaît pas les compétences des praticiens. La personne qui réserve choisit |
 | Plan : un délai minimum entre toutes les étapes | Seulement après une dévitalisation ou une extraction, sur la même dent | Les autres délais du catalogue ne sont pas une cicatrisation (par exemple l'attente du laboratoire) |
 | Une étape n'est planifiable qu'après la cicatrisation confirmée | On peut réserver avant, mais pas réaliser l'acte. L'étape s'ouvre aussi quand le délai est passé | Le rendez-vous se prend souvent à l'avance |

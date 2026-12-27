@@ -161,7 +161,7 @@ class EvenementsTest {
 
         assertEquals(List.of("Prévenir le patient"), de("P-OFFRE").stream().map(PropositionResponse::titre).toList());
         assertEquals(avant, propositions.lister(null).size());
-        assertEquals(2, audits("CRENEAU_LIBERE", ""));
+        assertEquals(2, audits("CRENEAU_LIBERE", "detartrage"));
     }
 
     // ------------------------------------------------------------------ suivi

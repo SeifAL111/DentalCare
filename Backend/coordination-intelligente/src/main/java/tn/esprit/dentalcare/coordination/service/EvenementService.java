@@ -33,13 +33,15 @@ public class EvenementService {
     private final PropositionService propositions;
     private final AssistantService assistant;
     private final AuditService audit;
+    private final NotificationService notifications;
 
     public EvenementService(EvenementTraiteRepository traites, PropositionService propositions,
-                            AssistantService assistant, AuditService audit) {
+                            AssistantService assistant, AuditService audit, NotificationService notifications) {
         this.traites = traites;
         this.propositions = propositions;
         this.assistant = assistant;
         this.audit = audit;
+        this.notifications = notifications;
     }
 
     /** Lecture rapide, avant l'appel au modèle : inutile de réfléchir deux fois au même message. */
@@ -57,6 +59,8 @@ public class EvenementService {
             tracer("PROTHESE_PRETE", event.typeProthese() + " de " + event.patientId() + " est prête");
             assistant.ecrire(event.patientId(), "Prothèse",
                     "Prothèse prête au laboratoire : " + event.typeProthese() + ". La pose peut être planifiée.");
+            notifications.prevenir(event.patientId(), "Votre prothèse est prête", "Bonjour, votre prothèse (" + event.typeProthese()
+                    + ") est prête. La clinique vous contacte pour le rendez-vous de pose.");
         } else if (LaboEvent.PROTHESE_EN_RETARD.equals(event.type())) {
             tracer("PROTHESE_EN_RETARD", event.typeProthese() + " de " + event.patientId()
                     + ", promise le " + event.datePromesse().format(JOUR));
@@ -75,7 +79,10 @@ public class EvenementService {
         if (event.patientOffre() != null) {
             propositions.proposer(proposition(TypeProposition.PREVENIR_PATIENT, event.patientOffre(),
                     "Un créneau s'est libéré : " + creneau + ". L'offre expire le "
-                            + event.offreExpireLe().format(JOUR_HEURE) + ".").build());
+                            + event.offreExpireLe().format(JOUR_HEURE) + ".")
+                    .messagePatient("Bonjour, un rendez-vous s'est libéré : " + creneau + ". Répondez à la clinique avant le "
+                            + event.offreExpireLe().format(JOUR_HEURE) + " si vous le voulez.")
+                    .build());
         }
     }
 
@@ -91,7 +98,10 @@ public class EvenementService {
         } else if (SuiviEvent.PATIENT_SANS_REPONSE.equals(event.type())) {
             tracer("PATIENT_SANS_REPONSE", detail);
             propositions.proposer(proposition(TypeProposition.RELANCER_PATIENT, event.patientId(),
-                    event.motif() + ". Appeler le patient pour prendre de ses nouvelles.").build());
+                    event.motif() + ". Appeler le patient pour prendre de ses nouvelles.")
+                    .messagePatient("Bonjour, nous n'avons pas reçu votre réponse après votre soin. "
+                            + "Contactez la clinique pour nous dire comment vous allez.")
+                    .build());
         }
     }
 
@@ -113,6 +123,8 @@ public class EvenementService {
                 .nouveauFauteuilId(r.creneau().fauteuilId())
                 .origine(r.origine())
                 .raison(r.raison())
+                .messagePatient("Bonjour, votre prothèse sera prête plus tard que prévu. Votre rendez-vous du "
+                        + r.pose().debut().format(JOUR_HEURE) + " est déplacé au " + r.creneau().debut().format(JOUR_HEURE) + ".")
                 .build());
     }
 
