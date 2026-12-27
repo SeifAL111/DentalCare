@@ -25,7 +25,7 @@ export interface RowAction {
 /** Bouton qui ouvre un petit formulaire (voir FORMULAIRES dans resource-list.ts). */
 export interface FormButton {
   label: string;
-  form: 'acte' | 'reponse' | 'verification' | 'commande';
+  form: 'acte' | 'reponse' | 'verification' | 'commande' | 'message';
   /** Sur une ligne : statuts dans lesquels le bouton est proposé. */
   statuts?: string[];
 }
@@ -255,6 +255,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     key: 'propositions', title: 'Propositions', service: 'coordination-intelligente', path: '/api/propositions',
     description: 'Actions suggérées, validées par un praticien.',
     empty: 'Aucune proposition.',
+    create: { label: 'Message d’un patient', form: 'message' },
     actions: [
       {
         label: 'Approuver', statut: 'EN_ATTENTE', path: (id) => `/api/propositions/${id}/approuver`,

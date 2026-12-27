@@ -8,6 +8,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { ApiClient } from '../../core/services/api-client';
 import { describeHttpError } from '../../core/services/http-error';
+import { MessageDialog } from '../../features/coordination/message-dialog';
 import { ReponseDialog } from '../../features/follow-up/reponse-dialog';
 import { VerificationDialog } from '../../features/follow-up/verification-dialog';
 import { CommandeDialog } from '../../features/laboratory/commande-dialog';
@@ -21,7 +22,7 @@ import { formatCell, statutLabel } from '../util/format';
 
 type Row = Record<string, unknown>;
 
-const FORMULAIRES = { acte: ActeDialog, reponse: ReponseDialog, verification: VerificationDialog, commande: CommandeDialog };
+const FORMULAIRES = { acte: ActeDialog, reponse: ReponseDialog, verification: VerificationDialog, commande: CommandeDialog, message: MessageDialog };
 
 /** Affiche en tableau la réponse JSON d'un endpoint GET d'un microservice. */
 @Component({

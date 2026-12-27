@@ -7,6 +7,7 @@
 | [03-accepter-un-plan.md](03-accepter-un-plan.md) | Accepter un plan : RabbitMQ, puis OpenFeign, et l'annulation si le laboratoire refuse |
 | [04-service-en-panne.md](04-service-en-panne.md) | Un service est arrêté : circuit breaker et messages gardés dans la queue |
 | [05-agent-laboratoire.md](05-agent-laboratoire.md) | L'agent IA : une prothèse est en retard, il propose un nouveau rendez-vous |
+| [06-agent-secretaire.md](06-agent-secretaire.md) | L'agent IA : un patient écrit, il comprend la demande et une proposition arrive |
 
 Les diagrammes sont en Mermaid : GitHub les affiche directement.
 

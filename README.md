@@ -109,6 +109,8 @@ Other messages: `plan.etape.realisee` (Agenda removes the act, Suivi opens the f
 
 **Messages to the patient** (Coordination, page "Messages aux patients"): a ready prosthesis writes one directly. For the rest, the proposition contains the exact text, and the patient's message is created only when a person approves it. By default nothing leaves the application and the page says "E-mail non envoyé". With `NOTIFICATIONS_EMAIL=true`, `MAIL_HOST` and `MAIL_PORT`, the adapter `NotificationEmail` also sends an e-mail to a demonstration address (`<patientId>@example.com`).
 
+**Agent Secrétaire** (Coordination, page "Propositions", button "Message d’un patient"): the staff enters a message received from a patient, and a proposition arrives a few seconds later. Urgent words (pain, bleeding, fever) never go to the model. See [the diagram](Documentation/Diagrams/06-agent-secretaire.md).
+
 **Saga: undo when the laboratory refuses**
 
 ```text
@@ -148,7 +150,7 @@ Docker: one Dockerfile per service, and `Backend/docker-compose.yml`. The `docke
 
 Errors: Plan de Traitement, Coordination and Dossier Médical answer with Problem Details (RFC 9457, `application/problem+json`): `type`, `title`, `status`, `detail`, `instance`.
 
-Ollama (container `ollama`) runs the small language model of the Laboratoire agent (`qwen2.5:1.5b`). The first start downloads it once (about 1 GB, after an image of 6 GB). It uses about 1.5 GB of memory during an answer, limited to 2 GB. It is optional: `docker compose stop ollama` and a fixed rule makes the propositions. Details: [coordination-intelligente](Backend/coordination-intelligente/README.md).
+Ollama (container `ollama`) runs the small language model of the Laboratoire and Secrétaire agents (`qwen2.5:1.5b`). The first start downloads it once (about 1 GB, after an image of 6 GB). It uses about 1.5 GB of memory during an answer, limited to 2 GB. It is optional: `docker compose stop ollama` and a fixed rule makes the propositions. Details: [coordination-intelligente](Backend/coordination-intelligente/README.md).
 
 ## Ports
 
@@ -318,7 +320,7 @@ Conception : `Documentation/DentalCare_Dossier_Technique_Conception.pdf`. Les 7 
 
 | Prévu | Réalisé | Raison |
 |---|---|---|
-| 3 agents IA : Secrétaire, Clinique, Laboratoire | 1 agent, Laboratoire, avec Spring AI et un modèle local (Ollama). Les autres propositions viennent de règles fixes | Un agent complet et vérifié plutôt que trois incomplets. La validation humaine et le journal d'audit prévus sont conservés |
+| 3 agents IA : Secrétaire, Clinique, Laboratoire | 2 agents, Laboratoire et Secrétaire, avec Spring AI et un modèle local (Ollama). Les autres propositions viennent de règles fixes | Des agents complets et vérifiés plutôt que trois incomplets. La validation humaine et le journal d'audit prévus sont conservés |
 | L'agent appelle les API lui-même, comme des outils | Java lit l'agenda, puis donne la liste au modèle | Le petit modèle n'appelait pas les outils et inventait sa réponse (6 essais). Donner les données d'abord est fiable |
 | Base de connaissances avec pgvector | Absente | L'agent choisit dans une liste de créneaux : il n'a pas de documents à chercher |
 | 5 rôles : PATIENT, DENTISTE, ASSISTANT, PROTHESISTE, ADMIN | 2 rôles : `admin` et `user` | L'application est utilisée par l'équipe de la clinique. Les 2 rôles suffisent pour montrer 401 et 403, comme en atelier |
@@ -379,5 +381,5 @@ DentalCare/
 - Eureka · Spring Cloud Gateway · OpenFeign · RabbitMQ · Keycloak
 - MySQL (Odontogramme, Suivi) · PostgreSQL (the other services) · H2 (tests and Maven runs)
 - Angular frontend (keycloak-js)
-- Spring AI 2.0.4 · Ollama (local model, Laboratoire agent)
+- Spring AI 2.0.4 · Ollama (local model, Laboratoire and Secrétaire agents)
 - Docker · Docker Compose

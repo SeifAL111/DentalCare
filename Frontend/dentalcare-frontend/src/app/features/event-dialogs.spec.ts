@@ -6,6 +6,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { AuthService } from '../core/auth/auth.service';
 import { ActeDialog } from './odontogram/acte-dialog';
 import { CommandeDialog } from './laboratory/commande-dialog';
+import { MessageDialog } from './coordination/message-dialog';
 import { ReponseDialog } from './follow-up/reponse-dialog';
 import { VerificationDialog } from './follow-up/verification-dialog';
 
@@ -155,5 +156,22 @@ describe('Formulaires des événements', () => {
     });
     requete.flush({ id: 8 });
     expect(fermeAvec).toContain('Commande n° 8 créée');
+  });
+
+  it('message d’un patient : envoyé une seule fois, sans rien changer dans l’agenda', async () => {
+    await ouvrir(MessageDialog);
+    await repondre('/api/dossiers', dossiers);
+    await valider();
+    http.expectNone((r) => r.method === 'POST'); // formulaire vide
+    await saisir('patientId', 'Ahmed');
+    const texte = page().querySelector<HTMLTextAreaElement>('textarea')!;
+    texte.value = 'Un autre jour svp';
+    texte.dispatchEvent(new Event('input'));
+    await valider();
+    const envoi = http.expectOne((r) => r.method === 'POST');
+    expect(envoi.request.url).toMatch(/\/api\/assistant\/messages$/);
+    expect(envoi.request.body).toEqual({ patientId: 'patient-ahmed', contenu: 'Un autre jour svp' });
+    envoi.flush(null);
+    expect(fermeAvec).toContain('Actualiser');
   });
 });
