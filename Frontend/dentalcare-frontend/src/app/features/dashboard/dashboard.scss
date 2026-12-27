@@ -1,0 +1,128 @@
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.attention {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 2.5rem;
+  border-block: 1px solid var(--filet);
+}
+.attention li + li {
+  border-left: 1px solid var(--filet);
+}
+.attention a {
+  display: block;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 1rem 1.25rem 1.1rem;
+  color: var(--encre);
+  text-decoration: none;
+}
+.attention li:first-child a {
+  padding-left: 0;
+}
+.attention strong {
+  display: block;
+  color: var(--bleu);
+  font-size: 2.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.attention .calme,
+.attention .calme strong {
+  color: var(--encre-douce);
+  font-weight: 400;
+}
+.attention a:hover span {
+  text-decoration: underline;
+}
+.attention small {
+  display: block;
+}
+.traitement {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 1.75rem;
+}
+.patients button {
+  display: grid;
+  width: 100%;
+  padding: 0.7rem 0.75rem;
+  border: 0;
+  border-bottom: 1px solid var(--filet);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.patients button:hover {
+  background: var(--email);
+}
+.patients [aria-pressed='true'] {
+  background: var(--email);
+  box-shadow: inset 4px 0 var(--bleu);
+}
+.plans {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+  margin-top: 0.75rem;
+}
+.plans app-status {
+  margin-left: 0.4rem;
+}
+.agenda {
+  margin-top: 2.5rem;
+}
+.rdv li {
+  display: grid;
+  grid-template-columns: 7rem 4rem 1fr 1fr;
+  gap: 1rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--filet);
+}
+@media (max-width: 960px) {
+  .traitement {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  /* Les patients restent au-dessus du film : on voit la bouche changer */
+  .patients {
+    display: flex;
+    overflow-x: auto;
+  }
+  .patients button {
+    white-space: nowrap;
+  }
+  .patients [aria-pressed='true'] {
+    box-shadow: inset 0 -4px var(--bleu);
+  }
+}
+@media (max-width: 700px) {
+  .attention {
+    grid-template-columns: 1fr 1fr;
+  }
+  .attention li:nth-child(3):nth-child(odd) {
+    border-left: 0;
+  }
+  .attention li:nth-child(n + 3) {
+    border-top: 1px solid var(--filet);
+  }
+  .attention li:nth-child(odd) a {
+    padding-left: 0;
+  }
+  .attention strong {
+    font-size: 2.125rem;
+  }
+  .rdv li {
+    grid-template-columns: 6rem 1fr;
+    gap: 0 1rem;
+  }
+  .rdv li > :nth-child(n + 3) {
+    grid-column: 2;
+  }
+}
