@@ -54,6 +54,10 @@ const STATUTS: Record<string, [label: string, tone: Tone]> = {
   APPROUVEE: ['Approuvée', 'success'],
   REFUSEE: ['Refusée', 'danger'],
   REJETEE: ['Refusée', 'danger'],
+  // Messages aux patients : rien n'est « envoyé » si aucun e-mail n'est parti
+  DANS_APPLICATION: ['E-mail non envoyé', 'neutral'],
+  EMAIL_ENVOYE: ['Envoyé par e-mail', 'success'],
+  EMAIL_ECHEC: ['Échec de l’e-mail', 'danger'],
   // Qui a choisi l'action proposée
   IA: ['IA', 'info'],
   REGLE: ['Règle fixe', 'neutral'],

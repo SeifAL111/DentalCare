@@ -209,7 +209,10 @@ export class ResourceList {
   }
 
   protected run(action: RowAction, row: Row): void {
-    const { title, text, label } = action;
+    const { title, label } = action;
+    // La personne qui approuve lit d'abord ce que le patient va recevoir
+    const message = action.message && row[action.message];
+    const text = message ? `${action.text} Message pour le patient : « ${message} »` : action.text;
     this.dialog
       .open(ConfirmDialog, { data: { title, text, action: label } })
       .afterClosed()

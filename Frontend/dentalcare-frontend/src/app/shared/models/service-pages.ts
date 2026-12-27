@@ -18,6 +18,8 @@ export interface RowAction {
   title: string;
   text: string;
   done: string;
+  /** Champ de la ligne qui contient le message envoyé au patient par cette action. */
+  message?: string;
 }
 
 /** Bouton qui ouvre un petit formulaire (voir FORMULAIRES dans resource-list.ts). */
@@ -257,7 +259,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       {
         label: 'Approuver', statut: 'EN_ATTENTE', path: (id) => `/api/propositions/${id}/approuver`,
         title: 'Approuver cette proposition ?', text: "La décision est définitive et inscrite dans le journal d'audit.",
-        done: 'Proposition approuvée.',
+        done: 'Proposition approuvée.', message: 'messagePatient',
       },
       {
         label: 'Refuser', statut: 'EN_ATTENTE', path: (id) => `/api/propositions/${id}/rejeter`,
@@ -275,6 +277,18 @@ export const SERVICE_PAGES: ServicePage[] = [
       { key: 'statut', label: 'Statut', type: 'status' },
       { key: 'decidePar', label: 'Décidé par', type: 'person' },
       { key: 'resultat', label: 'Résultat' },
+    ],
+  },
+  {
+    key: 'messages-patients', title: 'Messages aux patients', service: 'coordination-intelligente', path: '/api/notifications',
+    description: 'Écrits quand une prothèse est prête, ou quand une proposition est approuvée.',
+    empty: 'Aucun message.',
+    columns: [
+      { key: 'creeLe', label: 'Date', type: 'datetime' },
+      { key: 'patientId', label: 'Patient', type: 'person' },
+      { key: 'sujet', label: 'Sujet' },
+      { key: 'contenu', label: 'Message' },
+      { key: 'statut', label: 'Envoi', type: 'status' },
     ],
   },
   {

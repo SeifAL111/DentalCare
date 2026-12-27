@@ -14,7 +14,7 @@ const MENU = [
   { titre: 'Soins', cles: ['dossiers', 'actes'] },
   { titre: 'Suivi', cles: ['suivis', 'suivis-en-alerte', 'protocoles'] },
   { titre: 'Laboratoire', cles: ['protheses', 'protheses-en-retard', 'laboratoires'] },
-  { titre: 'Coordination', cles: ['propositions', 'audit'] },
+  { titre: 'Coordination', cles: ['propositions', 'messages-patients', 'audit'] },
 ].map(({ titre, cles }) => ({ titre, pages: cles.map((cle) => SERVICE_PAGES.find((page) => page.key === cle)!) }));
 
 @Component({

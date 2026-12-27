@@ -42,7 +42,7 @@ public class ApiGatewayApplication {
 				.route("suivi-postoperatoire", r -> r.path("/api/protocoles/**", "/api/suivis/**")
 						.uri("lb://suivi-postoperatoire"))
 				.route("coordination-intelligente", r -> r.path("/api/assistant/**",
-								"/api/propositions/**", "/api/audit/**")
+								"/api/propositions/**", "/api/audit/**", "/api/notifications/**")
 						.uri("lb://coordination-intelligente"))
 				// Partie 4 — agrégation OpenAPI via la Gateway
 				.route("docs-dossier", r -> r.path("/docs/dossier-medical/**")

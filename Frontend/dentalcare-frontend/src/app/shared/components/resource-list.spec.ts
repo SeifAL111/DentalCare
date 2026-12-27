@@ -62,6 +62,7 @@ describe('ResourceList', () => {
       { id: 1, titre: 'A', statut: 'EN_ATTENTE' },
       { id: 2, titre: 'B', statut: 'APPROUVEE' },
     ];
+    let question = '';
     let page: HTMLElement;
     let http: HttpTestingController;
     let fixture: ComponentFixture<ResourceList>;
@@ -78,7 +79,7 @@ describe('ResourceList', () => {
           provideRouter([]),
           provideHttpClient(),
           provideHttpClientTesting(),
-          { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of(confirme) }) } },
+          { provide: MatDialog, useValue: { open: (_: unknown, o: { data: { text: string } }) => { question = o.data.text; return { afterClosed: () => of(confirme) }; } } },
         ],
       });
       TestBed.inject(AuthService).username.set('ahmed');
@@ -119,6 +120,14 @@ describe('ResourceList', () => {
       const origines = [...page.querySelectorAll('td[data-label="Choisi par"]')].map((td) => td.textContent?.trim());
       expect(origines).toEqual(['IA', 'Règle fixe', '–']);
       expect(page.textContent).toContain('Même moment de la journée.');
+    });
+
+    it('montre avant d’approuver le message que le patient va recevoir', async () => {
+      await ouvrir(false, [{ id: 6, titre: 'F', statut: 'EN_ATTENTE', messagePatient: 'Votre rendez-vous est déplacé.' }]);
+      boutons()[0].click();
+      expect(question).toContain('Message pour le patient : « Votre rendez-vous est déplacé. »');
+      boutons()[1].click();
+      expect(question).not.toContain('Votre rendez-vous est déplacé.'); // refuser n'écrit rien au patient
     });
 
     it('n’est pas envoyée si l’utilisateur annule', async () => {
