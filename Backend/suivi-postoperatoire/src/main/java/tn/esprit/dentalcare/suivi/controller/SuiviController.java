@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.dentalcare.suivi.dto.*;
 import tn.esprit.dentalcare.suivi.exception.ErrorResponse;
@@ -158,6 +159,7 @@ public class SuiviController {
     }
 
     @DeleteMapping("/{id:[0-9]+}")
+    @PreAuthorize("hasRole('admin')")
     @Operation(summary = "Supprimer un suivi post-opératoire",
             description = "Supprime physiquement le suivi ainsi que ses réponses et alertes associées (opération CRUD DELETE).")
     @ApiResponses(value = {

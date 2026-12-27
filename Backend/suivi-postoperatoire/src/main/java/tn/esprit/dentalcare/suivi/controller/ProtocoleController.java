@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.dentalcare.suivi.dto.ProtocoleRequest;
 import tn.esprit.dentalcare.suivi.dto.ProtocoleResponse;
@@ -65,6 +66,7 @@ public class ProtocoleController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('admin')")
     @Operation(summary = "Supprimer un protocole post-opératoire",
             description = "Supprime un protocole et ses questions associées (opération CRUD DELETE).")
     @ApiResponses(value = {

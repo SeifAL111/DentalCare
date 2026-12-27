@@ -27,6 +27,24 @@ spring:
           max-retries: 3
           initial-interval: 1000ms
           multiplier: 2
+  # Chapitre 8 — Keycloak : le service vérifie lui-même le token (mêmes variables que la Gateway)
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/dentalcare}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/dentalcare/protocol/openid-connect/certs}
+      # Compte de service (Client Credentials) : appels OpenFeign lancés par un message ou une tâche planifiée
+      client:
+        registration:
+          services:
+            provider: keycloak
+            client-id: dentalcare-services
+            client-secret: ${KEYCLOAK_SERVICES_SECRET:dentalcare-services-secret}
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            token-uri: ${KEYCLOAK_TOKEN_URI:http://localhost:8180/realms/dentalcare/protocol/openid-connect/token}
   jpa:
     hibernate:
       ddl-auto: update
@@ -36,6 +54,9 @@ spring:
         format_sql: true
 
 dentalcare:
+  # SECURITY_ENABLED=false : lancer le service seul, sans Keycloak
+  security:
+    enabled: ${SECURITY_ENABLED:true}
   feign:
     enabled: true
   rabbitmq:
@@ -50,14 +71,36 @@ eureka:
       defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://127.0.0.1:8761/eureka/}
     register-with-eureka: true
     fetch-registry: true
+    healthcheck:
+      enabled: true
   instance:
     prefer-ip-address: true
 
+# Actuator (atelier Observabilité) : santé détaillée, informations et métriques
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+  info:
+    env:
+      enabled: true
+  # Eureka reçoit la vraie santé du service : base de données en panne = DOWN.
+  # RabbitMQ et config-server n'en font pas partie : sans eux, le service répond encore.
+  health:
+    rabbit:
+      enabled: false
+    config:
+      enabled: false
+
+info:
+  app:
+    name: suivi-postoperatoire
+    version: 1.0.0
+    description: Suivi post-opératoire et alertes
 
 springdoc:
   api-docs:
