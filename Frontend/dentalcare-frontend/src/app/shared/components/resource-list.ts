@@ -57,7 +57,7 @@ const FORMULAIRES = { acte: ActeDialog, reponse: ReponseDialog, verification: Ve
           <mat-label>Rechercher dans la liste</mat-label>
           <input matInput type="search" [value]="search()" (input)="search.set($any($event.target).value)" />
         </mat-form-field>
-        <div class="table-wrap">
+        <div class="table-wrap" [class.large]="columns().length > 8">
           <table class="data">
             <thead>
               <tr>
@@ -121,6 +121,8 @@ const FORMULAIRES = { acte: ActeDialog, reponse: ReponseDialog, verification: Ve
     .row-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .row-actions button { white-space: nowrap; }
     @media (min-width: 961px) { td .row-actions { flex-wrap: nowrap; } }
+    /* Beaucoup de colonnes : les boutons l'un sous l'autre, pour laisser la place au texte */
+    .large td .row-actions { flex-direction: column; align-items: stretch; }
     td .row-actions { --mat-button-outlined-container-height: 36px; --mat-button-outlined-horizontal-padding: 12px; }
     .search { width: min(100%, 340px); margin-bottom: 1rem; }
   `,

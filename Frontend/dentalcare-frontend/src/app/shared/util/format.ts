@@ -54,6 +54,9 @@ const STATUTS: Record<string, [label: string, tone: Tone]> = {
   APPROUVEE: ['Approuvée', 'success'],
   REFUSEE: ['Refusée', 'danger'],
   REJETEE: ['Refusée', 'danger'],
+  // Qui a choisi l'action proposée
+  IA: ['IA', 'info'],
+  REGLE: ['Règle fixe', 'neutral'],
 };
 
 export function statutLabel(value: string): string {

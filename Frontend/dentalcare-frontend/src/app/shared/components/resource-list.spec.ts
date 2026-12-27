@@ -71,7 +71,7 @@ describe('ResourceList', () => {
       fixture.detectChanges();
     }
 
-    async function ouvrir(confirme: boolean) {
+    async function ouvrir(confirme: boolean, recues: Record<string, unknown>[] = propositions) {
       TestBed.configureTestingModule({
         imports: [ResourceList],
         providers: [
@@ -86,7 +86,7 @@ describe('ResourceList', () => {
       fixture.componentRef.setInput('key', 'propositions');
       fixture.detectChanges();
       http = TestBed.inject(HttpTestingController);
-      http.expectOne((r) => r.url.endsWith('/api/propositions')).flush(propositions);
+      http.expectOne((r) => r.url.endsWith('/api/propositions')).flush(recues);
       await stable();
       page = fixture.nativeElement;
     }
@@ -108,6 +108,17 @@ describe('ResourceList', () => {
       http.expectOne((r) => r.method === 'GET').flush([]);
       await stable();
       expect(page.textContent).toContain('Proposition approuvée.');
+    });
+
+    it('dit si elle vient de l’IA ou d’une règle, et rien pour une ancienne proposition', async () => {
+      await ouvrir(true, [
+        { id: 3, titre: 'C', statut: 'EN_ATTENTE', origine: 'IA', raison: 'Même moment de la journée.' },
+        { id: 4, titre: 'D', statut: 'EN_ATTENTE', origine: 'REGLE', raison: null },
+        { id: 5, titre: 'E', statut: 'EN_ATTENTE', origine: null, raison: null },
+      ]);
+      const origines = [...page.querySelectorAll('td[data-label="Choisi par"]')].map((td) => td.textContent?.trim());
+      expect(origines).toEqual(['IA', 'Règle fixe', '–']);
+      expect(page.textContent).toContain('Même moment de la journée.');
     });
 
     it('n’est pas envoyée si l’utilisateur annule', async () => {
