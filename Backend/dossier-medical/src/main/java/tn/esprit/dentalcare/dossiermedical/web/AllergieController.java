@@ -45,6 +45,9 @@ public class AllergieController {
 
     @GetMapping
     @Operation(summary = "Lister les allergies du dossier")
+    @ApiResponse(responseCode = "200", description = "Liste, vide si aucun résultat")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
+    @ApiResponse(responseCode = "404", description = "Dossier introuvable")
     public List<AllergieResponse> lister(@PathVariable("dossierId") Long dossierId) {
         return allergieService.lister(dossierId);
     }
@@ -52,6 +55,7 @@ public class AllergieController {
     @GetMapping("/{allergieId}")
     @Operation(summary = "Consulter une allergie")
     @ApiResponse(responseCode = "200", description = "Allergie trouvée")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
     @ApiResponse(responseCode = "404", description = "Allergie absente de ce dossier")
     public AllergieResponse consulter(@PathVariable("dossierId") Long dossierId,
                                       @PathVariable("allergieId") Long allergieId) {
@@ -74,6 +78,8 @@ public class AllergieController {
     @Operation(summary = "Supprimer une allergie (erreur de saisie)",
             description = "Si c'était la dernière, le statut des allergies redevient NON_RENSEIGNE.")
     @ApiResponse(responseCode = "204", description = "Allergie supprimée")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
+    @ApiResponse(responseCode = "403", description = "Réservé au rôle admin")
     @ApiResponse(responseCode = "404", description = "Allergie absente de ce dossier")
     public ResponseEntity<Void> supprimer(@PathVariable("dossierId") Long dossierId,
                                           @PathVariable("allergieId") Long allergieId) {

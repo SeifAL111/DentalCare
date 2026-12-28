@@ -47,6 +47,8 @@ public class DossierController {
     @GetMapping
     @Operation(summary = "Lister les dossiers (paginé)",
             description = "recherche filtre sur l'identifiant patient ; taille limitée à 100.")
+    @ApiResponse(responseCode = "200", description = "Liste, vide si aucun résultat")
+    @ApiResponse(responseCode = "400", description = "Page ou taille qui n'est pas un nombre")
     public PageResponse<DossierResponse> lister(
             @RequestParam(name = "recherche", required = false) String recherche,
             @RequestParam(name = "page", defaultValue = "0") int page,
@@ -57,6 +59,7 @@ public class DossierController {
     @GetMapping("/{id}")
     @Operation(summary = "Consulter un dossier complet (allergies, antécédents, consentements)")
     @ApiResponse(responseCode = "200", description = "Dossier trouvé")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
     @ApiResponse(responseCode = "404", description = "Dossier introuvable ou archivé")
     public DossierDetailResponse consulter(@PathVariable("id") Long id) {
         return dossierService.consulter(id);
@@ -87,6 +90,8 @@ public class DossierController {
     @Operation(summary = "Archiver un dossier",
             description = "Un dossier médical ne se supprime pas : il est archivé et n'apparaît plus.")
     @ApiResponse(responseCode = "204", description = "Dossier archivé")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
+    @ApiResponse(responseCode = "403", description = "Réservé au rôle admin")
     @ApiResponse(responseCode = "404", description = "Dossier introuvable")
     public ResponseEntity<Void> archiver(@PathVariable("id") Long id) {
         dossierService.archiver(id);
@@ -98,6 +103,8 @@ public class DossierController {
             description = "Le praticien confirme avoir interrogé le patient. Sans cette déclaration, "
                     + "un dossier sans allergie reste « non renseigné » et chaque prescription donne un avertissement.")
     @ApiResponse(responseCode = "200", description = "Statut mis à jour")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
+    @ApiResponse(responseCode = "404", description = "Dossier introuvable")
     @ApiResponse(responseCode = "409", description = "Le dossier contient déjà des allergies")
     public DossierResponse declarerAucuneAllergie(@PathVariable("id") Long id) {
         return dossierService.declarerAucuneAllergie(id);
