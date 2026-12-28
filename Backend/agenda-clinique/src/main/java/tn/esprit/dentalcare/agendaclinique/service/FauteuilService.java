@@ -8,6 +8,7 @@ import tn.esprit.dentalcare.agendaclinique.domain.Fauteuil;
 import tn.esprit.dentalcare.agendaclinique.dto.FauteuilDtos.FauteuilRequest;
 import tn.esprit.dentalcare.agendaclinique.dto.FauteuilDtos.FauteuilResponse;
 import tn.esprit.dentalcare.agendaclinique.repository.FauteuilRepository;
+import tn.esprit.dentalcare.agendaclinique.repository.RendezVousRepository;
 import tn.esprit.dentalcare.agendaclinique.web.ApiException;
 
 @Service
@@ -15,9 +16,11 @@ import tn.esprit.dentalcare.agendaclinique.web.ApiException;
 public class FauteuilService {
 
     private final FauteuilRepository fauteuilRepository;
+    private final RendezVousRepository rendezVousRepository;
 
-    public FauteuilService(FauteuilRepository fauteuilRepository) {
+    public FauteuilService(FauteuilRepository fauteuilRepository, RendezVousRepository rendezVousRepository) {
         this.fauteuilRepository = fauteuilRepository;
+        this.rendezVousRepository = rendezVousRepository;
     }
 
     @Transactional(readOnly = true)
@@ -40,6 +43,29 @@ public class FauteuilService {
         f.setSalle(request.salle().trim());
         f.setActif(true);
         return FauteuilResponse.from(fauteuilRepository.save(f));
+    }
+
+    public FauteuilResponse modifier(Long id, FauteuilRequest request) {
+        Fauteuil f = getEntity(id);
+        String numero = request.numero().trim();
+        if (!numero.equals(f.getNumero()) && fauteuilRepository.existsByNumero(numero)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Un fauteuil porte déjà le numéro " + numero);
+        }
+        f.setNumero(numero);
+        f.setSalle(request.salle().trim());
+        return FauteuilResponse.from(f);
+    }
+
+    /** Un fauteuil déjà utilisé garde son historique : on le met hors service, on ne le supprime pas. */
+    public void supprimer(Long id) {
+        // Verrou : une réservation en cours sur ce fauteuil passe avant ou après, jamais pendant
+        Fauteuil f = fauteuilRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Fauteuil introuvable : " + id));
+        if (rendezVousRepository.existsByFauteuilId(id)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Le fauteuil " + f.getNumero()
+                    + " a des rendez-vous : il peut être mis hors service, pas supprimé");
+        }
+        fauteuilRepository.delete(f);
     }
 
     /** Hors service : plus aucune nouvelle réservation sur ce fauteuil (les rendez-vous existants restent). */

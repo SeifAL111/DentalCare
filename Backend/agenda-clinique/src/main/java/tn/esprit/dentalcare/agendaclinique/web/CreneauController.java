@@ -1,6 +1,7 @@
 package tn.esprit.dentalcare.agendaclinique.web;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.LocalDate;
 import java.util.List;
@@ -25,8 +26,10 @@ public class CreneauController {
 
     /** GET /api/creneaux?acte=DEVIT&praticien=PRAT-001&date=2026-11-23&jours=7 — 200, 400. */
     @GetMapping
-    @Operation(summary = "Créneaux compatibles : praticien disponible et libre, fauteuil libre, durée de l'acte "
-            + "(400 si acte inconnu)")
+    @Operation(summary = "Créneaux compatibles avec un acte",
+            description = "Praticien disponible et libre, fauteuil libre, durée de l'acte.")
+    @ApiResponse(responseCode = "200", description = "Liste, vide si aucun créneau")
+    @ApiResponse(responseCode = "400", description = "Acte absent ou inconnu, date invalide, ou nombre de jours hors limites")
     public List<CreneauResponse> rechercher(
             @RequestParam("acte") String acteCode,
             @RequestParam(name = "praticien", required = false) String praticienId,
