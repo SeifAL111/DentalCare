@@ -1103,8 +1103,8 @@
     {
       "id": 12,
       "type": "timeseries",
-      "title": "Agenda : réservations refusées (409) par minute",
-      "description": "Créneau déjà pris : la double réservation est refusée.",
+      "title": "Agenda : réservations refusées (409)",
+      "description": "Créneau déjà pris : la double réservation est refusée. Nombre depuis le démarrage du service.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1122,12 +1122,14 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (method, uri) (increase(http_server_requests_seconds_count{service=\"agenda-clinique\",uri=~\"/api/rdv.*\",status=\"409\"}[1m]))",
+          "expr": "sum by (method, uri) (http_server_requests_seconds_count{service=\"agenda-clinique\",uri=~\"/api/rdv.*\",status=\"409\"})",
           "legendFormat": "{{method}} {{uri}}"
         }
       ],
       "fieldConfig": {
         "defaults": {
+          "noValue": "Aucun refus",
+          "decimals": 0,
           "unit": "short",
           "min": 0,
           "custom": {
