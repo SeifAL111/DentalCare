@@ -355,7 +355,10 @@ Maven Central sometimes refuses a download (429): the workflow tries the downloa
 
 ## Test with Postman
 
-Import `Documentation/DentalCare.postman_collection.json`, then run the folders in order. "1. Connexion" stores the tokens of `ahmed` and `amine` in variables. The other folders show 401, 403, the main scenario and the Problem Details errors. The scenario creates one plan and abandons it at the end.
+Import `Documentation/DentalCare.postman_collection.json`, then run the folders in order. "1. Connexion" stores the tokens of `ahmed` and `amine` in variables.
+
+- Folders 2 to 5 show 401, 403, the main scenario and the Problem Details errors. The scenario creates one plan and abandons it at the end.
+- Folders 6 to 12 cover every operation of the 7 services, one folder per service. They use a new test patient (`patient-postman-…`), so the demo patients do not change. Run folder 6 first: it creates this patient. Some test data stays, because an act, a prescription or a medical record cannot be deleted.
 
 ## Quick checks
 
@@ -448,7 +451,8 @@ DentalCare/
 │   ├── Diagrams/            (final architecture and sequence diagrams)
 │   ├── DentalCare.postman_collection.json
 │   ├── dentalcare-realm.json (copy of the Keycloak realm)
-│   └── Presentation/
+│   ├── Technical/           (notes per member, changes per service)
+│   └── Presentation/        (slides of the final validation, and those of validation 1)
 ├── README.md
 └── README-DEMO.md
 ```

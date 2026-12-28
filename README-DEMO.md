@@ -176,7 +176,8 @@ Base URL: `http://localhost:8080`. Replace `{id}` with a real id from a GET.
 | GET | `/api/dossiers/{id}/consentements/{consentementId}` |
 | PATCH | `/api/dossiers/{id}/consentements/{consentementId}/revoquer` |
 | GET | `/api/dossiers/{id}/consentements/{consentementId}/integrite` |
-| POST, GET, DELETE | `/api/dossiers/{id}/partages` and `/api/dossiers/{id}/partages/{partageId}` |
+| POST, GET | `/api/dossiers/{id}/partages` |
+| DELETE | `/api/dossiers/{id}/partages/{partageId}` |
 | GET | `/api/dossiers/partages/{token}` |
 | GET | `/api/dossiers/{id}/journal-acces` |
 | POST | `/api/dossiers/{id}/contre-indications/verifier` |
@@ -199,6 +200,7 @@ Base URL: `http://localhost:8080`. Replace `{id}` with a real id from a GET.
 | PATCH | `/api/plans/{id}/accepter` |
 | PATCH | `/api/plans/{id}/reserver-seances` |
 | PATCH | `/api/plans/{id}/demarrer` |
+| PATCH | `/api/plans/{id}/etapes/{etapeId}/debloquer` |
 | PATCH | `/api/plans/{id}/abandonner` |
 | POST | `/api/plans/{id}/etapes/{etapeId}/realiser` |
 | GET | `/api/plans/{id}/devis` |
@@ -217,6 +219,7 @@ Base URL: `http://localhost:8080`. Replace `{id}` with a real id from a GET.
 | GET, PUT, DELETE | `/api/disponibilites/{id}` |
 | GET | `/api/creneaux` |
 | GET, POST | `/api/rdv` |
+| GET | `/api/rdv/a-planifier` |
 | GET | `/api/rdv/{id}` |
 | PATCH | `/api/rdv/{id}/annuler` |
 | PATCH | `/api/rdv/{id}/deplacer` |
@@ -260,6 +263,9 @@ curl -s -X POST http://localhost:8080/api/actes \
 | GET, POST | `/api/laboratoires` |
 | GET, PUT, DELETE | `/api/laboratoires/{id}` |
 | GET | `/api/laboratoires/{id}/commandes` |
+| PATCH | `/api/laboratoires/{id}/suspendre` |
+| PATCH | `/api/laboratoires/{id}/reprendre` |
+| GET | `/api/protheses` |
 | POST | `/api/protheses?laboratoireId=1` |
 | GET | `/api/protheses/{id}` |
 | PATCH | `/api/protheses/{id}/statut?statut=ACCEPTEE` |
@@ -309,6 +315,9 @@ curl -s -X POST http://localhost:8080/api/suivis/1/reponses \
 | GET, POST | `/api/assistant/conversations` |
 | GET | `/api/assistant/conversations/{id}` |
 | POST | `/api/assistant/conversations/{id}/messages` |
+| POST | `/api/assistant/messages` (agent Secrétaire) |
+| POST | `/api/assistant/plans` (agent Clinique) |
+| GET | `/api/notifications` |
 | GET | `/api/audit` |
 
 Save proposition 4 for the demo. To test reject, create another proposition and call `/rejeter` on that id.
@@ -319,4 +328,4 @@ Save proposition 4 for the demo. To test reject, create another proposition and 
 - Each service has its own database. In Docker, Odontogramme and Suivi use MySQL, and the five others use PostgreSQL. H2 is only for the tests and the Maven runs.
 - Odontogramme asks Dossier Médical before an invasive act and before a prescription. Suivi asks Dossier Médical whether the follow-up must be reinforced. Agenda reads the act duration from Plan de Traitement and keeps a local copy if the plan is down. The calls use OpenFeign and the service name in Eureka. RabbitMQ is séance 7, Keycloak séance 8, Docker séance 9.
 - The token is checked twice: by the gateway, then by the service itself (401 without a token, 403 for a delete without the `admin` role). An OpenFeign call sends the user's token; a call started by a RabbitMQ message uses the service account `dentalcare-services`.
-- Suivi is reached through the gateway and uses the same patient id, `patient-ahmed`. Recording a dévitalisation also opens a follow-up when that protocol exists. Extraction and implant have no protocol yet, so those acts stay in the odontogram only.
+- Suivi is reached through the gateway and uses the same patient id, `patient-ahmed`. Recording a dévitalisation or an extraction also opens a follow-up, because these two acts have a protocol. The other acts, for example an implant, stay in the odontogram only.

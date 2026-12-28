@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "DentalCare",
-    "description": "Toutes les requêtes passent par l'API Gateway. Lancer les dossiers dans l'ordre : « Connexion » enregistre les tokens. Comptes de démonstration du projet uniquement.",
+    "description": "Toutes les requêtes passent par l'API Gateway. Lancer « 1. Connexion » d'abord : elle enregistre les tokens. Les dossiers 2 à 5 suivent la démonstration ; les dossiers 6 à 12 montrent toutes les opérations de chaque service, dans l'ordre. Comptes de démonstration du projet uniquement.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -45,6 +45,138 @@
     },
     {
       "key": "propositionId",
+      "value": ""
+    },
+    {
+      "key": "acteId",
+      "value": ""
+    },
+    {
+      "key": "acteTestId",
+      "value": ""
+    },
+    {
+      "key": "allergieId",
+      "value": ""
+    },
+    {
+      "key": "antecedentId",
+      "value": ""
+    },
+    {
+      "key": "attenteId",
+      "value": ""
+    },
+    {
+      "key": "consentementId",
+      "value": ""
+    },
+    {
+      "key": "conversationId",
+      "value": ""
+    },
+    {
+      "key": "creneauDebut",
+      "value": ""
+    },
+    {
+      "key": "creneauFauteuil",
+      "value": ""
+    },
+    {
+      "key": "creneauSuivant",
+      "value": ""
+    },
+    {
+      "key": "disponibiliteId",
+      "value": ""
+    },
+    {
+      "key": "dossierArchiveId",
+      "value": ""
+    },
+    {
+      "key": "dossierId",
+      "value": ""
+    },
+    {
+      "key": "dossierVersion",
+      "value": ""
+    },
+    {
+      "key": "etape1Id",
+      "value": ""
+    },
+    {
+      "key": "etape2Id",
+      "value": ""
+    },
+    {
+      "key": "etape3Id",
+      "value": ""
+    },
+    {
+      "key": "fauteuilId",
+      "value": ""
+    },
+    {
+      "key": "laboratoire2Id",
+      "value": ""
+    },
+    {
+      "key": "laboratoireId",
+      "value": ""
+    },
+    {
+      "key": "offreId",
+      "value": ""
+    },
+    {
+      "key": "ordonnanceId",
+      "value": ""
+    },
+    {
+      "key": "partageId",
+      "value": ""
+    },
+    {
+      "key": "partageToken",
+      "value": ""
+    },
+    {
+      "key": "patient",
+      "value": ""
+    },
+    {
+      "key": "planBrouillonId",
+      "value": ""
+    },
+    {
+      "key": "planTestId",
+      "value": ""
+    },
+    {
+      "key": "protheseId",
+      "value": ""
+    },
+    {
+      "key": "protocoleId",
+      "value": ""
+    },
+    {
+      "key": "questionId",
+      "value": ""
+    },
+    {
+      "key": "rdvId",
+      "value": ""
+    },
+    {
+      "key": "suiviId",
+      "value": ""
+    },
+    {
+      "key": "urgenceId",
       "value": ""
     }
   ],
@@ -734,6 +866,3826 @@
             "header": [],
             "url": "{{gateway}}/api/propositions/{{propositionId}}/rejeter?decidePar=quelqu-un-d-autre",
             "description": "Le nom est lu dans le token (preferred_username). Le paramètre decidePar est ignoré."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "6. Dossier Médical",
+      "description": "Toutes les opérations du service. Données d'un patient de test, créé dans le dossier 6 : les patients de la démonstration ne changent pas.",
+      "item": [
+        {
+          "name": "Créer un dossier : 201",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"patient\", \"patient-postman-\" + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"dossierId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/dossiers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patient}}\",\n  \"groupeSanguin\": \"A+\",\n  \"medecinTraitant\": \"Dr Hela Mansour\",\n  \"observations\": \"Dossier créé par la collection Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Chercher un dossier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers?recherche=patient-postman&page=0&taille=10"
+          },
+          "response": []
+        },
+        {
+          "name": "Lire le dossier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"dossierVersion\", pm.response.json().version);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Lire le dossier avec le patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/patient/{{patient}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Modifier le dossier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{dossierVersion}},\n  \"groupeSanguin\": \"A+\",\n  \"medecinTraitant\": \"Dr Sami Gharbi\",\n  \"observations\": \"Dossier créé par la collection Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Déclarer « aucune allergie connue »",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/declarer-aucune-allergie"
+          },
+          "response": []
+        },
+        {
+          "name": "Ajouter une allergie : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"allergieId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/allergies",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"substance\": \"Latex\",\n  \"categorie\": \"MATERIAU\",\n  \"severite\": \"MODEREE\",\n  \"reaction\": \"Rougeur des mains\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lister les allergies",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/allergies"
+          },
+          "response": []
+        },
+        {
+          "name": "Lire une allergie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/allergies/{{allergieId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Modifier une allergie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/allergies/{{allergieId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"substance\": \"Latex\",\n  \"categorie\": \"MATERIAU\",\n  \"severite\": \"SEVERE\",\n  \"reaction\": \"Rougeur des mains\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Contrôler une prescription",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/contre-indications/verifier",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"medicament\": \"Paracétamol 1 g\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Contrôler une prescription (par patient)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/dossiers/patient/{{patient}}/contre-indications/verifier",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"medicament\": \"Amoxicilline 1 g\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ajouter un antécédent : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"antecedentId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/antecedents",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"HABITUDE_DE_VIE\",\n  \"description\": \"Fume dix cigarettes par jour\",\n  \"facteurRisque\": \"TABAC\",\n  \"actif\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lister les antécédents",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/antecedents"
+          },
+          "response": []
+        },
+        {
+          "name": "Lire un antécédent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/antecedents/{{antecedentId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Modifier un antécédent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/antecedents/{{antecedentId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"HABITUDE_DE_VIE\",\n  \"description\": \"Fume cinq cigarettes par jour\",\n  \"facteurRisque\": \"TABAC\",\n  \"actif\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Facteurs de risque",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/facteurs-risque?acte=EXTRACTION"
+          },
+          "response": []
+        },
+        {
+          "name": "Facteurs de risque (par patient)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/patient/{{patient}}/facteurs-risque?acte=EXTRACTION"
+          },
+          "response": []
+        },
+        {
+          "name": "Signer un consentement : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"consentementId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/consentements",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeActe\": \"EXTRACTION\",\n  \"signataire\": \"Patient de test\",\n  \"praticienId\": \"praticien-moreau\",\n  \"versionDocument\": \"v1\",\n  \"texteInforme\": \"J'ai été informé du déroulement de l'extraction, des risques et des alternatives.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lister les consentements",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/consentements"
+          },
+          "response": []
+        },
+        {
+          "name": "Lire un consentement",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/consentements/{{consentementId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Intégrité d'un consentement",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/consentements/{{consentementId}}/integrite"
+          },
+          "response": []
+        },
+        {
+          "name": "L'acte est-il autorisé ?",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Acte autorisé\", () => pm.expect(pm.response.json().autorise).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/consentements/verifier?acte=EXTRACTION"
+          },
+          "response": []
+        },
+        {
+          "name": "Révoquer un consentement",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/consentements/{{consentementId}}/revoquer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motif\": \"Fin du test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Après la révocation, acte refusé (par patient)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Acte refusé\", () => pm.expect(pm.response.json().autorise).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/patient/{{patient}}/consentements/verifier?acte=EXTRACTION"
+          },
+          "response": []
+        },
+        {
+          "name": "Partager le dossier : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"partageId\", pm.response.json().id);",
+                  "pm.collectionVariables.set(\"partageToken\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/partages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"praticienId\": \"praticien-benali\",\n  \"dureeHeures\": 24,\n  \"portee\": \"RESUME_MEDICAL\",\n  \"nbConsultationsMax\": 3,\n  \"motif\": \"Avis avant une greffe\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lister les partages",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/partages"
+          },
+          "response": []
+        },
+        {
+          "name": "Ouvrir le lien de partage",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/partages/{{partageToken}}?praticienId=praticien-benali"
+          },
+          "response": []
+        },
+        {
+          "name": "Révoquer le partage : 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/partages/{{partageId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Lien révoqué : 410",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 410\", () => pm.response.to.have.status(410));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/partages/{{partageToken}}?praticienId=praticien-benali"
+          },
+          "response": []
+        },
+        {
+          "name": "Journal des accès",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/journal-acces"
+          },
+          "response": []
+        },
+        {
+          "name": "Supprimer l'antécédent : 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/antecedents/{{antecedentId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Supprimer l'allergie : 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/{{dossierId}}/allergies/{{allergieId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Créer un second dossier, à archiver",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"dossierArchiveId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/dossiers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patient}}-archive\",\n  \"groupeSanguin\": \"A+\",\n  \"medecinTraitant\": \"Dr Hela Mansour\",\n  \"observations\": \"Dossier créé par la collection Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Archiver un dossier : 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/api/dossiers/{{dossierArchiveId}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "7. Plan de Traitement",
+      "description": "Toutes les opérations du service. Données d'un patient de test, créé dans le dossier 6 : les patients de la démonstration ne changent pas.",
+      "item": [
+        {
+          "name": "Ajouter un acte au catalogue : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/actes-catalogue",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"TEST_POSTMAN\",\n  \"libelle\": \"Acte de test\",\n  \"dureeMinutes\": 30,\n  \"tarif\": 50.0,\n  \"delaiCicatrisationJours\": 0,\n  \"competenceRequise\": \"Omnipratique\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lire un acte du catalogue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/actes-catalogue/TEST_POSTMAN"
+          },
+          "response": []
+        },
+        {
+          "name": "Modifier un acte du catalogue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/actes-catalogue/TEST_POSTMAN",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"TEST_POSTMAN\",\n  \"libelle\": \"Acte de test\",\n  \"dureeMinutes\": 30,\n  \"tarif\": 60.0,\n  \"delaiCicatrisationJours\": 0,\n  \"competenceRequise\": \"Omnipratique\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Supprimer l'acte du catalogue : 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/api/actes-catalogue/TEST_POSTMAN"
+          },
+          "response": []
+        },
+        {
+          "name": "Créer un plan : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"planTestId\", pm.response.json().id);",
+                  "pm.collectionVariables.set(\"etape1Id\", pm.response.json().etapes[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/plans",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patient}}\",\n  \"etapes\": [\n    {\n      \"ordre\": 1,\n      \"acteCode\": \"DEVIT\",\n      \"dent\": 46\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lire le plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/plans/{{planTestId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Plans du patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/plans?patientId={{patient}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Modifier le patient du plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/plans/{{planTestId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patient}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ajouter une étape : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"etape2Id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/plans/{{planTestId}}/etapes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ordre\": 2,\n  \"acteCode\": \"DETARTRAGE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lister les étapes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/plans/{{planTestId}}/etapes"
+          },
+          "response": []
+        },
+        {
+          "name": "Lire une étape",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/plans/{{planTestId}}/etapes/{{etape2Id}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Modifier l'étape",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/plans/{{planTestId}}/etapes/{{etape2Id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ordre\": 2,\n  \"acteCode\": \"EMPREINTE\",\n  \"dent\": 46\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ajouter une étape en trop : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"etape3Id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/plans/{{planTestId}}/etapes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ordre\": 3,\n  \"acteCode\": \"DETARTRAGE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Supprimer l'étape en trop : 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/api/plans/{{planTestId}}/etapes/{{etape3Id}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Proposer le plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/plans/{{planTestId}}/proposer"
+          },
+          "response": []
+        },
+        {
+          "name": "Échéancier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/plans/{{planTestId}}/echeancier"
+          },
+          "response": []
+        },
+        {
+          "name": "Accepter le plan : 202",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 202\", () => pm.response.to.have.status(202));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/plans/{{planTestId}}/accepter"
+          },
+          "response": []
+        },
+        {
+          "name": "Réserver toutes les séances : 202",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 202\", () => pm.response.to.have.status(202));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/plans/{{planTestId}}/reserver-seances"
+          },
+          "response": []
+        },
+        {
+          "name": "Commencer les soins",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/plans/{{planTestId}}/demarrer"
+          },
+          "response": []
+        },
+        {
+          "name": "Réaliser la dévitalisation : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{gateway}}/api/plans/{{planTestId}}/etapes/{{etape1Id}}/realiser"
+          },
+          "response": []
+        },
+        {
+          "name": "Débloquer l'étape qui attend la cicatrisation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/plans/{{planTestId}}/etapes/{{etape2Id}}/debloquer"
+          },
+          "response": []
+        },
+        {
+          "name": "Abandonner le plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/plans/{{planTestId}}/abandonner"
+          },
+          "response": []
+        },
+        {
+          "name": "Créer un brouillon, à supprimer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"planBrouillonId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/plans",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patient}}\",\n  \"etapes\": [\n    {\n      \"ordre\": 1,\n      \"acteCode\": \"DETARTRAGE\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Supprimer le brouillon : 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/api/plans/{{planBrouillonId}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "8. Agenda Clinique",
+      "description": "Toutes les opérations du service. Données d'un patient de test, créé dans le dossier 6 : les patients de la démonstration ne changent pas.",
+      "item": [
+        {
+          "name": "Créer un fauteuil : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"fauteuilId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/fauteuils",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numero\": \"FP\",\n  \"salle\": \"Salle test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lister les fauteuils",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/fauteuils"
+          },
+          "response": []
+        },
+        {
+          "name": "Lire un fauteuil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/fauteuils/{{fauteuilId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Modifier un fauteuil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/fauteuils/{{fauteuilId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numero\": \"FP\",\n  \"salle\": \"Salle test 2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mettre le fauteuil hors service",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/fauteuils/{{fauteuilId}}/hors-service"
+          },
+          "response": []
+        },
+        {
+          "name": "Remettre le fauteuil en service",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/fauteuils/{{fauteuilId}}/en-service"
+          },
+          "response": []
+        },
+        {
+          "name": "Supprimer le fauteuil : 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/api/fauteuils/{{fauteuilId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Ajouter une plage horaire : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"disponibiliteId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/disponibilites",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"praticienId\": \"PRAT-POSTMAN\",\n  \"jour\": \"WEDNESDAY\",\n  \"debut\": \"08:30\",\n  \"fin\": \"11:30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lister les plages horaires",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/disponibilites?praticien=PRAT-POSTMAN"
+          },
+          "response": []
+        },
+        {
+          "name": "Lire une plage horaire",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/disponibilites/{{disponibiliteId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Modifier une plage horaire",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/disponibilites/{{disponibiliteId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"praticienId\": \"PRAT-POSTMAN\",\n  \"jour\": \"WEDNESDAY\",\n  \"debut\": \"08:30\",\n  \"fin\": \"12:30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Chercher un créneau",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"creneauDebut\", pm.response.json()[0].debut);",
+                  "pm.collectionVariables.set(\"creneauFauteuil\", pm.response.json()[0].fauteuilId);",
+                  "pm.collectionVariables.set(\"creneauSuivant\", pm.response.json()[pm.response.json().length - 1].debut);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/creneaux?acte=DETARTRAGE&praticien=PRAT-POSTMAN&jours=14"
+          },
+          "response": []
+        },
+        {
+          "name": "Réserver un rendez-vous : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"rdvId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/rdv",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patient}}-b\",\n  \"praticienId\": \"PRAT-POSTMAN\",\n  \"fauteuilId\": {{creneauFauteuil}},\n  \"acteCode\": \"DETARTRAGE\",\n  \"debut\": \"{{creneauDebut}}\",\n  \"motif\": \"Test Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rendez-vous du patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/rdv?patientId={{patient}}-b"
+          },
+          "response": []
+        },
+        {
+          "name": "Lire un rendez-vous",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/rdv/{{rdvId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Déplacer le rendez-vous",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"rdvId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/rdv/{{rdvId}}/deplacer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nouveauDebut\": \"{{creneauSuivant}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "S'inscrire en liste d'attente : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"attenteId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/liste-attente",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patient}}\",\n  \"acteCode\": \"DETARTRAGE\",\n  \"praticienId\": \"PRAT-POSTMAN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lire la liste d'attente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/liste-attente"
+          },
+          "response": []
+        },
+        {
+          "name": "Annuler : le créneau libre est offert",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/rdv/{{rdvId}}/annuler"
+          },
+          "response": []
+        },
+        {
+          "name": "L'offre du patient en attente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"offreId\", pm.response.json()[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/offres?patientId={{patient}}&statut=EN_ATTENTE"
+          },
+          "response": []
+        },
+        {
+          "name": "Accepter l'offre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"rdvId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{gateway}}/api/offres/{{offreId}}/accepter"
+          },
+          "response": []
+        },
+        {
+          "name": "Terminer le rendez-vous",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/rdv/{{rdvId}}/terminer"
+          },
+          "response": []
+        },
+        {
+          "name": "Chercher un autre créneau",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"creneauDebut\", pm.response.json()[0].debut);",
+                  "pm.collectionVariables.set(\"creneauFauteuil\", pm.response.json()[0].fauteuilId);",
+                  "pm.collectionVariables.set(\"creneauSuivant\", pm.response.json()[pm.response.json().length - 1].debut);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/creneaux?acte=DETARTRAGE&praticien=PRAT-POSTMAN&jours=14"
+          },
+          "response": []
+        },
+        {
+          "name": "Réserver encore : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"rdvId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/rdv",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patient}}-b\",\n  \"praticienId\": \"PRAT-POSTMAN\",\n  \"fauteuilId\": {{creneauFauteuil}},\n  \"acteCode\": \"DETARTRAGE\",\n  \"debut\": \"{{creneauDebut}}\",\n  \"motif\": \"Test Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Nouvelle inscription : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"attenteId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/liste-attente",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patient}}\",\n  \"acteCode\": \"DETARTRAGE\",\n  \"praticienId\": \"PRAT-POSTMAN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Annuler encore",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/rdv/{{rdvId}}/annuler"
+          },
+          "response": []
+        },
+        {
+          "name": "La nouvelle offre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"offreId\", pm.response.json()[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/offres?patientId={{patient}}&statut=EN_ATTENTE"
+          },
+          "response": []
+        },
+        {
+          "name": "Refuser l'offre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{gateway}}/api/offres/{{offreId}}/refuser"
+          },
+          "response": []
+        },
+        {
+          "name": "Vérifier les offres expirées",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{gateway}}/api/offres/verifier-expirations"
+          },
+          "response": []
+        },
+        {
+          "name": "S'inscrire une dernière fois : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"attenteId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/liste-attente",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patient}}-c\",\n  \"acteCode\": \"DETARTRAGE\",\n  \"praticienId\": \"PRAT-POSTMAN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Se retirer de la liste d'attente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/api/liste-attente/{{attenteId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Rendez-vous d'urgence : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"urgenceId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/rdv/urgence",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patient}}\",\n  \"praticienId\": \"PRAT-001\",\n  \"motif\": \"Test Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Marquer le patient absent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/rdv/{{urgenceId}}/absent"
+          },
+          "response": []
+        },
+        {
+          "name": "Supprimer la plage horaire : 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/api/disponibilites/{{disponibiliteId}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "9. Odontogramme et Actes",
+      "description": "Toutes les opérations du service. Données d'un patient de test, créé dans le dossier 6 : les patients de la démonstration ne changent pas.",
+      "item": [
+        {
+          "name": "Les 32 dents du patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/odontogrammes/{{patient}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Corriger l'état d'une dent : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/odontogrammes/{{patient}}/dents/11/corrections",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"etatCorrige\": \"CARIEE\",\n  \"dentisteId\": \"praticien-moreau\",\n  \"motif\": \"Test Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enregistrer un acte : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"acteId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/actes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patient}}\",\n  \"dentisteId\": \"praticien-moreau\",\n  \"dent\": 11,\n  \"typeActe\": \"SOIN_CARIE\",\n  \"notes\": \"Test Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lire un acte",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/actes/{{acteId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Actes du patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/actes?patientId={{patient}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Derniers actes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/actes/recents"
+          },
+          "response": []
+        },
+        {
+          "name": "Historique d'une dent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/odontogrammes/{{patient}}/dents/11/historique"
+          },
+          "response": []
+        },
+        {
+          "name": "Créer une ordonnance : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"ordonnanceId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/ordonnances",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patient}}\",\n  \"dentisteId\": \"praticien-moreau\",\n  \"lignes\": [\n    {\n      \"medicament\": \"Paracétamol 1 g\",\n      \"posologie\": \"1 comprimé toutes les 6 heures si douleur\",\n      \"duree\": \"3 jours\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lire une ordonnance",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/ordonnances/{{ordonnanceId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Ordonnances du patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/ordonnances?patientId={{patient}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "10. Laboratoire et Prothèses",
+      "description": "Toutes les opérations du service. Données d'un patient de test, créé dans le dossier 6 : les patients de la démonstration ne changent pas.",
+      "item": [
+        {
+          "name": "Ajouter un laboratoire : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"laboratoireId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/laboratoires",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Laboratoire de test\",\n  \"adresse\": \"Tunis\",\n  \"telephone\": \"71000000\",\n  \"email\": \"labo@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lister les laboratoires",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/laboratoires"
+          },
+          "response": []
+        },
+        {
+          "name": "Lire un laboratoire",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/laboratoires/{{laboratoireId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Modifier un laboratoire",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/laboratoires/{{laboratoireId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Laboratoire de test\",\n  \"adresse\": \"Ariana\",\n  \"telephone\": \"71000000\",\n  \"email\": \"labo@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Commander une prothèse : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"protheseId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/protheses?laboratoireId={{laboratoireId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patient}}\",\n  \"dent\": 26,\n  \"typeProthese\": \"Couronne céramique dent 26\",\n  \"datePromesse\": \"2027-12-15\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Suspendre le laboratoire",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/laboratoires/{{laboratoireId}}/suspendre"
+          },
+          "response": []
+        },
+        {
+          "name": "Commander à un laboratoire suspendu : 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/protheses?laboratoireId={{laboratoireId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patient}}\",\n  \"dent\": 27,\n  \"typeProthese\": \"Couronne céramique dent 27\",\n  \"datePromesse\": \"2027-12-15\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Remettre le laboratoire en service",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/laboratoires/{{laboratoireId}}/reprendre"
+          },
+          "response": []
+        },
+        {
+          "name": "Lire une commande",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/protheses/{{protheseId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Statut ACCEPTEE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Statut ACCEPTEE\", () => pm.expect(pm.response.json().statut).to.eql(\"ACCEPTEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/protheses/{{protheseId}}/statut?statut=ACCEPTEE"
+          },
+          "response": []
+        },
+        {
+          "name": "Sauter une étape : 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/protheses/{{protheseId}}/statut?statut=PRETE"
+          },
+          "response": []
+        },
+        {
+          "name": "Statut EN_FABRICATION",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Statut EN_FABRICATION\", () => pm.expect(pm.response.json().statut).to.eql(\"EN_FABRICATION\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/protheses/{{protheseId}}/statut?statut=EN_FABRICATION"
+          },
+          "response": []
+        },
+        {
+          "name": "Statut CONTROLE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Statut CONTROLE\", () => pm.expect(pm.response.json().statut).to.eql(\"CONTROLE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/protheses/{{protheseId}}/statut?statut=CONTROLE"
+          },
+          "response": []
+        },
+        {
+          "name": "Demander une retouche : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{gateway}}/api/protheses/{{protheseId}}/retouches?motif=occlusion"
+          },
+          "response": []
+        },
+        {
+          "name": "Lire les retouches",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/protheses/{{protheseId}}/retouches"
+          },
+          "response": []
+        },
+        {
+          "name": "Commandes du laboratoire",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/laboratoires/{{laboratoireId}}/commandes"
+          },
+          "response": []
+        },
+        {
+          "name": "Commandes en retard",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/protheses/en-retard"
+          },
+          "response": []
+        },
+        {
+          "name": "Ajouter un laboratoire, à supprimer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"laboratoire2Id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/laboratoires",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Laboratoire à supprimer\",\n  \"adresse\": \"Tunis\",\n  \"telephone\": \"71000000\",\n  \"email\": \"labo@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Supprimer un laboratoire sans commande : 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/api/laboratoires/{{laboratoire2Id}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "11. Suivi Post-opératoire",
+      "description": "Toutes les opérations du service. Données d'un patient de test, créé dans le dossier 6 : les patients de la démonstration ne changent pas.",
+      "item": [
+        {
+          "name": "Créer un protocole : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"protocoleId\", pm.response.json().id);",
+                  "pm.collectionVariables.set(\"questionId\", pm.response.json().questions[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/protocoles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"acteCode\": \"TEST_POSTMAN\",\n  \"jours\": [\n    1,\n    3\n  ],\n  \"consignes\": \"Protocole de test, sans valeur médicale.\",\n  \"questions\": [\n    {\n      \"libelle\": \"Douleur de 0 à 10 ?\",\n      \"seuilAlerte\": 7\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lister les protocoles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/protocoles"
+          },
+          "response": []
+        },
+        {
+          "name": "Lire un protocole",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/protocoles/{{protocoleId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Modifier un protocole",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"questionId\", pm.response.json().questions[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/protocoles/{{protocoleId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"acteCode\": \"TEST_POSTMAN\",\n  \"jours\": [\n    1,\n    3,\n    7\n  ],\n  \"consignes\": \"Protocole de test, sans valeur médicale.\",\n  \"questions\": [\n    {\n      \"libelle\": \"Douleur de 0 à 10 ?\",\n      \"seuilAlerte\": 7\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ouvrir un suivi : 201",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"acteTestId\", Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"suiviId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/suivis",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patient}}\",\n  \"acteId\": {{acteTestId}},\n  \"protocoleId\": {{protocoleId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lister les suivis",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/suivis"
+          },
+          "response": []
+        },
+        {
+          "name": "Lire un suivi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/suivis/{{suiviId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Suivis du patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/suivis/patient/{{patient}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Consignes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/suivis/{{suiviId}}/consignes"
+          },
+          "response": []
+        },
+        {
+          "name": "Envoyer les rappels du jour",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{gateway}}/api/suivis/envoyer-rappels?suiviId={{suiviId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Vérifier les réponses manquantes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{gateway}}/api/suivis/verifier-reponses?suiviId={{suiviId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Douleur de 9 sur 10 : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/suivis/{{suiviId}}/reponses",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jour\": 1,\n  \"questionId\": {{questionId}},\n  \"valeur\": 9\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lire les réponses",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/suivis/{{suiviId}}/reponses"
+          },
+          "response": []
+        },
+        {
+          "name": "Suivis en alerte",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Le suivi est en alerte\", () => pm.expect(pm.response.json().some(s => String(s.id) === String(pm.collectionVariables.get(\"suiviId\")))).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/suivis/alertes"
+          },
+          "response": []
+        },
+        {
+          "name": "Prendre en charge",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/suivis/{{suiviId}}/prendre-en-charge"
+          },
+          "response": []
+        },
+        {
+          "name": "Clôturer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/suivis/{{suiviId}}/cloturer"
+          },
+          "response": []
+        },
+        {
+          "name": "Supprimer le suivi : 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/api/suivis/{{suiviId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Supprimer le protocole : 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/api/protocoles/{{protocoleId}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "12. Coordination",
+      "description": "Toutes les opérations du service. Données d'un patient de test, créé dans le dossier 6 : les patients de la démonstration ne changent pas.",
+      "item": [
+        {
+          "name": "Ouvrir une conversation : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"conversationId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/assistant/conversations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patient}}\",\n  \"sujet\": \"Test Postman\",\n  \"message\": \"La prothèse est-elle prête ?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lister les conversations",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/assistant/conversations"
+          },
+          "response": []
+        },
+        {
+          "name": "Écrire dans la conversation : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/assistant/conversations/{{conversationId}}/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"auteur\": \"praticien-moreau\",\n  \"contenu\": \"Le laboratoire confirme pour demain.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lire la conversation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/assistant/conversations/{{conversationId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Agent Secrétaire : message d'un patient : 202",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 202\", () => pm.response.to.have.status(202));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/assistant/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patient}}\",\n  \"contenu\": \"Je ne suis pas libre ce jour-là, plutôt un matin ?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Agent Clinique : note du dentiste (201, ou 422 si le modèle n'est pas sûr)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201 ou 422\", () => pm.expect(pm.response.code).to.be.oneOf([201, 422]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/assistant/plans",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patient}}\",\n  \"note\": \"Détartrage, puis dévitalisation de la 46.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Créer une proposition : 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"propositionId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/propositions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patient}}\",\n  \"serviceCible\": \"AGENDA\",\n  \"titre\": \"Test Postman\",\n  \"description\": \"Proposition créée par la collection.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lire une proposition",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/propositions/{{propositionId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Propositions en attente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/propositions?statut=EN_ATTENTE"
+          },
+          "response": []
+        },
+        {
+          "name": "Approuver la proposition",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{gateway}}/api/propositions/{{propositionId}}/approuver"
+          },
+          "response": []
+        },
+        {
+          "name": "Messages envoyés au patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/notifications?patientId={{patient}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Journal d'audit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/audit"
           },
           "response": []
         }
