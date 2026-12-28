@@ -2,8 +2,6 @@ package tn.esprit.dentalcare.odontogramme.web;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -18,7 +16,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import tn.esprit.dentalcare.odontogramme.dto.ActeRequest;
 import tn.esprit.dentalcare.odontogramme.dto.ActeResponse;
-import tn.esprit.dentalcare.odontogramme.dto.ApiError;
 import tn.esprit.dentalcare.odontogramme.service.ActeService;
 
 import java.util.List;
@@ -46,17 +43,18 @@ public class ActeController {
             description = "Vérifie le numéro FDI (400), puis la compatibilité avec l'état actuel de la dent (409), "
                     + "enregistre l'acte et l'événement qui en découle.")
     @ApiResponse(responseCode = "201", description = "Acte et événement créés")
-    @ApiResponse(responseCode = "400", description = "Champ invalide ou numéro FDI invalide",
-            content = @Content(schema = @Schema(implementation = ApiError.class)))
-    @ApiResponse(responseCode = "409", description = "Acte incompatible avec l'état de la dent, "
-            + "ou daté avant le dernier événement de la dent",
-            content = @Content(schema = @Schema(implementation = ApiError.class)))
+    @ApiResponse(responseCode = "400", description = "Champ invalide ou numéro FDI invalide")
+    @ApiResponse(responseCode = "403", description = "Réservé au dentiste")
+    @ApiResponse(responseCode = "409", description = "Acte incompatible avec l'état de la dent, daté avant son "
+            + "dernier événement, ou consentement du patient absent")
+    @ApiResponse(responseCode = "503", description = "Le dossier médical a refusé le token : consentement non vérifiable")
     public ActeResponse creer(@Valid @RequestBody ActeRequest requete) {
         return acteService.creer(requete);
     }
 
     @GetMapping("/recents")
     @Operation(summary = "Derniers actes de la clinique", description = "Les 50 derniers actes, tous patients, sans leur événement.")
+    @ApiResponse(responseCode = "200", description = "Liste, vide si aucun acte")
     public List<ActeResponse> recents() {
         return acteService.recents();
     }
@@ -64,8 +62,8 @@ public class ActeController {
     @GetMapping("/{id}")
     @Operation(summary = "Lire un acte", description = "Renvoie l'acte et l'événement qu'il a créé.")
     @ApiResponse(responseCode = "200", description = "Acte trouvé")
-    @ApiResponse(responseCode = "404", description = "Acte introuvable",
-            content = @Content(schema = @Schema(implementation = ApiError.class)))
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
+    @ApiResponse(responseCode = "404", description = "Acte introuvable")
     public ActeResponse lire(@Parameter(example = "1") @PathVariable Long id) {
         return acteService.lire(id);
     }
@@ -74,8 +72,7 @@ public class ActeController {
     @Operation(summary = "Actes d'un patient", description = "Du plus récent au plus ancien. "
             + "Liste vide si le patient n'a aucun acte.")
     @ApiResponse(responseCode = "200", description = "Liste des actes")
-    @ApiResponse(responseCode = "400", description = "patientId manquant",
-            content = @Content(schema = @Schema(implementation = ApiError.class)))
+    @ApiResponse(responseCode = "400", description = "patientId manquant")
     public List<ActeResponse> parPatient(@Parameter(example = "patient-ahmed") @RequestParam String patientId) {
         return acteService.parPatient(patientId);
     }
