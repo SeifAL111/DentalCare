@@ -57,7 +57,7 @@ class EvenementsRecusTest {
     private PlanResponse accepte(EtapeRequest... demandes) {
         PlanResponse plan = service.create(new CreatePlanRequest(PATIENT, List.of(demandes)));
         service.proposer(plan.id());
-        return service.accepter(plan.id());
+        return service.accepter(plan.id(), false, "dentiste");
     }
 
     private static EtapeRequest etape(int ordre, String acte, Integer dent) {
@@ -128,7 +128,7 @@ class EvenementsRecusTest {
         assertTrue(annule.motifRefusLabo().contains("Aucun laboratoire"));
         verify(rabbitTemplate).convertAndSend(any(String.class), eq("plan.acceptation.annulee"), any(Object.class));
 
-        PlanResponse accepteDeNouveau = service.accepter(plan.id());
+        PlanResponse accepteDeNouveau = service.accepter(plan.id(), false, "dentiste");
         assertEquals(StatutPlan.ACCEPTE, accepteDeNouveau.statut());
         assertNull(accepteDeNouveau.motifRefusLabo());
         assertNotNull(accepteDeNouveau.devis().accepteLe());
@@ -144,7 +144,7 @@ class EvenementsRecusTest {
         assertEquals(StatutPlan.PROPOSE, relire(plan).statut());
         assertTrue(relire(plan).motifRefusAgenda().contains("DEVIT"));
         verify(rabbitTemplate).convertAndSend(any(String.class), eq("plan.acceptation.annulee"), any(Object.class));
-        assertNull(service.accepter(plan.id()).motifRefusAgenda());
+        assertNull(service.accepter(plan.id(), false, "dentiste").motifRefusAgenda());
     }
 
     @Test

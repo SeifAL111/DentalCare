@@ -55,6 +55,17 @@ public class PlanTraitement {
     @Column(length = 255)
     private String motifRefusAgenda;
 
+    /** Vrai si l'équipe a demandé les séances après l'accord : un refus de l'agenda ne retire alors pas l'accord. */
+    private Boolean seancesApresAccord;
+
+    public boolean isSeancesApresAccord() {
+        return Boolean.TRUE.equals(seancesApresAccord);
+    }
+
+    public void setSeancesApresAccord(boolean seancesApresAccord) {
+        this.seancesApresAccord = seancesApresAccord;
+    }
+
     public String getMotifRefusAgenda() {
         return motifRefusAgenda;
     }

@@ -68,6 +68,12 @@ class SecurityRulesTest {
         "patient,     GET,    /api/notifications,     503",
         "patient,     POST,   /api/rdv,               403",
         "patient,     GET,    /api/plans/1,           403",
+        "patient,     PATCH,  /api/plans/1/accepter,  503",
+        "patient,     PATCH,  /api/plans/1/proposer,  403",
+        "patient,     PATCH,  /api/plans/1/abandonner, 403",
+        "patient,     PATCH,  /api/plans/1/reserver-seances, 403",
+        "patient,     DELETE, /api/plans/1,           403",
+        "prothesiste, PATCH,  /api/plans/1/accepter,  403",
         "patient,     GET,    /api/protheses,         403",
         "patient,     GET,    /api/dossiers,          403",
         "aucun,       GET,    /api/dossiers,          503"

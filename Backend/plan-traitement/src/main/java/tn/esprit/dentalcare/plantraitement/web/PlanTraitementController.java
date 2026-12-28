@@ -8,6 +8,8 @@ import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -147,16 +149,39 @@ public class PlanTraitementController {
 
     @PatchMapping("/{id}/accepter")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    @Operation(summary = "Accept quotation (PROPOSE → ACCEPTE). Starts the Saga with Agenda and Laboratoire (RabbitMQ).")
+    @Operation(summary = "Accept quotation (PROPOSE → ACCEPTE). Starts the Saga with Agenda and Laboratoire (RabbitMQ).",
+            description = "Un patient accepte seulement son plan. L'équipe enregistre un accord donné à la clinique. "
+                    + "Le nom gardé avec le devis vient du token.")
     @ApiResponse(responseCode = "202", description = "Plan accepté, agenda et laboratoire prévenus par RabbitMQ")
     @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
+    @ApiResponse(responseCode = "403", description = "Un patient, pour le plan d'un autre ou pour réserver les séances")
     @ApiResponse(responseCode = "404", description = "Plan introuvable")
     @ApiResponse(responseCode = "409", description = "Le plan n'est pas PROPOSE")
     public PlanResponse accepter(
             @PathVariable Long id,
             @Parameter(description = "true : l'agenda réserve toutes les séances. Sinon une personne les réserve.")
-            @RequestParam(defaultValue = "false") boolean reserver) {
-        return service.accepter(id, reserver);
+            @RequestParam(defaultValue = "false") boolean reserver,
+            @Parameter(hidden = true) Authentication connecte) {
+        String compte = compte(connecte);
+        if (!estPatient(connecte)) {
+            return service.accepter(id, reserver, compte);
+        }
+        if (reserver) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "La clinique réserve les séances après l'accord du patient");
+        }
+        return service.accepterParLePatient(id, compte);
+    }
+
+    @PatchMapping("/{id}/reserver-seances")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @Operation(summary = "Ask Agenda to book every session of an ACCEPTE plan (RabbitMQ)",
+            description = "Réservé à l'équipe. Si l'agenda refuse, le plan reste accepté et garde le motif.")
+    @ApiResponse(responseCode = "202", description = "Agenda prévenu par RabbitMQ")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
+    @ApiResponse(responseCode = "404", description = "Plan introuvable")
+    @ApiResponse(responseCode = "409", description = "Le plan n'est pas ACCEPTE")
+    public PlanResponse reserverSeances(@PathVariable Long id) {
+        return service.reserverSeances(id);
     }
 
     @PatchMapping("/{id}/demarrer")
@@ -238,5 +263,14 @@ public class PlanTraitementController {
     @ApiResponse(responseCode = "409", description = "Seul un plan BROUILLON peut être supprimé")
     public void delete(@PathVariable Long id) {
         service.delete(id);
+    }
+
+    private static boolean estPatient(Authentication connecte) {
+        return connecte != null && connecte.getAuthorities().stream().anyMatch(r -> "ROLE_patient".equals(r.getAuthority()));
+    }
+
+    /** Nom du compte Keycloak, ou null quand la sécurité est coupée. */
+    private static String compte(Authentication connecte) {
+        return connecte != null && connecte.getPrincipal() instanceof Jwt jwt ? jwt.getClaimAsString("preferred_username") : null;
     }
 }

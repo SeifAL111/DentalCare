@@ -20,6 +20,7 @@ import tn.esprit.dentalcare.plantraitement.domain.Devis;
 import tn.esprit.dentalcare.plantraitement.domain.Echeance;
 import tn.esprit.dentalcare.plantraitement.domain.EtapePlan;
 import tn.esprit.dentalcare.plantraitement.domain.Facture;
+import tn.esprit.dentalcare.plantraitement.domain.OrigineAccord;
 import tn.esprit.dentalcare.plantraitement.domain.PlanTraitement;
 import tn.esprit.dentalcare.plantraitement.domain.StatutEtape;
 import tn.esprit.dentalcare.plantraitement.domain.StatutPlan;
@@ -202,23 +203,62 @@ public class PlanTraitementService {
     }
 
     /**
+     * Le patient a donné son accord à la clinique : {@code membre} est la personne de l'équipe qui l'enregistre.
+     * {@code reserverSeances} demande aussi les séances ; si l'agenda refuse, l'acceptation est annulée (Saga).
+     */
+    public PlanResponse accepter(Long id, boolean reserverSeances, String membre) {
+        return accepter(getEntity(id), reserverSeances, OrigineAccord.CLINIQUE, membre);
+    }
+
+    /** Le patient accepte lui-même, et seulement son plan : {@code patient} est le nom de son compte. */
+    public PlanResponse accepterParLePatient(Long id, String patient) {
+        PlanTraitement plan = getEntity(id);
+        if (!plan.getPatientId().equals(patient)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Ce plan est celui d'un autre patient");
+        }
+        return accepter(plan, false, OrigineAccord.PATIENT, patient);
+    }
+
+    /**
      * Accept quotation: the plan is frozen, then Agenda and Laboratoire are told by RabbitMQ (Saga).
      * If one of them refuses, {@link #refuserParLaboratoire} or {@link #refuserParAgenda} cancels the acceptance.
      */
-    public PlanResponse accepter(Long id, boolean reserverSeances) {
-        PlanTraitement plan = getEntity(id);
+    private PlanResponse accepter(PlanTraitement plan, boolean reserverSeances, OrigineAccord accord, String acceptePar) {
         if (plan.getStatut() != StatutPlan.PROPOSE) {
             throw new ApiException(HttpStatus.CONFLICT, "Only PROPOSE plans can be accepted");
         }
         plan.setStatut(StatutPlan.ACCEPTE);
         plan.setMotifRefusLabo(null);
         plan.setMotifRefusAgenda(null);
+        plan.setSeancesApresAccord(false);
         plan.setMisAJourLe(LocalDateTime.now());
         if (plan.getDevis() != null) {
-            plan.getDevis().setAccepteLe(LocalDate.now());
+            plan.getDevis().accepter(accord, acceptePar);
         }
         PlanTraitement saved = planRepository.save(plan);
-        // Chapitre 7 : annonce asynchrone « plan accepté » (envoyée à RabbitMQ après le commit)
+        annoncerPlanAccepte(saved, reserverSeances);
+        return PlanResponse.from(saved);
+    }
+
+    /**
+     * Le plan est accepté : l'équipe demande toutes les séances à l'agenda. Le même événement est envoyé de nouveau ;
+     * l'agenda garde les rendez-vous déjà pris et le laboratoire ne commande rien en double.
+     */
+    public PlanResponse reserverSeances(Long id) {
+        PlanTraitement plan = getEntity(id);
+        if (plan.getStatut() != StatutPlan.ACCEPTE) {
+            throw new ApiException(HttpStatus.CONFLICT, "Only ACCEPTE plans can be booked");
+        }
+        plan.setMotifRefusAgenda(null);
+        plan.setSeancesApresAccord(true);
+        plan.setMisAJourLe(LocalDateTime.now());
+        PlanTraitement saved = planRepository.save(plan);
+        annoncerPlanAccepte(saved, true);
+        return PlanResponse.from(saved);
+    }
+
+    /** Chapitre 7 : annonce asynchrone « plan accepté » (envoyée à RabbitMQ après le commit). */
+    private void annoncerPlanAccepte(PlanTraitement saved, boolean reserverSeances) {
         events.publishEvent(new PlanEvent(
                 PlanEvent.PLAN_ACCEPTE,
                 saved.getId(),
@@ -235,12 +275,6 @@ public class PlanTraitementService {
                         .toList(),
                 null,
                 reserverSeances));
-        return PlanResponse.from(saved);
-    }
-
-    /** Acceptation simple : les séances sont réservées à la main. */
-    public PlanResponse accepter(Long id) {
-        return accepter(id, false);
     }
 
     public PlanResponse demarrer(Long id) {
@@ -286,8 +320,18 @@ public class PlanTraitementService {
         return annulerAcceptation(planId, plan -> plan.setMotifRefusLabo(motif));
     }
 
-    /** Même compensation quand l'agenda n'a pas pu réserver les séances demandées. */
+    /**
+     * Même compensation quand l'agenda n'a pas pu réserver les séances demandées avec l'acceptation. Si elles ont été
+     * demandées après, l'accord du patient reste valable : on garde seulement le motif.
+     */
     public boolean refuserParAgenda(Long planId, String motif) {
+        PlanTraitement accepte = planRepository.findById(planId)
+                .filter(plan -> plan.getStatut() == StatutPlan.ACCEPTE && plan.isSeancesApresAccord()).orElse(null);
+        if (accepte != null) {
+            accepte.setMotifRefusAgenda(motif);
+            accepte.setMisAJourLe(LocalDateTime.now());
+            return false;
+        }
         return annulerAcceptation(planId, plan -> plan.setMotifRefusAgenda(motif));
     }
 
@@ -303,7 +347,7 @@ public class PlanTraitementService {
         }
         plan.setStatut(StatutPlan.PROPOSE);
         if (plan.getDevis() != null) {
-            plan.getDevis().setAccepteLe(null);
+            plan.getDevis().annulerAccord();
         }
         events.publishEvent(new PlanEvent(
                 PlanEvent.ACCEPTATION_ANNULEE,
@@ -551,7 +595,7 @@ public class PlanTraitementService {
             plan.setDevis(devis);
         }
         plan.getDevis().setMontantTotal(total);
-        plan.getDevis().setAccepteLe(null);
+        plan.getDevis().annulerAccord();
 
         plan.getEcheances().clear();
         buildEcheancier(plan, total);

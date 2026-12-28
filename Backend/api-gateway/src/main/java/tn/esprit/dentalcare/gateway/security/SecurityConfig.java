@@ -68,6 +68,8 @@ public class SecurityConfig {
                         .pathMatchers("/api/laboratoires/**", "/api/protheses/**").access(sauf("patient"))
                         // Un patient lit ses plans, rendez-vous et messages (le service vérifie que ce sont les siens)
                         .pathMatchers(HttpMethod.GET, "/api/plans", "/api/rdv", "/api/notifications").access(sauf("prothesiste"))
+                        // Un patient accepte son devis (plan-traitement vérifie que le plan est le sien)
+                        .pathMatchers(HttpMethod.PATCH, "/api/plans/*/accepter").access(sauf("prothesiste"))
                         // Le reste de l'API : l'équipe de la clinique (dentiste, assistant, user, admin)
                         .pathMatchers("/api/**").access(sauf("patient", "prothesiste"))
                         .anyExchange().authenticated())

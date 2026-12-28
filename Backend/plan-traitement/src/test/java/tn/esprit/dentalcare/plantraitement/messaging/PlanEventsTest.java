@@ -39,7 +39,7 @@ class PlanEventsTest {
         PlanResponse plan = service.create(new CreatePlanRequest("PAT-EVT", List.of(
                 new EtapeRequest(1, "DETARTRAGE", null), new EtapeRequest(2, "DETARTRAGE", null))));
         service.proposer(plan.id());
-        return service.accepter(plan.id());
+        return service.accepter(plan.id(), false, "dentiste");
     }
 
     @Test
@@ -58,7 +58,7 @@ class PlanEventsTest {
         PlanResponse plan = service.create(new CreatePlanRequest("PAT-EVT", List.of(
                 new EtapeRequest(1, "EXTRACTION", 36), new EtapeRequest(2, "DETARTRAGE", null))));
         service.proposer(plan.id());
-        service.accepter(plan.id(), true);
+        service.accepter(plan.id(), true, "dentiste");
 
         PlanEvent event = envoye("plan.accepte");
 

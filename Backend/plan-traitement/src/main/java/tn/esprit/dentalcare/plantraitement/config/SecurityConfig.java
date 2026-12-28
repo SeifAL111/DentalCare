@@ -80,6 +80,8 @@ public class SecurityConfig {
                     // Un patient lit seulement ses plans, un prothésiste ne lit que le laboratoire
                     auth.requestMatchers(HttpMethod.GET, "/api/plans")
                             .access(AuthorizationManagers.allOf(sauf("prothesiste"), SecurityConfig::patientChezLui));
+                    // Un patient accepte aussi son devis (le contrôleur vérifie que le plan est le sien)
+                    auth.requestMatchers(HttpMethod.PATCH, "/api/plans/*/accepter").access(sauf("prothesiste"));
                     // Le reste : l'équipe de la clinique et les autres services
                     auth.anyRequest().access(sauf("patient", "prothesiste"));
                 })
