@@ -1,0 +1,454 @@
+<app-page-heading
+  titre="Agenda clinique"
+  [sousTitre]="
+    session.estPatient()
+      ? 'Vos rendez-vous. Pour en changer un, contactez la clinique.'
+      : 'Rendez-vous, fauteuils et liste d’attente de la clinique.'
+  "
+>
+  @if (session.estEquipe()) {
+    <button type="button" class="btn" (click)="ouvrirReservation()">
+      <app-icon name="plus" />Nouveau rendez-vous
+    </button>
+  }
+</app-page-heading>
+
+@for (offre of offresOuvertes(); track offre.id) {
+  <div class="info-strip warning wrap">
+    <app-icon name="clock" />
+    <div class="grow">
+      <b>Créneau libéré proposé à {{ offre.patientId | personne }}</b>
+      <p class="small">
+        {{ offre.acteCode | libelle }}, {{ offre.debut | date: 'EEEE d MMMM, HH:mm' }}. Il reste
+        <span class="num">{{ offre.secondes * 1000 | date: 'mm:ss' : 'UTC' }}</span> pour répondre.
+      </p>
+    </div>
+    <button type="button" class="btn btn-sm" (click)="accepterOffre(offre.id)">Accepter</button>
+    <button type="button" class="btn btn-outline btn-sm" (click)="refuserOffre(offre.id)">
+      Refuser
+    </button>
+  </div>
+}
+
+<div class="toolbar">
+  <button
+    type="button"
+    class="btn btn-outline btn-icon"
+    aria-label="Période précédente"
+    (click)="deplacerVue(-1)"
+  >
+    <app-icon name="chevron-left" />
+  </button>
+  <button
+    type="button"
+    class="btn btn-outline btn-icon"
+    aria-label="Période suivante"
+    (click)="deplacerVue(1)"
+  >
+    <app-icon name="chevron-right" />
+  </button>
+  <button type="button" class="btn btn-outline" (click)="allerAujourdhui()">Aujourd’hui</button>
+  <b class="grow periode">
+    @switch (vue()) {
+      @case ('jour') {
+        {{ date() | date: 'EEEE d MMMM y' }}
+      }
+      @case ('semaine') {
+        Semaine du {{ semaine()[0] | date: 'd MMMM y' }}
+      }
+      @case ('mois') {
+        {{ date() | date: 'MMMM y' }}
+      }
+    }
+  </b>
+  @if (session.estEquipe()) {
+    <select
+      #choixPraticien
+      class="dental-select"
+      aria-label="Filtrer par praticien"
+      (change)="praticien.set(choixPraticien.value)"
+    >
+      <option value="">Tous les praticiens</option>
+      @for (id of praticiens(); track id) {
+        <option [value]="id">{{ id | personne }}</option>
+      }
+    </select>
+    <select
+      #choixFauteuil
+      class="dental-select"
+      aria-label="Filtrer par fauteuil"
+      (change)="fauteuil.set(choixFauteuil.value)"
+    >
+      <option value="">Tous les fauteuils</option>
+      @for (item of fauteuils.value(); track item.id) {
+        <option [value]="item.id">Fauteuil {{ item.numero }}</option>
+      }
+    </select>
+  }
+  @for (option of vues; track option.code) {
+    <button
+      type="button"
+      class="btn"
+      [class]="vue() === option.code ? 'btn-secondary' : 'btn-ghost'"
+      [attr.aria-pressed]="vue() === option.code"
+      (click)="vue.set(option.code)"
+    >
+      {{ option.libelle }}
+    </button>
+  }
+</div>
+
+<div class="panel">
+  <app-load-state [source]="rdv" service="Agenda Clinique" />
+  @if (rdv.hasValue()) {
+    @switch (vue()) {
+      @case ('jour') {
+        <div class="table-scroll">
+          <table class="dental-table">
+            <thead>
+              <tr>
+                <th>Heure</th>
+                <th>Patient</th>
+                <th>Acte</th>
+                <th>Praticien</th>
+                <th>Fauteuil</th>
+                <th>Statut</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of rdvDuJour(); track item.id) {
+                <tr>
+                  <td class="num">
+                    {{ item.debut | date: 'HH:mm' }} à {{ item.fin | date: 'HH:mm' }}
+                  </td>
+                  <td>
+                    <span class="row">
+                      <app-avatar [personne]="item.patientId" />
+                      <b>{{ item.patientId | personne }}</b>
+                    </span>
+                  </td>
+                  <td>{{ item.acteCode | libelle }}</td>
+                  <td>{{ item.praticienId | personne }}</td>
+                  <td>{{ item.fauteuilNumero }}</td>
+                  <td><app-status [code]="item.urgence ? 'URGENCE' : item.statut" /></td>
+                  <td>
+                    <div class="actions">
+                      <button
+                        type="button"
+                        class="btn btn-link btn-sm"
+                        (click)="ouvrirRdv(fiche, item)"
+                      >
+                        Ouvrir
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (!rdvDuJour().length) {
+          <p class="empty">Aucun rendez-vous ce jour-là.</p>
+        }
+      }
+      @case ('semaine') {
+        <div class="calendar-grid">
+          <div class="calendar-head"></div>
+          @for (jour of semaine(); track jour.getTime()) {
+            <button
+              type="button"
+              class="calendar-head"
+              [class.today]="estAujourdhui(jour)"
+              (click)="ouvrirJour(jour)"
+            >
+              <b>{{ jour | date: 'EEE' }}</b>
+              <span class="muted">{{ jour | date: 'd MMM' }}</span>
+            </button>
+          }
+          @for (heure of heures; track heure) {
+            <div class="calendar-cell small muted num">{{ heure }}:00</div>
+            @for (jour of semaine(); track jour.getTime()) {
+              <div class="calendar-cell">
+                @for (item of rdvLe(jour, heure); track item.id) {
+                  <button
+                    type="button"
+                    class="calendar-event"
+                    [class.done]="item.statut !== 'CONFIRME'"
+                    [class.urgent]="item.urgence"
+                    (click)="ouvrirRdv(fiche, item)"
+                  >
+                    <b>{{ item.debut | date: 'HH:mm' }} {{ item.patientId | personne }}</b>
+                    <span>{{ item.acteCode | libelle }}</span>
+                    <span class="muted">Fauteuil {{ item.fauteuilNumero }}</span>
+                  </button>
+                }
+              </div>
+            }
+          }
+        </div>
+      }
+      @case ('mois') {
+        <div class="month-grid">
+          @for (jour of semaine(); track $index) {
+            <b class="month-head">{{ jour | date: 'EEE' }}</b>
+          }
+          <b class="month-head">dim.</b>
+          @for (jour of mois(); track jour.getTime()) {
+            <button
+              type="button"
+              class="month-day"
+              [class.today]="estAujourdhui(jour)"
+              [class.outside]="jour.getMonth() !== date().getMonth()"
+              (click)="ouvrirJour(jour)"
+            >
+              <span class="num">{{ jour.getDate() }}</span>
+              @if (rdvLe(jour).length; as total) {
+                <span class="badge-status">{{ total }} RDV</span>
+              }
+            </button>
+          }
+        </div>
+      }
+    }
+  }
+</div>
+
+@if (session.estEquipe()) {
+  <div class="two-columns section">
+    <app-panel titre="Actes à planifier" icon="clipboard-list">
+      <app-load-state [source]="aPlanifier" service="Agenda Clinique" />
+      @if (aPlanifier.hasValue()) {
+        <ul class="panel-body lines">
+          @for (item of aPlanifier.value(); track item.id) {
+            <li>
+              <span>
+                <b>{{ item.acteCode | libelle }}</b>, {{ item.patientId | personne }}<br />
+                <span class="small muted">
+                  Plan n° {{ item.planId }}, reçu le {{ item.recuLe | date: 'd MMM à HH:mm' }}
+                </span>
+                @if (item.prothesePreteLe) {
+                  <app-status code="PROTHESE_PRETE" />
+                }
+              </span>
+              <button type="button" class="btn btn-outline btn-sm" (click)="planifier(item)">
+                Prendre rendez-vous
+              </button>
+            </li>
+          } @empty {
+            <li class="muted">
+              Aucun acte en attente. La liste se remplit quand un plan est accepté.
+            </li>
+          }
+        </ul>
+      }
+    </app-panel>
+
+    <app-panel titre="Praticiens" icon="calendar-days">
+      <app-load-state [source]="disponibilites" service="Disponibilités" />
+      <ul class="panel-body lines">
+        @for (id of praticiens(); track id) {
+          <li>
+            <span>{{ id | personne }}</span>
+            <span class="num">
+              @for (plage of plagesDe(id); track plage.id) {
+                {{ plage.debut.slice(0, 5) }} à {{ plage.fin.slice(0, 5) }}{{ $last ? '' : ', ' }}
+              } @empty {
+                <span class="muted">Absent le {{ date() | date: 'EEEE' }}</span>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+    </app-panel>
+
+    <app-panel titre="Fauteuils" icon="settings">
+      <app-load-state [source]="fauteuils" service="Fauteuils" />
+      <ul class="panel-body lines">
+        @for (item of fauteuils.value(); track item.id) {
+          <li>
+            <span>
+              {{ item.numero }}, {{ item.salle }}
+              @if (!item.actif) {
+                <span class="badge-status danger">Hors service</span>
+              }
+            </span>
+            <button type="button" class="btn btn-outline btn-sm" (click)="basculerFauteuil(item)">
+              {{ item.actif ? 'Mettre hors service' : 'Remettre en service' }}
+            </button>
+          </li>
+        }
+      </ul>
+    </app-panel>
+
+    <app-panel titre="Liste d’attente" icon="clock">
+      <app-load-state [source]="attente" service="Liste d’attente" />
+      @if (attente.hasValue()) {
+        <ul class="panel-body lines">
+          @for (item of enAttente(); track item.id) {
+            <li>
+              <span class="row">
+                <app-avatar [personne]="item.patientId" />
+                <span>
+                  <b>{{ item.patientId | personne }}</b><br />
+                  <span class="small muted">{{ item.acteCode | libelle }}</span>
+                </span>
+              </span>
+              @if (session.peutSupprimer()) {
+                <button type="button" class="btn btn-link btn-sm" (click)="desinscrire(item.id)">
+                  Retirer
+                </button>
+              }
+            </li>
+          } @empty {
+            <li class="muted">Personne n’attend de créneau.</li>
+          }
+        </ul>
+      }
+    </app-panel>
+  </div>
+}
+
+<ng-template #fiche>
+  @if (rdvChoisi(); as item) {
+    <h2 mat-dialog-title>{{ item.acteCode | libelle }}, {{ item.patientId | personne }}</h2>
+    <mat-dialog-content class="stack">
+      <p>
+        {{ item.debut | date: 'EEEE d MMMM y' }}, de {{ item.debut | date: 'HH:mm' }} à
+        {{ item.fin | date: 'HH:mm' }}
+      </p>
+      <p>{{ item.praticienId | personne }}, fauteuil {{ item.fauteuilNumero }}</p>
+      @if (item.motif) {
+        <p>Motif : {{ item.motif }}</p>
+      }
+      <p><app-status [code]="item.statut" /></p>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end" class="wrap">
+      @if (item.statut === 'CONFIRME' && session.estEquipe()) {
+        <button type="button" class="btn btn-danger" (click)="changerStatut(item, 'annuler')">
+          Annuler le rendez-vous
+        </button>
+        <button type="button" class="btn btn-outline" (click)="changerStatut(item, 'absent')">
+          Patient absent
+        </button>
+        <button type="button" class="btn" (click)="changerStatut(item, 'terminer')">
+          Terminer
+        </button>
+      }
+      <button type="button" class="btn btn-outline" mat-dialog-close>Fermer</button>
+    </mat-dialog-actions>
+  }
+</ng-template>
+
+<ng-template #reservation>
+  <h2 mat-dialog-title>Nouveau rendez-vous</h2>
+  <mat-dialog-content class="stack">
+    <label class="field">
+      Patient
+      <select #choixPatient (change)="patientChoisi.set(choixPatient.value)">
+        <option value="" disabled [selected]="!patientChoisi()">Choisir un patient</option>
+        @for (dossier of patients.liste(); track dossier.id) {
+          <option [value]="dossier.patientId" [selected]="dossier.patientId === patientChoisi()">
+            {{ dossier.patientId | personne }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="check">
+      <input
+        #caseUrgence
+        type="checkbox"
+        [checked]="urgence()"
+        (change)="urgence.set(caseUrgence.checked)"
+      />
+      Urgence : prendre le premier créneau libre
+    </label>
+    @if (!urgence()) {
+      <div class="form-grid">
+        <label class="field">
+          Acte
+          <select #choixActe (change)="acteChoisi.set(choixActe.value)">
+            @for (acte of actes; track acte) {
+              <option [value]="acte" [selected]="acte === acteChoisi()">
+                {{ acte | libelle }}
+              </option>
+            }
+          </select>
+        </label>
+        <label class="field">
+          Jour
+          <input
+            #choixJour
+            type="date"
+            [min]="aujourdhui"
+            [value]="jourChoisi()"
+            (change)="jourChoisi.set(choixJour.value)"
+          />
+        </label>
+        <label class="field">
+          Praticien
+          <select #choixPraticienRdv (change)="praticienChoisi.set(choixPraticienRdv.value)">
+            <option value="" [selected]="!praticienChoisi()">Tous</option>
+            @for (id of praticiens(); track id) {
+              <option [value]="id" [selected]="id === praticienChoisi()">
+                {{ id | personne }}
+              </option>
+            }
+          </select>
+        </label>
+      </div>
+      <app-load-state [source]="creneaux" service="Recherche de créneaux" />
+      @if (creneaux.hasValue()) {
+        @for (groupe of creneauxParPraticien(); track groupe.praticienId) {
+          <fieldset class="slots">
+            <legend class="eyebrow">{{ groupe.praticienId | personne }}</legend>
+            @for (creneau of groupe.creneaux; track creneau.debut) {
+              <button
+                type="button"
+                class="btn btn-sm num"
+                [class]="creneauChoisi() === creneau ? '' : 'btn-outline'"
+                [attr.aria-pressed]="creneauChoisi() === creneau"
+                [title]="'Fauteuil ' + creneau.fauteuilNumero"
+                (click)="creneauChoisi.set(creneau)"
+              >
+                {{ creneau.debut | date: 'HH:mm' }}
+              </button>
+            }
+          </fieldset>
+        } @empty {
+          <div class="info-strip warning">
+            <span class="grow">Aucun créneau libre ce jour-là.</span>
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              [disabled]="!patientChoisi()"
+              (click)="inscrireEnAttente()"
+            >
+              Inscrire en liste d’attente
+            </button>
+          </div>
+        }
+      }
+    }
+    <label class="field">
+      Motif
+      <input #champMotif maxlength="255" [value]="motif()" (input)="motif.set(champMotif.value)" />
+    </label>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end" class="wrap">
+    <button type="button" class="btn btn-outline" mat-dialog-close>Annuler</button>
+    @if (!urgence() && creneauxParPraticien().length) {
+      <button
+        type="button"
+        class="btn btn-outline"
+        [disabled]="!patientChoisi()"
+        (click)="inscrireEnAttente()"
+      >
+        Liste d’attente
+      </button>
+    }
+    <button type="button" class="btn" [disabled]="!peutReserver()" (click)="reserver()">
+      Réserver
+    </button>
+  </mat-dialog-actions>
+</ng-template>

@@ -1,57 +1,16 @@
 @if (auth.unreachable()) {
-  <main>
-    <h1 class="page-title">DentalCare</h1>
-    <p class="notice error" role="alert">
-      Connexion à Keycloak impossible. Attendez une minute après le démarrage de Docker, puis réessayez.
+  <main class="hors-ligne panel padded stack">
+    <h1>DentalCare</h1>
+    <p role="alert">
+      Connexion à Keycloak impossible. Attendez une minute après le démarrage de Docker, puis
+      réessayez.
     </p>
-    <button mat-flat-button type="button" (click)="retry()">Réessayer</button>
+    <div>
+      <button type="button" class="btn" (click)="reessayer()">
+        <app-icon name="refresh-cw" />Réessayer
+      </button>
+    </div>
   </main>
 } @else {
-  <a class="evitement" href="#contenu" (click)="$event.preventDefault(); contenu.focus()">Aller au contenu</a>
-  <header class="barre">
-    <a routerLink="/" class="marque"><ng-container [ngTemplateOutlet]="logo" />DentalCare</a>
-    <button mat-stroked-button type="button" (click)="menuOuvert.set(true)" [attr.aria-expanded]="menuOuvert()">Menu</button>
-  </header>
-
-  @if (menuOuvert()) {
-    <div class="voile" (click)="menuOuvert.set(false)"></div>
-  }
-  <div class="cote" [class.ouvert]="menuOuvert()" (keydown.escape)="menuOuvert.set(false)">
-    <a routerLink="/" class="marque"><ng-container [ngTemplateOutlet]="logo" />DentalCare</a>
-    <nav aria-label="Navigation principale">
-      @if (auth.isEquipe()) {
-      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Accueil</a>
-      <a routerLink="/plans" routerLinkActive="active" ariaCurrentWhenActive="page">Plans de traitement</a>
-      <a routerLink="/catalogue" routerLinkActive="active" ariaCurrentWhenActive="page">Catalogue des actes</a>
-      }
-      <h2>Services</h2>
-      @for (groupe of menu(); track groupe.titre) {
-        <h3>{{ groupe.titre }}</h3>
-        @for (page of groupe.pages; track page.key) {
-          <a [routerLink]="['/services', page.key]" routerLinkActive="active" ariaCurrentWhenActive="page">{{ page.title }}</a>
-        }
-      }
-    </nav>
-    <button type="button" class="compte" [matMenuTriggerFor]="account">
-      <strong>{{ auth.username() }}</strong>
-      <span>{{ auth.roleLabel() }}</span>
-    </button>
-  </div>
-  <mat-menu #account="matMenu">
-    <button mat-menu-item type="button" (click)="copyToken()">Copier le token (Swagger)</button>
-    <button mat-menu-item type="button" (click)="auth.logout()">Déconnexion</button>
-  </mat-menu>
-
-  <main id="contenu" #contenu tabindex="-1">
-    <router-outlet />
-  </main>
-  @if (copied()) {
-    <p class="toast" role="status">Token copié</p>
-  }
+  <app-shell />
 }
-<ng-template #logo>
-  <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
-    <rect width="32" height="32" rx="4" fill="var(--film)" />
-    <path fill="#fff" transform="translate(7.500 7) scale(.17 -.1) translate(0 6)" d="M20 3Q32-7 42-4Q50-12 58-4Q68-7 80 3C98-2 101-30 97-50C96-66 92-76 90-86C92-130 90-175 78-196C66-180 62-130 56-112Q50-104 44-112C38-130 34-180 22-196C10-175 8-130 10-86C8-76 4-66 3-50C-1-30 2-2 20 3Z" />
-  </svg>
-</ng-template>

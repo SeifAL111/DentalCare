@@ -1,0 +1,115 @@
+.periode {
+  min-width: max-content;
+  padding-left: 8px;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: 58px repeat(6, minmax(125px, 1fr));
+  overflow-x: auto;
+}
+
+.calendar-head {
+  display: grid;
+  padding: 11px 8px;
+  border: 0;
+  border-right: 1px solid var(--border);
+  background: none;
+  text-align: center;
+
+  &.today {
+    background: var(--secondary);
+  }
+}
+
+button.calendar-head,
+.calendar-event,
+.month-day {
+  cursor: pointer;
+}
+
+.calendar-cell {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-height: 58px;
+  padding: 6px;
+  border-top: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+}
+
+.calendar-event {
+  display: grid;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-left: 3px solid var(--primary);
+  border-radius: 4px;
+  background: var(--secondary);
+  font-size: 11.5px;
+  text-align: left;
+
+  &.done {
+    border-color: var(--success);
+    background: var(--success-soft);
+  }
+
+  &.urgent {
+    border-color: var(--destructive);
+    background: var(--danger-soft);
+  }
+}
+
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.month-head {
+  padding: 10px;
+  background: var(--secondary);
+  text-align: center;
+}
+
+.month-day {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  justify-items: start;
+  min-height: 84px;
+  padding: 9px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  background: none;
+  font-weight: 650;
+
+  &.today {
+    background: var(--secondary);
+  }
+
+  &.outside {
+    color: var(--muted-foreground);
+    font-weight: 400;
+  }
+}
+
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+@media (max-width: 700px) {
+  .month-day {
+    min-height: 62px;
+    padding: 5px;
+  }
+}

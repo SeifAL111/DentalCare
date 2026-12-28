@@ -1,167 +1,163 @@
-import { Component, Signal, computed, inject, linkedSignal, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Title } from '@angular/platform-browser';
-import { MatButtonModule } from '@angular/material/button';
+import { Component, computed, inject } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { AuthService } from '../../core/auth/auth.service';
-import { API_GATEWAY_URL } from '../../core/services/api-config';
-import { ApiClient } from '../../core/services/api-client';
-import { StatusBadge } from '../../shared/ui/status-badge';
-import { codeLabel, personName } from '../../shared/util/format';
-import { BouchePatient } from '../odontogram/bouche-patient';
-import { Plan, RendezVous } from '../treatment-plans/plan.models';
-
-/** undefined = en cours, null = service indisponible */
-type Lecture<T> = Signal<T[] | null | undefined>;
-
-const PLAN_OUVERT = ['BROUILLON', 'PROPOSE', 'ACCEPTE', 'EN_COURS'];
+import { peutAcceder } from '../../core/navigation';
+import { AgendaApi } from '../../core/services/agenda-api';
+import { CoordinationApi } from '../../core/services/coordination-api';
+import { LaboratoireApi } from '../../core/services/laboratoire-api';
+import { PlanApi } from '../../core/services/plan-api';
+import { Patients } from '../../core/services/patients';
+import { Session } from '../../core/services/session';
+import { SuiviApi } from '../../core/services/suivi-api';
+import { Avatar } from '../../shared/components/avatar';
+import { Icon } from '../../shared/components/icon';
+import { IconName } from '../../shared/components/icons';
+import { LoadState } from '../../shared/components/load-state';
+import { PageHeading } from '../../shared/components/page-heading';
+import { Panel } from '../../shared/components/panel';
+import { ServicesStatus } from '../../shared/components/services-status';
+import { StatusBadge } from '../../shared/components/status-badge';
+import { LibellePipe } from '../../shared/pipes/libelle-pipe';
+import { PersonnePipe } from '../../shared/pipes/personne-pipe';
+import { valeurOu } from '../../shared/resource';
+import { dateIso, progressionPlan } from '../../shared/rules';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [DatePipe, MatButtonModule, RouterLink, StatusBadge, BouchePatient],
-  template: `
-    <header class="page-header">
-      <div>
-        <h1 class="page-title">Bonjour {{ prenom }}</h1>
-        <p class="muted">À traiter à la clinique, ce {{ aujourdhui | date: 'EEEE d MMMM' }}.</p>
-      </div>
-      <a mat-flat-button routerLink="/plans" [queryParams]="{ nouveau: 1 }">Nouveau plan</a>
-    </header>
-
-    <ul class="attention">
-      @for (item of attention; track item.label) {
-        <li>
-          <a [routerLink]="item.lien" [class.calme]="item.nombre() === 0">
-            <strong>{{ item.nombre() ?? '–' }}</strong>
-            <span>{{ item.label }}</span>
-            @if (item.nombre() === null) {
-              <small class="error">Service indisponible</small>
-            }
-          </a>
-        </li>
-      }
-    </ul>
-
-    <h2 class="section-title">Patients en traitement</h2>
-    @if (plans() === null) {
-      <p class="notice error" role="alert">Les plans de traitement sont indisponibles. Réessayez dans quelques secondes.</p>
-    } @else if (plans() === undefined) {
-      <div class="attente" role="status" aria-label="Chargement"></div>
-    } @else if (patients().length === 0) {
-      <p class="notice vide">Aucun plan ouvert. <a routerLink="/plans" [queryParams]="{ nouveau: 1 }">Créer un plan</a></p>
-    } @else {
-      <div class="traitement">
-        <ul class="patients" aria-label="Patients">
-          @for (p of patients(); track p.id) {
-            <li>
-              <button type="button" [attr.aria-pressed]="p.id === patient()" (click)="choisir(p.id)">
-                <strong>{{ name(p.id) }}</strong>
-                <span class="muted">{{ p.prochaine }}</span>
-              </button>
-            </li>
-          }
-        </ul>
-        <div class="film">
-          <app-bouche-patient [patientId]="patient()" [etapes]="etapes()" [(choisie)]="dent" />
-          <ul class="plans" [attr.aria-label]="'Plans de ' + name(patient() ?? '')">
-            @for (plan of plansDuPatient(); track plan.id) {
-              <li><a [routerLink]="['/plans', plan.id]">Plan n° {{ plan.id }}</a> <app-status [value]="plan.statut" /></li>
-            }
-          </ul>
-        </div>
-      </div>
-    }
-
-    <h2 class="section-title agenda">Prochains rendez-vous</h2>
-    @if (rdv() === null) {
-      <p class="notice error" role="status">L'agenda est indisponible. Réessayez dans quelques secondes.</p>
-    } @else {
-      <ol class="rdv">
-        @for (r of prochains(); track r.id) {
-          <li>
-            <span class="jour">{{ r.debut | date: 'EEE d MMM' }}</span>
-            <strong>{{ r.debut | date: 'HH:mm' }}</strong>
-            <span>{{ name(r.patientId) }}</span>
-            <span class="muted">{{ acte(r.acteCode) }}</span>
-          </li>
-        } @empty {
-          <li class="muted">{{ rdv() ? 'Aucun rendez-vous à venir.' : 'Chargement…' }}</li>
-        }
-      </ol>
-    }
-    <p class="source">Toutes les données passent par l'API Gateway ({{ gateway }}), avec votre token Keycloak.</p>
-  `,
+  imports: [
+    RouterLink,
+    DatePipe,
+    Avatar,
+    Icon,
+    LoadState,
+    PageHeading,
+    Panel,
+    ServicesStatus,
+    StatusBadge,
+    LibellePipe,
+    PersonnePipe,
+  ],
+  templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
 export class Dashboard {
-  private readonly api = inject(ApiClient);
-  protected readonly gateway = inject(API_GATEWAY_URL);
-  protected readonly prenom = personName(`patient-${inject(AuthService).username()}`);
+  private readonly agendaApi = inject(AgendaApi);
+  private readonly planApi = inject(PlanApi);
+  private readonly suiviApi = inject(SuiviApi);
+  private readonly laboratoireApi = inject(LaboratoireApi);
+  private readonly coordinationApi = inject(CoordinationApi);
+  protected readonly patients = inject(Patients);
+  protected readonly session = inject(Session);
+
   protected readonly aujourdhui = new Date();
-  protected readonly name = personName;
-  protected readonly acte = codeLabel;
+  protected readonly progression = progressionPlan;
 
-  // Un appel par service : si l'un est arrêté, le reste de la page s'affiche quand même
-  protected readonly plans = this.lire<Plan>('/api/plans');
-  protected readonly rdv = this.lire<RendezVous & { patientId: string }>('/api/rdv');
-  private readonly propositions = this.lire<{ statut: string }>('/api/propositions');
+  /** Today's bookings for the team, all the coming ones for a patient. */
+  protected readonly rdv = rxResource({
+    params: () => this.siAutorise('/agenda'),
+    stream: ({ params }) =>
+      this.agendaApi.rendezVous(
+        params.patientId ? { patientId: params.patientId } : { date: dateIso(this.aujourdhui) },
+      ),
+  });
+  protected readonly plans = rxResource({
+    params: () => this.siAutorise('/plans'),
+    stream: ({ params }) => this.planApi.lister(params.patientId),
+  });
+  protected readonly alertes = rxResource({
+    params: () => this.siAutorise('/suivi'),
+    stream: () => this.suiviApi.alertes(),
+  });
+  protected readonly retards = rxResource({
+    params: () => this.siAutorise('/laboratoire'),
+    stream: () => this.laboratoireApi.enRetard(),
+  });
+  protected readonly propositions = rxResource({
+    params: () => this.siAutorise('/coordination'),
+    stream: () => this.coordinationApi.propositions('EN_ATTENTE'),
+  });
+  protected readonly audit = rxResource({
+    params: () => this.siAutorise('/coordination'),
+    stream: () => this.coordinationApi.audit(),
+  });
 
-  protected readonly attention = [
-    { label: 'Actes à planifier', lien: '/services/a-planifier', nombre: this.compter(this.lire('/api/rdv/a-planifier')) },
-    {
-      label: 'Propositions en attente', lien: '/services/propositions',
-      nombre: this.compter(computed(() => this.propositions()?.filter((p) => p.statut === 'EN_ATTENTE') ?? (this.propositions() as null | undefined))),
-    },
-    { label: 'Commandes en retard', lien: '/services/protheses-en-retard', nombre: this.compter(this.lire('/api/protheses/en-retard')) },
-    { label: 'Suivis en alerte', lien: '/services/suivis-en-alerte', nombre: this.compter(this.lire('/api/suivis/alertes')) },
-  ];
-
-  private readonly ouverts = computed(() => (this.plans() ?? []).filter((plan) => PLAN_OUVERT.includes(plan.statut)));
-
-  /** Patients qui ont un plan ouvert, avec le prochain acte à faire. */
-  protected readonly patients = computed(() =>
-    [...new Set(this.ouverts().map((plan) => plan.patientId))].sort().map((id) => {
-      const suivante = this.ouverts()
-        .filter((plan) => plan.patientId === id)
-        .flatMap((plan) => [...plan.etapes].sort((a, b) => a.ordre - b.ordre))
-        .find((etape) => etape.statut !== 'REALISEE' && etape.statut !== 'ANNULEE');
-      return {
-        id,
-        prochaine: suivante ? `${codeLabel(suivante.acteCode)}${suivante.dent ? `, dent ${suivante.dent}` : ''}` : 'Toutes les étapes sont faites',
-      };
-    }),
+  protected readonly rdvDuJour = computed(() =>
+    valeurOu(this.rdv, [])
+      .filter((rdv) => rdv.statut !== 'ANNULE' && rdv.statut !== 'DEPLACE')
+      .filter((rdv) => !this.session.estPatient() || new Date(rdv.fin) >= this.aujourdhui)
+      .sort((a, b) => a.debut.localeCompare(b.debut)),
   );
-  /** Le premier patient est choisi à l'ouverture. */
-  protected readonly patient = linkedSignal<string | null>(() => this.patients()[0]?.id ?? null);
-  protected readonly dent = signal<number | null>(null);
-  protected readonly plansDuPatient = computed(() => 
-    this.ouverts().filter((plan) => plan.patientId === this.patient()).sort((a, b) => b.id - a.id),
-  );
-  protected readonly etapes = computed(() => this.plansDuPatient().flatMap((plan) => plan.etapes));
-
-  protected readonly prochains = computed(() =>
-    (this.rdv() ?? [])
-      .filter((r) => r.statut === 'CONFIRME' && new Date(r.debut) >= this.aujourdhui)
-      .sort((a, b) => a.debut.localeCompare(b.debut))
-      .slice(0, 5),
+  protected readonly plansActifs = computed(() =>
+    valeurOu(this.plans, []).filter(
+      (plan) => plan.statut === 'EN_COURS' || plan.statut === 'ACCEPTE',
+    ),
   );
 
-  constructor() {
-    inject(Title).setTitle('Accueil · DentalCare');
+  protected readonly titreRdv = computed(() =>
+    this.session.estPatient() ? 'Mes prochains rendez-vous' : 'Rendez-vous du jour',
+  );
+
+  /** A dash means the service has not answered, which is not the same as zero. */
+  protected readonly chiffres = computed(() => {
+    const cartes: {
+      titre: string;
+      valeur: number | string;
+      note: string;
+      path: string;
+      icon: IconName;
+      couleur: string;
+    }[] = [
+      {
+        titre: 'Dossiers patients',
+        valeur: this.patients.source.hasValue() ? this.patients.liste().length : '—',
+        note: 'dans le Dossier Médical',
+        path: '/dossiers',
+        icon: 'users',
+        couleur: '',
+      },
+      {
+        titre: this.titreRdv(),
+        valeur: this.rdv.hasValue() ? this.rdvDuJour().length : '—',
+        note: 'dans l’Agenda Clinique',
+        path: '/agenda',
+        icon: 'calendar-days',
+        couleur: 'green',
+      },
+      {
+        titre: 'Plans en cours',
+        valeur: this.plans.hasValue() ? this.plansActifs().length : '—',
+        note: 'acceptés ou démarrés',
+        path: '/plans',
+        icon: 'clipboard-list',
+        couleur: 'purple',
+      },
+      {
+        titre: 'Prothèses en retard',
+        valeur: this.retards.hasValue() ? this.retards.value().length : '—',
+        note: 'date promise dépassée',
+        path: '/laboratoire',
+        icon: 'flask-conical',
+        couleur: 'orange',
+      },
+      {
+        titre: 'Alertes post-opératoires',
+        valeur: this.alertes.hasValue() ? this.alertes.value().length : '—',
+        note: 'à prendre en charge',
+        path: '/suivi',
+        icon: 'heart-pulse',
+        couleur: 'orange',
+      },
+    ];
+    return cartes.filter((carte) => this.peutVoir(carte.path));
+  });
+
+  protected peutVoir(path: string): boolean {
+    return peutAcceder(this.session.role(), path);
   }
 
-  protected choisir(patientId: string): void {
-    this.patient.set(patientId);
-    this.dent.set(null);
-  }
-
-  private lire<T = unknown>(path: string): Lecture<T> {
-    const valeur = signal<T[] | null | undefined>(undefined);
-    this.api.get<T[]>(path).subscribe({ next: (lignes) => valeur.set(lignes), error: () => valeur.set(null) });
-    return valeur;
-  }
-
-  private compter(lignes: Lecture<unknown>): Signal<number | null | undefined> {
-    return computed(() => lignes()?.length ?? (lignes() as null | undefined));
+  /** Returning undefined keeps a resource idle, so hidden panels do not call their service. */
+  private siAutorise(path: string) {
+    return this.peutVoir(path) ? { patientId: this.session.patientId() } : undefined;
   }
 }

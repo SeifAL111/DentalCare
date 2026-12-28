@@ -1,0 +1,217 @@
+<app-page-heading
+  [titre]="'Bonjour, ' + session.profil().nom"
+  [sousTitre]="
+    session.estPatient()
+      ? 'Vos rendez-vous et votre traitement.'
+      : 'Ce qui se passe à la clinique aujourd’hui.'
+  "
+>
+  @if (session.estEquipe()) {
+    <a routerLink="/agenda" [queryParams]="{ nouveau: 1 }" class="btn">
+      <app-icon name="plus" />Nouveau rendez-vous
+    </a>
+  }
+</app-page-heading>
+
+<section class="welcome-banner">
+  <div>
+    <h2>Mieux soigner commence par une équipe connectée.</h2>
+    <p>Dossiers, plans, agenda, laboratoire et suivi : sept services réunis au même endroit.</p>
+    @if (peutVoir('/agenda')) {
+      <a routerLink="/agenda" class="btn btn-link">
+        {{ session.estPatient() ? 'Voir mes rendez-vous' : 'Voir l’agenda du jour'
+        }}<app-icon name="arrow-right" />
+      </a>
+    }
+  </div>
+  <img src="dental-care.svg" alt="" width="250" height="163" />
+</section>
+
+@if (chiffres().length) {
+  <div class="stat-grid">
+    @for (carte of chiffres(); track carte.titre) {
+      <a class="panel stat-card" [routerLink]="carte.path">
+        <span class="between">
+          <span class="small muted">{{ carte.titre }}</span>
+          <span class="icon-box" [class]="carte.couleur"><app-icon [name]="carte.icon" /></span>
+        </span>
+        <span class="stat-value num">{{ carte.valeur }}</span>
+        <span class="small muted">{{ carte.note }}</span>
+      </a>
+    }
+  </div>
+}
+
+<div class="dashboard-columns">
+  <div class="dashboard-stack">
+    @if (peutVoir('/agenda')) {
+      <app-panel [titre]="titreRdv()" icon="calendar-days">
+        <a panelAction routerLink="/agenda" class="btn btn-link btn-sm">Ouvrir l’agenda</a>
+        <app-load-state [source]="rdv" service="Agenda Clinique" />
+        @if (rdv.hasValue()) {
+          @if (rdvDuJour().length) {
+            <div class="table-scroll">
+              <table class="dental-table">
+                <thead>
+                  <tr>
+                    @if (!session.estPatient()) {
+                      <th>Patient</th>
+                    }
+                    <th>Heure</th>
+                    <th>Praticien</th>
+                    <th>Acte</th>
+                    <th>Statut</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of rdvDuJour(); track item.id) {
+                    <tr>
+                      @if (!session.estPatient()) {
+                        <td>
+                          <span class="row">
+                            <app-avatar [personne]="item.patientId" />
+                            <b>{{ item.patientId | personne }}</b>
+                          </span>
+                        </td>
+                      }
+                      <td class="num">
+                        {{
+                          item.debut | date: (session.estPatient() ? 'EEE d MMM, HH:mm' : 'HH:mm')
+                        }}
+                      </td>
+                      <td>{{ item.praticienId | personne }}</td>
+                      <td>{{ item.acteCode | libelle }}</td>
+                      <td><app-status [code]="item.statut" /></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="empty">
+              {{
+                session.estPatient()
+                  ? 'Aucun rendez-vous à venir.'
+                  : 'Aucun rendez-vous aujourd’hui.'
+              }}
+            </p>
+          }
+        }
+      </app-panel>
+    }
+
+    @if (peutVoir('/plans')) {
+      <app-panel titre="Plans de traitement en cours" icon="clipboard-list">
+        <a panelAction routerLink="/plans" class="btn btn-link btn-sm">Tout voir</a>
+        <app-load-state [source]="plans" service="Plan de Traitement" />
+        @if (plans.hasValue()) {
+          @for (plan of plansActifs().slice(0, 4); track plan.id) {
+            <div class="plan-row">
+              <div class="between">
+                <span class="row">
+                  <app-avatar [personne]="plan.patientId" />
+                  <span>
+                    <b>{{ plan.patientId | personne }}</b>
+                    <span class="small muted"> · plan n° {{ plan.id }}</span>
+                  </span>
+                </span>
+                <b class="num">{{ progression(plan) }} %</b>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" [style.width.%]="progression(plan)"></div>
+              </div>
+            </div>
+          } @empty {
+            <p class="empty">Aucun plan accepté ou démarré.</p>
+          }
+        }
+      </app-panel>
+    }
+
+    @if (peutVoir('/coordination')) {
+      <app-panel titre="Activité récente" icon="clock">
+        <app-load-state [source]="audit" service="Coordination" />
+        @if (audit.hasValue()) {
+          @for (entree of audit.value().slice(0, 5); track entree.id) {
+            <div class="list-row">
+              <span class="icon-box small-box"><app-icon name="check" /></span>
+              <div class="grow">
+                <p>{{ entree.action | libelle }} : {{ entree.detail }}</p>
+                <p class="small muted">
+                  {{ entree.acteur | personne }}, {{ entree.horodatage | date: 'd MMM, HH:mm' }}
+                </p>
+              </div>
+            </div>
+          } @empty {
+            <p class="empty">Aucune activité enregistrée.</p>
+          }
+        }
+      </app-panel>
+    }
+
+    @if (session.role() === 'ADMIN') {
+      <app-services-status />
+    }
+  </div>
+
+  <div class="dashboard-stack">
+    @if (peutVoir('/suivi')) {
+      <app-panel titre="Alertes post-opératoires" icon="heart-pulse">
+        <app-load-state [source]="alertes" service="Suivi Post-opératoire" />
+        @if (alertes.hasValue()) {
+          @for (suivi of alertes.value(); track suivi.id) {
+            <div class="alert-row between">
+              <div>
+                <b>{{ suivi.patientId | personne }}</b>
+                <p class="small muted">Suivi après {{ suivi.acteCode | libelle }}</p>
+              </div>
+              <a routerLink="/suivi" class="btn btn-link btn-sm danger">Examiner</a>
+            </div>
+          } @empty {
+            <p class="empty">Aucune alerte en cours.</p>
+          }
+        }
+      </app-panel>
+    }
+
+    @if (peutVoir('/coordination')) {
+      <app-panel titre="Propositions à valider" icon="sparkles">
+        <a panelAction routerLink="/coordination" class="btn btn-link btn-sm">Tout voir</a>
+        <app-load-state [source]="propositions" service="Coordination" />
+        @if (propositions.hasValue()) {
+          @for (proposition of propositions.value().slice(0, 4); track proposition.id) {
+            <div class="list-row">
+              <app-avatar [personne]="proposition.patientId" />
+              <div class="grow">
+                <b>{{ proposition.titre }}</b>
+                <p class="small muted">{{ proposition.description }}</p>
+              </div>
+            </div>
+          } @empty {
+            <p class="empty">Aucune proposition en attente.</p>
+          }
+        }
+      </app-panel>
+    }
+
+    @if (peutVoir('/laboratoire')) {
+      <app-panel titre="Prothèses en retard" icon="flask-conical">
+        <a panelAction routerLink="/laboratoire" class="btn btn-link btn-sm">Laboratoire</a>
+        <app-load-state [source]="retards" service="Laboratoire" />
+        @if (retards.hasValue()) {
+          @for (commande of retards.value(); track commande.id) {
+            <div class="alert-row warning">
+              <b>{{ commande.typeProthese ?? 'Type non précisé' }}</b>
+              <p class="small muted">
+                Commande n° {{ commande.id }}, promise le
+                {{ commande.datePromesse | date: 'd MMMM' }}
+              </p>
+            </div>
+          } @empty {
+            <p class="empty">Aucun retard.</p>
+          }
+        }
+      </app-panel>
+    }
+  </div>
+</div>

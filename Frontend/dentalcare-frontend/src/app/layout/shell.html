@@ -1,0 +1,131 @@
+<div class="dental-shell">
+  <aside
+    class="dental-sidebar"
+    [class.collapsed]="reduite()"
+    [class.mobile-hidden]="!menuOuvert()"
+    aria-label="Navigation principale"
+  >
+    <a routerLink="/" class="brand" aria-label="DentalCare, tableau de bord">
+      <app-icon name="tooth" />
+      @if (!reduite()) {
+        <span>Dental<em>Care</em></span>
+      }
+    </a>
+
+    @for (groupe of groupes(); track groupe.titre) {
+      <p class="nav-caption">{{ reduite() ? '···' : groupe.titre }}</p>
+      <nav [attr.aria-label]="groupe.titre">
+        @for (item of groupe.items; track item.path) {
+          <a
+            class="nav-item"
+            [routerLink]="item.path"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+            [title]="item.libelle"
+            (click)="menuOuvert.set(false)"
+          >
+            <app-icon [name]="item.icon" />
+            @if (!reduite()) {
+              <span>{{ item.libelle }}</span>
+              @if (item.path === '/notifications' && notifications.nonLues().length) {
+                <span class="count">{{ notifications.nonLues().length }}</span>
+              }
+            }
+          </a>
+        }
+      </nav>
+    }
+
+    <div class="sidebar-foot">
+      <button
+        type="button"
+        class="btn btn-ghost btn-icon"
+        [attr.aria-label]="reduite() ? 'Agrandir le menu' : 'Réduire le menu'"
+        (click)="basculerBarre()"
+      >
+        <app-icon name="panel-left-close" />
+      </button>
+    </div>
+  </aside>
+
+  <div class="dental-main" [class.collapsed]="reduite()">
+    <header class="dental-topbar">
+      <div class="row">
+        <button
+          type="button"
+          class="btn btn-ghost btn-icon menu-button"
+          aria-label="Ouvrir le menu"
+          (click)="menuOuvert.set(!menuOuvert())"
+        >
+          <app-icon name="menu" />
+        </button>
+        @if (peutChercher()) {
+          <div class="topbar-search">
+            <app-icon name="search" />
+            <input
+              #champ
+              type="search"
+              class="filter-input"
+              placeholder="Rechercher un patient"
+              aria-label="Rechercher un patient"
+              [value]="recherche()"
+              (input)="recherche.set(champ.value)"
+              (keydown.escape)="recherche.set('')"
+            />
+            @if (recherche().trim()) {
+              <div class="panel search-results">
+                @for (dossier of resultats(); track dossier.id) {
+                  <button type="button" class="btn btn-ghost" (click)="ouvrirDossier(dossier.id)">
+                    <app-avatar [personne]="dossier.patientId" />
+                    {{ dossier.patientId | personne }}
+                  </button>
+                } @empty {
+                  <p class="empty">Aucun patient trouvé.</p>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+      <div class="row">
+        <span class="topbar-date row small muted">
+          <app-icon name="calendar-days" />{{ aujourdhui | date: 'EEEE d MMMM y' }}
+        </span>
+        <a
+          routerLink="/notifications"
+          class="btn btn-ghost btn-icon bell"
+          [attr.aria-label]="'Notifications, ' + notifications.nonLues().length + ' non lues'"
+        >
+          <app-icon name="bell" />
+          @if (notifications.nonLues().length) {
+            <span class="dot"></span>
+          }
+        </a>
+        <a routerLink="/parametres" class="topbar-profile" aria-label="Profil et paramètres">
+          <app-avatar [personne]="session.profil().nom" />
+          <span class="topbar-profile-label">
+            <b>{{ session.profil().nom }}</b><br />
+            <span class="small muted">{{ session.libelleRole() }}</span>
+          </span>
+        </a>
+        <button
+          type="button"
+          class="btn btn-outline logout"
+          aria-label="Déconnexion"
+          (click)="session.deconnecter()"
+        >
+          <app-icon name="log-out" /><span>Déconnexion</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="dental-content">
+      <router-outlet />
+      <footer class="footer-note">
+        <span>© 2026 DentalCare</span>
+        <span>Projet AWD · ESPRIT</span>
+      </footer>
+    </main>
+  </div>
+</div>

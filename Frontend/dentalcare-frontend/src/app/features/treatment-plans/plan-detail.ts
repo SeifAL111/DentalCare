@@ -1,14 +1,17 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { take, timer } from 'rxjs';
 import { describeHttpError } from '../../core/services/http-error';
+import { Session } from '../../core/services/session';
 import { BookingDialog } from '../../shared/ui/booking-dialog';
 import { ConfirmData, ConfirmDialog } from '../../shared/ui/confirm-dialog';
+import { AccordDevis } from '../../shared/components/accord-devis';
+import { MontantPipe } from '../../shared/pipes/montant-pipe';
 import { StatusBadge } from '../../shared/ui/status-badge';
 import { codeLabel, personName } from '../../shared/util/format';
 import { BouchePatient } from '../odontogram/bouche-patient';
@@ -28,7 +31,7 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
 
 @Component({
   selector: 'app-plan-detail',
-  imports: [RouterLink, DatePipe, DecimalPipe, MatButtonModule, StatusBadge, BouchePatient],
+  imports: [RouterLink, DatePipe, MontantPipe, MatButtonModule, StatusBadge, BouchePatient, AccordDevis],
   template: `
     <a class="back" routerLink="/plans">Tous les plans</a>
 
@@ -37,10 +40,11 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
         <div>
           <h1 class="page-title">{{ name(p.patientId) }}</h1>
           <p class="resume">Plan n° {{ p.id }}<app-status [value]="p.statut" /></p>
+          <p class="muted"><app-accord-devis [devis]="p.devis" /></p>
         </div>
         <p class="devis">
           <span class="muted">Devis</span>
-          <strong>{{ p.devis ? (p.devis.montantTotal | number: '1.2-2') + ' TND' : '–' }}</strong>
+          <strong>{{ p.devis?.montantTotal | montant }}</strong>
         </p>
         <div class="actions">
           @switch (p.statut) {
@@ -48,18 +52,20 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
               <button mat-flat-button (click)="transition('proposer')" [disabled]="busy()">Proposer au patient</button>
             }
             @case ('PROPOSE') {
-              <button mat-flat-button (click)="transition('accepter')" [disabled]="busy()">Accepter le plan</button>
-              <button mat-stroked-button (click)="accepterEtReserver()" [disabled]="busy()">Accepter et réserver les séances</button>
+              <button mat-stroked-button (click)="enregistrerAccord()" [disabled]="busy()">Accord donné à la clinique</button>
             }
             @case ('ACCEPTE') {
               <button mat-flat-button (click)="transition('demarrer')" [disabled]="busy()">Démarrer les soins</button>
+              @if (rdvAPrendre().length) {
+                <button mat-stroked-button (click)="reserverSeances()" [disabled]="busy()">Réserver toutes les séances</button>
+              }
             }
           }
           @if (p.statut !== 'TERMINE' && p.statut !== 'ABANDONNE') {
             <button mat-stroked-button (click)="abandon()" [disabled]="busy()">Abandonner</button>
           }
-          @if (p.statut === 'BROUILLON') {
-            <button mat-stroked-button class="danger" (click)="remove()" [disabled]="busy()" title="Réservé au rôle admin">
+          @if (p.statut === 'BROUILLON' && session.peutSupprimer()) {
+            <button mat-stroked-button class="danger" (click)="remove()" [disabled]="busy()">
               Supprimer
             </button>
           }
@@ -70,10 +76,16 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
         <p class="notice" [class.error]="isError()" [attr.role]="isError() ? 'alert' : 'status'">{{ message() }}</p>
       }
 
+      @if (p.statut === 'PROPOSE') {
+        <p class="notice" role="status">
+          En attente de la réponse du patient. Il accepte le devis avec son compte, dans « Plans & devis ».
+        </p>
+      }
+
       @if (p.motifRefusLabo) {
         <p class="notice error" role="alert">
           Refus du laboratoire : {{ p.motifRefusLabo }}.
-          {{ p.statut === 'PROPOSE' ? "L'acceptation du plan a été annulée, vous pourrez l'accepter de nouveau." : '' }}
+          {{ p.statut === 'PROPOSE' ? "L'acceptation du plan a été annulée, le patient devra donner son accord de nouveau." : '' }}
         </p>
       }
 
@@ -81,6 +93,7 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
         <p class="notice error" role="alert">
           Séances non réservées : {{ p.motifRefusAgenda }}.
           {{ p.statut === 'PROPOSE' ? "L'acceptation du plan a été annulée, aucune séance n'est gardée." : '' }}
+          {{ p.statut === 'ACCEPTE' ? 'Le plan reste accepté : prenez les rendez-vous un par un.' : '' }}
         </p>
       }
 
@@ -128,9 +141,9 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
                         <span class="muted">Bloquée : la dent cicatrise jusqu’au {{ etape.bloqueeJusquau | date: 'd MMMM yyyy' }}, ou jusqu'à la clôture du suivi.</span>
                       }
                     </span>
-                    @if (nextEtapeId() && bloquee(etape)) {
+                    @if (nextEtapeId() && bloquee(etape) && session.peutSoigner()) {
                       <button mat-stroked-button (click)="debloquer(etape)" [disabled]="busy()">Débloquer</button>
-                    } @else if (etape.id === nextEtapeId()) {
+                    } @else if (etape.id === nextEtapeId() && session.peutSoigner()) {
                       <button [matButton]="p.statut === 'EN_COURS' ? 'filled' : 'outlined'" (click)="realiser(etape)" [disabled]="busy()">Marquer réalisée</button>
                     }
                   </li>
@@ -160,7 +173,7 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
               @for (suivi of suivisDuPlan(); track suivi.id) {
                 <li>
                   <span>{{ acteLabel(suivi.acteCode) }}{{ suivi.renforce ? ' (renforcé)' : '' }}<br /><app-status [value]="suivi.statut" /></span>
-                  @if (suivi.statut !== 'CLOTURE') {
+                  @if (suivi.statut !== 'CLOTURE' && session.peutSoigner()) {
                     <button mat-stroked-button type="button" (click)="cloturer(suivi)" [disabled]="busy()">Clôturer</button>
                   }
                 </li>
@@ -173,7 +186,7 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
             <h2 class="section-title">Échéancier</h2>
             <ul class="list">
               @for (e of echeances(); track e.id) {
-                <li><span>{{ e.dateLimite | date: 'd MMMM yyyy' }}<br /><app-status [value]="e.statut" /></span><strong>{{ e.montant | number: '1.2-2' }} TND</strong></li>
+                <li><span>{{ e.dateLimite | date: 'd MMMM yyyy' }}<br /><app-status [value]="e.statut" /></span><strong>{{ e.montant | montant }}</strong></li>
               } @empty {
                 <li class="muted">Aucune échéance. Elles sont créées quand le plan est accepté.</li>
               }
@@ -183,7 +196,7 @@ const PARCOURS: { statut: StatutPlan; label: string }[] = [
             <h2 class="section-title">Factures</h2>
             <ul class="list">
               @for (f of factures(); track f.id) {
-                <li><span>Facture n° {{ f.id }}<br /><span class="muted">{{ f.emiseLe | date: 'd MMMM yyyy' }}</span></span><strong>{{ f.montant | number: '1.2-2' }} TND</strong></li>
+                <li><span>Facture n° {{ f.id }}<br /><span class="muted">{{ f.emiseLe | date: 'd MMMM yyyy' }}</span></span><strong>{{ f.montant | montant }}</strong></li>
               } @empty {
                 <li class="muted">Aucune facture. Une facture est créée à chaque étape réalisée.</li>
               }
@@ -205,6 +218,8 @@ export class PlanDetail {
   private readonly title = inject(Title);
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
+  /** Les boutons suivent le rôle ; les services vérifient quand même. */
+  protected readonly session = inject(Session);
 
   /** Paramètre de route :id */
   readonly id = input.required<string>();
@@ -302,7 +317,7 @@ export class PlanDetail {
         this.plan.set(updated);
         this.info(
           action === 'accepter'
-            ? "Plan accepté. L'agenda est prévenu par RabbitMQ (événement plan.accepte)."
+            ? "Accord enregistré. L'agenda et le laboratoire sont prévenus par RabbitMQ (événement plan.accepte)."
             : action === 'abandonner'
               ? "L'agenda est prévenu par RabbitMQ (événement plan.abandonne)."
               : 'Le plan est à jour.',
@@ -313,14 +328,26 @@ export class PlanDetail {
     });
   }
 
-  protected accepterEtReserver(): void {
+  /** Le patient a dit oui sans son compte : le service garde le nom de la personne connectée. */
+  protected enregistrerAccord(): void {
+    this.confirm(
+      {
+        title: 'Accord donné à la clinique ?',
+        text: 'Le patient a accepté ce devis devant vous ou par téléphone. Votre nom est enregistré avec son accord.',
+        action: "Enregistrer l'accord",
+      },
+      () => this.transition('accepter'),
+    );
+  }
+
+  protected reserverSeances(): void {
     const plan = this.plan();
     if (!plan || this.busy()) return;
     this.busy.set(true);
-    this.service.accepterEtReserver(plan.id).subscribe({
+    this.service.reserverSeances(plan.id).subscribe({
       next: (updated) => {
         this.plan.set(updated);
-        this.info("Plan accepté. L'agenda réserve les séances : voir la page « Rendez-vous ».");
+        this.info("L'agenda réserve les séances : voir la page « Agenda clinique ».");
         this.refreshAfterEvent(updated);
       },
       error: (err) => this.fail(err),

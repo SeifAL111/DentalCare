@@ -7,6 +7,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
 import { PlanDetail } from './plan-detail';
 
 describe('PlanDetail', () => {
@@ -87,19 +88,54 @@ describe('PlanDetail', () => {
     expect(page().querySelector('#dent-36')!.getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('accepter et réserver : le refus de l’agenda est affiché', async () => {
+  it('plan proposé : l’équipe attend le patient, ou enregistre un accord donné à la clinique', async () => {
     await afficher('PROPOSE', 'PLANIFIEE');
-    bouton('Accepter et réserver les séances')!.click();
+    expect(page().textContent).toContain('En attente de la réponse du patient');
+    expect(bouton('Accepter le plan')).toBeUndefined();
+
+    bouton('Accord donné à la clinique')!.click();
     const envoi = http.expectOne((r) => r.method === 'PATCH');
-    expect(envoi.request.url).toMatch(/\/api\/plans\/7\/accepter\?reserver=true$/);
-    envoi.flush({ id: 7, patientId: 'patient-ahmed', statut: 'PROPOSE', etapes: [], motifRefusAgenda: 'Aucun créneau libre pour DEVIT' });
+    expect(envoi.request.url).toMatch(/\/api\/plans\/7\/accepter$/);
+    expect(envoi.request.body).toEqual({}); // le nom vient du token
+    envoi.flush({
+      id: 7, patientId: 'patient-ahmed', statut: 'ACCEPTE', etapes: [],
+      devis: { id: 7, planId: 7, montantTotal: 180, accepteLe: '2026-12-28', acceptePar: 'dentiste', accord: 'CLINIQUE' },
+    });
     await stable();
-    expect(page().textContent).toContain('Séances non réservées : Aucun créneau libre pour DEVIT.');
+    expect(page().textContent).toMatch(/Accord donné à la clinique le 28 décembre 2026, enregistré par\s+dentiste/);
+    expect(page().textContent).not.toContain('En attente de la réponse du patient');
   });
 
-  it('un brouillon peut être supprimé', async () => {
+  it('réserver toutes les séances après l’accord : le refus de l’agenda ne retire pas l’accord', async () => {
+    await afficher('ACCEPTE', 'PLANIFIEE');
+    expect(bouton('Réserver toutes les séances')).toBeUndefined(); // rien à planifier pour l'instant
+    http.expectOne((r) => r.url.endsWith('/api/rdv/a-planifier')).flush([
+      { id: 1, planId: 7, patientId: 'patient-ahmed', acteCode: 'DEVIT', etapeId: 70 },
+    ]);
+    await stable();
+    bouton('Réserver toutes les séances')!.click();
+    const envoi = http.expectOne((r) => r.method === 'PATCH');
+    expect(envoi.request.url).toMatch(/\/api\/plans\/7\/reserver-seances$/);
+    envoi.flush({ id: 7, patientId: 'patient-ahmed', statut: 'ACCEPTE', etapes: [], motifRefusAgenda: 'Aucun créneau libre pour DEVIT' });
+    await stable();
+    expect(page().textContent).toContain('Séances non réservées : Aucun créneau libre pour DEVIT.');
+    expect(page().textContent).toContain('Le plan reste accepté');
+  });
+
+  it('un brouillon peut être supprimé, par un admin seulement', async () => {
     await afficher('BROUILLON', 'PLANIFIEE');
+    expect(bouton('Supprimer')).toBeUndefined();
+    TestBed.inject(AuthService).roles.set(['admin', 'user']);
+    fixture.detectChanges();
     expect(bouton('Supprimer')).toBeTruthy();
+  });
+
+  it('un assistant voit le plan, sans les actions de soin', async () => {
+    TestBed.inject(AuthService).roles.set(['assistant']);
+    await afficher('EN_COURS', 'PLANIFIEE');
+    expect(bouton('Marquer réalisée')).toBeUndefined();
+    expect(bouton('Clôturer')).toBeUndefined();
+    expect(bouton('Abandonner')).toBeTruthy();
   });
 
   it('un double-clic ne réalise l’étape qu’une fois', async () => {
@@ -148,13 +184,13 @@ describe('PlanDetail', () => {
     expect(bouton('Marquer réalisée')).toBeTruthy();
   });
 
-  it('affiche pourquoi le laboratoire a refusé, et permet d’accepter de nouveau', async () => {
+  it('affiche pourquoi le laboratoire a refusé, et permet un nouvel accord', async () => {
     http.expectOne((r) => r.url.endsWith('/api/plans/7')).flush({
       id: 7, patientId: 'patient-ahmed', statut: 'PROPOSE', motifRefusLabo: 'Aucun laboratoire n\'accepte de commande', etapes: [],
     });
     await stable();
     expect(page().querySelector('[role=alert]')?.textContent).toContain('Aucun laboratoire n\'accepte de commande');
-    expect(bouton('Accepter le plan')).toBeTruthy();
+    expect(bouton('Accord donné à la clinique')).toBeTruthy();
   });
 
   it('plan abandonné : les échéances non réglées sont annulées, les autres restent réglées', async () => {

@@ -17,6 +17,9 @@ export interface Devis {
   planId: number;
   montantTotal: number;
   accepteLe: string | null;
+  /** Compte qui a accepté, ou qui a enregistré l'accord. Null pour un ancien devis. */
+  acceptePar: string | null;
+  accord: 'PATIENT' | 'CLINIQUE' | null;
 }
 
 export interface Plan {

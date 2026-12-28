@@ -1,14 +1,14 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { describeHttpError } from '../../core/services/http-error';
 import { codeLabel } from '../../shared/util/format';
 import { Acte } from './plan.models';
 import { PlanService } from './plan.service';
+import { MontantPipe } from '../../shared/pipes/montant-pipe';
 
 @Component({
   selector: 'app-acte-catalogue',
-  imports: [DecimalPipe],
+  imports: [MontantPipe],
   template: `
     <header class="page-header">
       <div>
@@ -36,7 +36,7 @@ import { PlanService } from './plan.service';
                 <td data-label="Acte"><strong>{{ acte.libelle }}</strong></td>
                 <td data-label="Code"><code>{{ acte.code }}</code></td>
                 <td class="num" data-label="Durée">{{ acte.dureeMinutes }} min</td>
-                <td class="num" data-label="Tarif">{{ acte.tarif | number: '1.2-2' }} TND</td>
+                <td class="num" data-label="Tarif">{{ acte.tarif | montant }}</td>
                 <td class="num" data-label="Cicatrisation">{{ acte.delaiCicatrisationJours ? acte.delaiCicatrisationJours + ' jours' : '–' }}</td>
                 <td data-label="Compétence">{{ acte.competenceRequise ? label(acte.competenceRequise) : '–' }}</td>
               </tr>

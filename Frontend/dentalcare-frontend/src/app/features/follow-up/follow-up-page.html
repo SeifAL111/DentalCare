@@ -1,0 +1,192 @@
+<app-page-heading
+  titre="Suivi post-opératoire"
+  sousTitre="Les réponses des patients après un acte, et les alertes à traiter."
+>
+  @if (session.peutSoigner()) {
+    <button type="button" class="btn" (click)="ouvrirCreation(creation)">
+      <app-icon name="plus" />Ouvrir un suivi
+    </button>
+  }
+</app-page-heading>
+
+<div class="toolbar" role="group" aria-label="Filtrer les suivis">
+  @for (option of filtres; track option.libelle) {
+    <button
+      type="button"
+      class="btn btn-sm"
+      [class]="filtre() === option ? 'btn-secondary' : 'btn-outline'"
+      [attr.aria-pressed]="filtre() === option"
+      (click)="filtre.set(option)"
+    >
+      {{ option.libelle }}
+    </button>
+  }
+</div>
+
+<app-load-state [source]="suivis" service="Suivi Post-opératoire" />
+
+@if (suivis.hasValue()) {
+  <div class="cards">
+    @for (suivi of visibles(); track suivi.id) {
+      <article class="panel padded stack">
+        <div class="between">
+          <span class="row">
+            <app-avatar [personne]="suivi.patientId" />
+            <span>
+              <b>{{ suivi.patientId | personne }}</b><br />
+              <span class="small muted">{{ suivi.acteCode | libelle }}</span>
+            </span>
+          </span>
+          <app-status [code]="suivi.statut" />
+        </div>
+        <p class="small muted">
+          Suivi n° {{ suivi.id }}, ouvert le {{ suivi.dateOuverture | date: 'd MMMM y' }}
+        </p>
+        @if (suivi.renforce) {
+          <p class="small text-warning row">
+            <app-icon name="shield-check" />Protocole renforcé, patient à risque
+          </p>
+        }
+        <button type="button" class="btn btn-outline" (click)="ouvrir(detail, suivi)">
+          Examiner<app-icon name="arrow-right" />
+        </button>
+      </article>
+    }
+  </div>
+  @if (!visibles().length) {
+    <p class="panel empty">Aucun suivi à afficher.</p>
+  }
+}
+
+<ng-template #detail>
+  @if (choisi(); as suivi) {
+    <h2 mat-dialog-title>{{ suivi.patientId | personne }}, après {{ suivi.acteCode | libelle }}</h2>
+    <mat-dialog-content>
+      <app-status [code]="suivi.statut" />
+      @if (protocole(); as p) {
+        <h3 class="section">Consignes</h3>
+        <p>{{ p.consignes }}</p>
+      }
+
+      <h3 class="section">Réponses reçues</h3>
+      <app-load-state [source]="reponses" service="Réponses" />
+      @if (reponses.hasValue()) {
+        <ul class="lines">
+          @for (reponse of reponses.value(); track reponse.id) {
+            <li>
+              <span>
+                Jour {{ reponse.jour }} : {{ reponse.questionLibelle }}
+                @if (reponse.motifAlerte) {
+                  <br /><span class="small text-danger">{{ reponse.motifAlerte }}</span>
+                }
+              </span>
+              <b class="num">{{ reponse.valeur }}/10</b>
+            </li>
+          } @empty {
+            <li class="muted">Aucune réponse pour le moment.</li>
+          }
+        </ul>
+      }
+
+      @if (suivi.statut !== 'CLOTURE' && protocole(); as p) {
+        <form class="section stack" [formGroup]="reponseForm" (ngSubmit)="repondre(suivi)">
+          <h3>Ajouter une réponse</h3>
+          <label class="field">
+            Question
+            <select formControlName="questionId">
+              @for (question of p.questions; track question.id) {
+                <option [value]="question.id">{{ question.libelle }}</option>
+              }
+            </select>
+          </label>
+          <div class="form-grid">
+            <label class="field">
+              Jour
+              <select formControlName="jour">
+                @for (jour of p.jours; track jour) {
+                  <option [value]="jour">Jour {{ jour }}</option>
+                }
+              </select>
+            </label>
+            <label class="field">
+              Valeur de 0 à 10
+              <input type="number" min="0" max="10" formControlName="valeur" />
+            </label>
+            <button type="submit" class="btn" [disabled]="reponseForm.invalid">
+              <app-icon name="send" />Envoyer
+            </button>
+          </div>
+        </form>
+      }
+    </mat-dialog-content>
+    <mat-dialog-actions align="end" class="wrap">
+      @if (suivi.statut === 'EN_ALERTE') {
+        <button type="button" class="btn" (click)="changerStatut(suivi, 'prendre-en-charge')">
+          Prendre en charge
+        </button>
+      }
+      @if (suivi.statut === 'ACTIF') {
+        <button type="button" class="btn btn-outline" (click)="verifier(suivi)">
+          Vérifier les réponses
+        </button>
+      }
+      @if (suivi.statut !== 'CLOTURE' && session.peutSoigner()) {
+        <button type="button" class="btn btn-outline" (click)="changerStatut(suivi, 'cloturer')">
+          Clôturer
+        </button>
+      }
+      <button type="button" class="btn btn-outline" mat-dialog-close>Fermer</button>
+    </mat-dialog-actions>
+  }
+</ng-template>
+
+<ng-template #creation>
+  <h2 mat-dialog-title>Ouvrir un suivi</h2>
+  <form [formGroup]="ouvertureForm" (ngSubmit)="creer()">
+    <mat-dialog-content class="stack">
+      <label class="field">
+        Patient
+        <select formControlName="patientId">
+          <option value="" disabled>Choisir un patient</option>
+          @for (dossier of patients.liste(); track dossier.id) {
+            <option [value]="dossier.patientId">{{ dossier.patientId | personne }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        Acte réalisé
+        <select formControlName="acteId">
+          <option value="" disabled>Choisir un acte</option>
+          @if (actes.hasValue()) {
+            @for (acte of actes.value(); track acte.id) {
+              <option [value]="acte.id">
+                {{ acte.typeActe | libelle }}, dent {{ acte.dent }},
+                {{ acte.date | date: 'd MMM y' }}
+              </option>
+            }
+          }
+        </select>
+      </label>
+      @if (actes.hasValue() && !actes.value().length) {
+        <p class="small muted">
+          Ce patient n’a aucun acte. Enregistrez-le d’abord dans l’odontogramme.
+        </p>
+      }
+      <label class="field">
+        Protocole
+        <select formControlName="protocoleId">
+          <option value="" disabled>Choisir un protocole</option>
+          @for (item of protocoles.value(); track item.id) {
+            <option [value]="item.id">
+              {{ item.acteCode | libelle }}, questions aux jours {{ item.jours.join(' et ') }}
+            </option>
+          }
+        </select>
+      </label>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button type="button" class="btn btn-outline" mat-dialog-close>Annuler</button>
+      <button type="submit" class="btn" [disabled]="ouvertureForm.invalid">Ouvrir le suivi</button>
+    </mat-dialog-actions>
+  </form>
+</ng-template>

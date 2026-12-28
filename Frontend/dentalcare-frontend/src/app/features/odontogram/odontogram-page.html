@@ -1,0 +1,166 @@
+<app-page-heading
+  titre="Odontogramme & actes"
+  sousTitre="L’état et l’historique de chaque dent, en notation FDI."
+>
+  <a routerLink="/services/actes" class="btn btn-outline">Derniers actes de la clinique</a>
+</app-page-heading>
+
+<div class="toolbar">
+  <label class="row">
+    <span>Patient</span>
+    <select #choix class="dental-select" (change)="patientId.set(choix.value)">
+      @for (dossier of patients.liste(); track dossier.id) {
+        <option [value]="dossier.patientId" [selected]="dossier.patientId === patientId()">
+          {{ dossier.patientId | personne }}
+        </option>
+      }
+    </select>
+  </label>
+</div>
+<app-load-state [source]="patients.source" service="Dossier Médical" />
+
+@if (patientId(); as patient) {
+  <div class="layout">
+    <div class="stack">
+      <app-panel [titre]="'Schéma dentaire : ' + (patient | personne)" icon="tooth">
+        <app-load-state [source]="odontogramme" service="Odontogramme et Actes" />
+        @if (odontogramme.hasValue()) {
+          <div class="panel-body">
+            @for (arcade of arcades; track arcade.nom) {
+              <p class="arch small muted">{{ arcade.nom }}</p>
+              <div class="tooth-grid">
+                @for (numero of arcade.dents; track numero) {
+                  <button
+                    type="button"
+                    class="tooth-button"
+                    [class]="etatDe(numero).toLowerCase()"
+                    [class.selected]="numero === dent()"
+                    [attr.aria-pressed]="numero === dent()"
+                    [attr.aria-label]="'Dent ' + numero + ', ' + (etatDe(numero) | libelle)"
+                    (click)="dent.set(numero)"
+                  >
+                    <app-icon name="tooth" />
+                    <span class="num">{{ numero }}</span>
+                  </button>
+                }
+              </div>
+            }
+            <ul class="legend small">
+              @for (etat of etats; track etat) {
+                <li>
+                  <span class="swatch" [class]="etat.toLowerCase()"></span>{{ etat | libelle }}
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </app-panel>
+
+      <app-panel titre="Ordonnances" icon="pill">
+        <app-load-state [source]="ordonnances" service="Ordonnances" />
+        @if (ordonnances.hasValue()) {
+          @for (ordonnance of listeOrdonnances(); track ordonnance.id) {
+            <div class="list-row">
+              <div class="grow">
+                <b>{{ ordonnance.date | date: 'd MMMM y' }}</b>
+                <span class="muted">, {{ ordonnance.dentisteId | personne }}</span>
+                @for (ligne of ordonnance.lignes; track $index) {
+                  <p>
+                    {{ ligne.medicament }}
+                    <span class="muted">: {{ ligne.posologie }}, {{ ligne.duree }}</span>
+                  </p>
+                }
+              </div>
+            </div>
+          } @empty {
+            <p class="empty">Aucune ordonnance pour ce patient.</p>
+          }
+        }
+      </app-panel>
+    </div>
+
+    <app-panel [titre]="'Dent ' + dent()" icon="tooth">
+      <div class="panel-body stack">
+        <p>
+          <span class="eyebrow">État actuel</span><br />
+          <b>{{ etatDe(dent()) | libelle }}</b>
+        </p>
+        <div>
+          <span class="eyebrow">Historique</span>
+          <app-load-state [source]="historique" service="Historique" />
+          @if (historique.hasValue()) {
+            <ul class="lines">
+              @for (evenement of evenements(); track evenement.id) {
+                <li>
+                  <span>
+                    {{ evenement.type | libelle }}
+                    @if (evenement.type === 'CORRECTION' && evenement.commentaire) {
+                      <br /><span class="small muted">{{ evenement.commentaire }}</span>
+                    }
+                  </span>
+                  <span class="small muted">{{ evenement.date | date: 'd MMM y' }}</span>
+                </li>
+              } @empty {
+                <li class="muted">Aucun acte sur cette dent.</li>
+              }
+            </ul>
+          }
+        </div>
+
+        @if (session.peutSoigner()) {
+          <form class="stack" [formGroup]="acteForm" (ngSubmit)="enregistrerActe(patient)">
+            <label class="field">
+              Étape du plan
+              <select
+                #choixEtape
+                formControlName="etapeId"
+                (change)="suivreEtape(choixEtape.value)"
+              >
+                <option value="">Aucune (acte hors plan)</option>
+                @for (item of etapes(); track item.etape.id) {
+                  <option [value]="item.etape.id">{{ item.label }}</option>
+                }
+              </select>
+            </label>
+            <label class="field">
+              Enregistrer un acte
+              <select formControlName="typeActe">
+                @for (type of typesActe; track type) {
+                  <option [value]="type">{{ type | libelle }}</option>
+                }
+              </select>
+            </label>
+            <label class="field">
+              Notes
+              <textarea formControlName="notes" rows="2" maxlength="1000"></textarea>
+            </label>
+            <button type="submit" class="btn"><app-icon name="check" />Enregistrer l’acte</button>
+          </form>
+
+          <details>
+            <summary>Corriger l’état de la dent</summary>
+            <form class="stack section" [formGroup]="correctionForm" (ngSubmit)="corriger(patient)">
+              <label class="field">
+                État exact
+                <select formControlName="etatCorrige">
+                  @for (etat of etats; track etat) {
+                    <option [value]="etat">{{ etat | libelle }}</option>
+                  }
+                </select>
+              </label>
+              <label class="field">
+                Motif de la correction
+                <input formControlName="motif" maxlength="400" />
+              </label>
+              <button type="submit" class="btn btn-outline" [disabled]="correctionForm.invalid">
+                Corriger
+              </button>
+            </form>
+          </details>
+        } @else {
+          <p class="small muted">Seul un dentiste enregistre un acte ou corrige une dent.</p>
+        }
+      </div>
+    </app-panel>
+  </div>
+}

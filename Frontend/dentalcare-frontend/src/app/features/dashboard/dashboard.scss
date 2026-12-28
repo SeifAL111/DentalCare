@@ -1,128 +1,99 @@
-ul,
-ol {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.welcome-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 170px;
+  padding: 22px 30px;
+  overflow: hidden;
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+
+  h2 {
+    margin-bottom: 8px;
+    font-size: 21px;
+    font-weight: 750;
+    text-wrap: balance;
+  }
+
+  p {
+    max-width: 440px;
+    margin-bottom: 14px;
+    color: var(--muted-foreground);
+  }
 }
-.attention {
+
+.stat-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  margin-bottom: 2.5rem;
-  border-block: 1px solid var(--filet);
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 18px;
+  margin: 22px 0;
 }
-.attention li + li {
-  border-left: 1px solid var(--filet);
+
+.stat-card {
+  display: grid;
+  gap: 6px;
+  padding: 18px 20px;
+  transition: transform 0.15s;
+
+  &:hover {
+    transform: translateY(-2px);
+  }
 }
-.attention a {
-  display: block;
-  height: 100%;
-  box-sizing: border-box;
-  padding: 1rem 1.25rem 1.1rem;
-  color: var(--encre);
-  text-decoration: none;
-}
-.attention li:first-child a {
-  padding-left: 0;
-}
-.attention strong {
-  display: block;
-  color: var(--bleu);
-  font-size: 2.75rem;
-  font-weight: 700;
+
+.stat-value {
+  font-size: 29px;
+  font-weight: 800;
   line-height: 1.1;
 }
-.attention .calme,
-.attention .calme strong {
-  color: var(--encre-douce);
-  font-weight: 400;
-}
-.attention a:hover span {
-  text-decoration: underline;
-}
-.attention small {
-  display: block;
-}
-.traitement {
+
+.dashboard-columns {
   display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr);
-  gap: 1.75rem;
-}
-.patients button {
-  display: grid;
-  width: 100%;
-  padding: 0.7rem 0.75rem;
-  border: 0;
-  border-bottom: 1px solid var(--filet);
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.patients button:hover {
-  background: var(--email);
-}
-.patients [aria-pressed='true'] {
-  background: var(--email);
-  box-shadow: inset 4px 0 var(--bleu);
-}
-.plans {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.75rem;
-  margin-top: 0.75rem;
-}
-.plans app-status {
-  margin-left: 0.4rem;
-}
-.agenda {
-  margin-top: 2.5rem;
-}
-.rdv li {
-  display: grid;
-  grid-template-columns: 7rem 4rem 1fr 1fr;
-  gap: 1rem;
-  padding: 0.65rem 0;
-  border-top: 1px solid var(--filet);
-}
-@media (max-width: 960px) {
-  .traitement {
+  grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+  gap: 22px;
+  align-items: start;
+  margin-top: 22px;
+
+  // Patients and prosthetists fill only one of the two columns.
+  &:has(> .dashboard-stack:empty) {
     grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
   }
-  /* Les patients restent au-dessus du film : on voit la bouche changer */
-  .patients {
-    display: flex;
-    overflow-x: auto;
-  }
-  .patients button {
-    white-space: nowrap;
-  }
-  .patients [aria-pressed='true'] {
-    box-shadow: inset 0 -4px var(--bleu);
+
+  .dashboard-stack:empty {
+    display: none;
   }
 }
+
+.dashboard-stack {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+
+.plan-row {
+  padding: 16px 22px;
+  border-top: 1px solid var(--border);
+}
+
+.small-box {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+
+@media (max-width: 1000px) {
+  .dashboard-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 700px) {
-  .attention {
-    grid-template-columns: 1fr 1fr;
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .attention li:nth-child(3):nth-child(odd) {
-    border-left: 0;
-  }
-  .attention li:nth-child(n + 3) {
-    border-top: 1px solid var(--filet);
-  }
-  .attention li:nth-child(odd) a {
-    padding-left: 0;
-  }
-  .attention strong {
-    font-size: 2.125rem;
-  }
-  .rdv li {
-    grid-template-columns: 6rem 1fr;
-    gap: 0 1rem;
-  }
-  .rdv li > :nth-child(n + 3) {
-    grid-column: 2;
+
+  .welcome-banner img {
+    display: none;
   }
 }

@@ -1,0 +1,307 @@
+<app-page-heading
+  titre="Centre de coordination"
+  sousTitre="Les propositions des trois agents, toujours validées par une personne."
+/>
+
+<div class="info-strip">
+  <app-icon name="shield-check" />
+  <span>
+    Rien n’est exécuté sans votre accord. Si le modèle d’IA ne répond pas, une règle fixe prend le
+    relais : chaque proposition dit qui l’a choisie.
+  </span>
+</div>
+
+<div class="tabs">
+  @for (item of onglets; track item.code) {
+    <button
+      type="button"
+      class="btn"
+      [class]="onglet() === item.code ? 'btn-secondary' : 'btn-ghost'"
+      [attr.aria-pressed]="onglet() === item.code"
+      (click)="onglet.set(item.code)"
+    >
+      {{ item.libelle }}
+    </button>
+  }
+</div>
+
+@switch (onglet()) {
+  @case ('propositions') {
+    <div class="agents">
+      @for (item of agents; track item.code) {
+        <button
+          type="button"
+          class="panel agent"
+          [class.selected]="agent() === item"
+          [attr.aria-pressed]="agent() === item"
+          (click)="agent.set(item)"
+        >
+          <span class="icon-box" [class]="item.couleur"><app-icon [name]="item.icon" /></span>
+          <span class="grow">
+            <b>{{ item.nom }}</b><br /><span class="small muted">{{ item.role }}</span>
+          </span>
+          @if (enAttentePour(item.code); as total) {
+            <span class="count">{{ total }}</span>
+          }
+        </button>
+      }
+    </div>
+    <app-panel [titre]="'Propositions de l’agent ' + agent().nom" icon="sparkles">
+      @if (agent().code === 'SECRETAIRE') {
+        <button panelAction type="button" class="btn btn-sm" (click)="messagePatient()">
+          <app-icon name="plus" />Message d’un patient
+        </button>
+      }
+      @if (agent().code === 'CLINIQUE' && session.peutSoigner()) {
+        <button panelAction type="button" class="btn btn-sm" (click)="noteDentiste()">
+          <app-icon name="plus" />Plan à partir d’une note
+        </button>
+      }
+      @if (agent().code === 'LABORATOIRE') {
+        <a panelAction routerLink="/laboratoire" class="btn btn-link btn-sm">Voir les commandes</a>
+      }
+      <p class="declencheur small muted">{{ agent().declencheur }}</p>
+      <app-load-state [source]="propositions" service="Coordination Intelligente" />
+      @if (propositions.hasValue()) {
+        @for (item of visibles(); track item.id) {
+          <div class="list-row">
+            <div class="grow stack">
+              <div class="between">
+                <h3>{{ item.titre }}</h3>
+                <span class="row">
+                  @if (item.origine; as origine) {
+                    <app-status [code]="origine" />
+                  }
+                  <app-status [code]="item.statut" />
+                </span>
+              </div>
+              <p class="muted">{{ item.description }}</p>
+              @if (item.raison) {
+                <p class="small"><b>Raison :</b> {{ item.raison }}</p>
+              }
+              @if (item.messagePatient) {
+                <p class="small"><b>Message au patient :</b> « {{ item.messagePatient }} »</p>
+              }
+              @if (item.resultat) {
+                <p class="small text-success">
+                  <b>Résultat :</b> {{ item.resultat }}
+                  @if (item.serviceCible === 'PLAN') {
+                    <a routerLink="/plans" class="btn btn-link btn-sm">Voir les plans</a>
+                  }
+                </p>
+              }
+              <p class="small muted">
+                {{ item.patientId | personne }}, créée le {{ item.creeLe | date: 'd MMM, HH:mm' }}
+                @if (item.decidePar) {
+                  <br />Décidée par {{ item.decidePar | personne }} le
+                  {{ item.decideLe | date: 'd MMM, HH:mm' }}
+                }
+              </p>
+              @if (item.statut === 'EN_ATTENTE') {
+                <div class="row">
+                  @if (peutApprouver(item)) {
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      (click)="demanderDecision(confirmation, item, 'approuver')"
+                    >
+                      <app-icon name="check" />Approuver
+                    </button>
+                  } @else {
+                    <span class="small muted">Seul un dentiste approuve un plan.</span>
+                  }
+                  <button
+                    type="button"
+                    class="btn btn-outline btn-sm"
+                    (click)="demanderDecision(confirmation, item, 'rejeter')"
+                  >
+                    <app-icon name="x" />Rejeter
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+        } @empty {
+          <p class="empty">Aucune proposition de cet agent.</p>
+        }
+      }
+    </app-panel>
+  }
+  @case ('messages') {
+    <app-panel titre="Messages aux patients" icon="send">
+      <app-load-state [source]="messages" service="Coordination Intelligente" />
+      @if (messages.hasValue()) {
+        @for (message of messages.value(); track message.id) {
+          <div class="list-row">
+            <div class="grow">
+              <b>{{ message.sujet }}</b>
+              <p class="muted">{{ message.contenu }}</p>
+              <p class="small muted">
+                {{ message.patientId | personne }}, {{ message.creeLe | date: 'd MMM, HH:mm' }}
+              </p>
+            </div>
+            <app-status [code]="message.statut" />
+          </div>
+        } @empty {
+          <p class="empty">
+            Aucun message. Il s’en écrit un quand une prothèse est prête ou quand une proposition
+            est approuvée.
+          </p>
+        }
+      }
+    </app-panel>
+  }
+  @case ('conversations') {
+    <div class="conversations">
+      <app-panel titre="Conversations" icon="headset">
+        <button
+          panelAction
+          type="button"
+          class="btn btn-outline btn-sm"
+          (click)="ouvrirConversation(nouvelle)"
+        >
+          <app-icon name="plus" />Nouvelle
+        </button>
+        <app-load-state [source]="conversations" service="Coordination Intelligente" />
+        @if (conversations.hasValue()) {
+          @for (item of conversations.value(); track item.id) {
+            <button
+              type="button"
+              class="list-row conversation"
+              [class.selected]="item.id === conversationId()"
+              [attr.aria-pressed]="item.id === conversationId()"
+              (click)="conversationId.set(item.id)"
+            >
+              <span class="grow">
+                <b>{{ item.sujet }}</b><br /><span class="small muted">{{
+                  item.patientId | personne
+                }}</span>
+              </span>
+            </button>
+          } @empty {
+            <p class="empty">Aucune conversation.</p>
+          }
+        }
+      </app-panel>
+      @if (conversationId(); as id) {
+        <app-panel
+          [titre]="conversation.hasValue() ? conversation.value().sujet : 'Conversation'"
+          icon="sparkles"
+        >
+          <app-load-state [source]="conversation" service="Conversation" />
+          <div class="panel-body stack">
+            @if (conversation.hasValue()) {
+              @for (message of conversation.value().messages; track message.id) {
+                <div class="message" [class.mine]="message.auteur === session.profil().id">
+                  <p class="small muted">
+                    {{ message.auteur | personne }}, {{ message.envoyeLe | date: 'd MMM, HH:mm' }}
+                  </p>
+                  <p>{{ message.contenu }}</p>
+                </div>
+              }
+            }
+            <form class="row" [formGroup]="messageForm" (ngSubmit)="envoyer(id)">
+              <input
+                class="filter-input"
+                formControlName="contenu"
+                placeholder="Écrire un message"
+                aria-label="Message"
+              />
+              <button
+                type="submit"
+                class="btn btn-icon"
+                aria-label="Envoyer"
+                [disabled]="messageForm.invalid"
+              >
+                <app-icon name="send" />
+              </button>
+            </form>
+          </div>
+        </app-panel>
+      }
+    </div>
+  }
+  @case ('audit') {
+    <app-panel titre="Journal des décisions" icon="shield-check">
+      <app-load-state [source]="audit" service="Coordination Intelligente" />
+      @if (audit.hasValue()) {
+        @for (entree of audit.value(); track entree.id) {
+          <div class="list-row">
+            <div class="grow">
+              <b>{{ entree.action | libelle }}</b>
+              <p class="muted">{{ entree.detail }}</p>
+            </div>
+            <span class="small muted">
+              {{ entree.acteur | personne }}, {{ entree.horodatage | date: 'd MMM, HH:mm' }}
+            </span>
+          </div>
+        } @empty {
+          <p class="empty">Aucune décision enregistrée.</p>
+        }
+      }
+    </app-panel>
+  }
+}
+
+<ng-template #confirmation>
+  @if (decision(); as d) {
+    <h2 mat-dialog-title>
+      {{
+        d.action === 'approuver' ? 'Approuver cette proposition ?' : 'Rejeter cette proposition ?'
+      }}
+    </h2>
+    <mat-dialog-content class="stack">
+      <b>{{ d.proposition.titre }}</b>
+      <p>
+        {{
+          d.action === 'approuver'
+            ? 'L’action est exécutée tout de suite et votre accord est inscrit dans le journal.'
+            : 'Le refus est enregistré dans le journal et aucune action ne suivra.'
+        }}
+      </p>
+      @if (d.action === 'approuver' && d.proposition.messagePatient) {
+        <p>Message pour le patient : « {{ d.proposition.messagePatient }} »</p>
+      }
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button type="button" class="btn btn-outline" mat-dialog-close>Annuler</button>
+      <button
+        type="button"
+        class="btn"
+        [class.btn-danger]="d.action === 'rejeter'"
+        (click)="decider(d)"
+      >
+        {{ d.action === 'approuver' ? 'Approuver' : 'Rejeter' }}
+      </button>
+    </mat-dialog-actions>
+  }
+</ng-template>
+
+<ng-template #nouvelle>
+  <h2 mat-dialog-title>Nouvelle conversation</h2>
+  <form [formGroup]="conversationForm" (ngSubmit)="creerConversation()">
+    <mat-dialog-content class="stack">
+      <label class="field">
+        Patient
+        <select formControlName="patientId">
+          <option value="" disabled>Choisir un patient</option>
+          @for (dossier of patients.liste(); track dossier.id) {
+            <option [value]="dossier.patientId">{{ dossier.patientId | personne }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        Sujet
+        <input formControlName="sujet" maxlength="255" />
+      </label>
+      <label class="field">
+        Premier message
+        <textarea formControlName="message" rows="3"></textarea>
+      </label>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button type="button" class="btn btn-outline" mat-dialog-close>Annuler</button>
+      <button type="submit" class="btn" [disabled]="conversationForm.invalid">Ouvrir</button>
+    </mat-dialog-actions>
+  </form>
+</ng-template>

@@ -1,0 +1,207 @@
+<app-page-heading
+  titre="Plans de traitement & devis"
+  sousTitre="Les étapes du traitement, leur coût et leur avancement."
+>
+  @if (session.estEquipe()) {
+    <div class="row wrap">
+      <a routerLink="/catalogue" class="btn btn-outline">Catalogue des actes</a>
+      @if (session.peutSoigner()) {
+        <button type="button" class="btn btn-outline" (click)="depuisUneNote()">
+          <app-icon name="sparkles" />À partir d’une note
+        </button>
+      }
+      <button type="button" class="btn" (click)="ouvrirCreation(creation)">
+        <app-icon name="plus" />Nouveau plan
+      </button>
+    </div>
+  }
+</app-page-heading>
+
+<div class="toolbar" role="group" aria-label="Filtrer les plans">
+  @for (option of filtres; track option.libelle) {
+    <button
+      type="button"
+      class="btn btn-sm"
+      [class]="filtre() === option ? 'btn-secondary' : 'btn-outline'"
+      [attr.aria-pressed]="filtre() === option"
+      (click)="filtre.set(option)"
+    >
+      {{ option.libelle }}
+    </button>
+  }
+</div>
+
+<app-load-state [source]="plans" service="Plan de Traitement" />
+
+@if (plans.hasValue()) {
+  <div class="cards">
+    @for (plan of visibles(); track plan.id) {
+      <article class="panel padded stack">
+        <div class="between">
+          <span class="row">
+            <app-avatar [personne]="plan.patientId" />
+            <span>
+              <b>{{ plan.patientId | personne }}</b><br />
+              <span class="small muted"
+                >Plan n° {{ plan.id }}, {{ plan.creeLe | date: 'd MMM y' }}</span
+              >
+            </span>
+          </span>
+          <app-status [code]="plan.statut" />
+        </div>
+        <div>
+          <div class="between small muted">
+            <span>{{ plan.etapes.length }} étape(s)</span>
+            <span class="num">{{ progression(plan) }} %</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" [style.width.%]="progression(plan)"></div>
+          </div>
+        </div>
+        <div class="between">
+          <span class="muted">Total du devis</span>
+          <b class="num">{{ plan.devis?.montantTotal | montant }}</b>
+        </div>
+        @if (session.estEquipe()) {
+          <a class="btn btn-outline" [routerLink]="['/plans', plan.id]">
+            Voir le plan<app-icon name="arrow-right" />
+          </a>
+        } @else {
+          <button type="button" class="btn btn-outline" (click)="ouvrir(detail, plan)">
+            Voir le plan<app-icon name="arrow-right" />
+          </button>
+        }
+      </article>
+    }
+  </div>
+  @if (!visibles().length) {
+    <p class="panel empty">Aucun plan de traitement à afficher.</p>
+  }
+}
+
+<ng-template #detail>
+  @if (choisi(); as plan) {
+    <h2 mat-dialog-title>Plan n° {{ plan.id }}, {{ plan.patientId | personne }}</h2>
+    <mat-dialog-content>
+      <div class="between">
+        <app-status [code]="plan.statut" />
+        <span>
+          Devis : <b class="num">{{ plan.devis?.montantTotal | montant }}</b>
+        </span>
+      </div>
+      <p class="small muted"><app-accord-devis [devis]="plan.devis" /></p>
+
+      <h3 class="section">Étapes</h3>
+      <ul class="lines">
+        @for (etape of plan.etapes; track etape.id) {
+          <li>
+            <span class="row">
+              <span class="avatar-initial">{{ etape.ordre }}</span>
+              <span>
+                {{ libelleActe(etape.acteCode) }}
+                @if (etape.dent) {
+                  <span class="muted">(dent {{ etape.dent }})</span>
+                }
+              </span>
+            </span>
+            <app-status [code]="etape.statut" />
+          </li>
+        } @empty {
+          <li class="muted">Ce plan n’a pas encore d’étape.</li>
+        }
+      </ul>
+      @if (plan.statut === 'PROPOSE') {
+        @if (plan.motifRefusLabo || plan.motifRefusAgenda) {
+          <p class="info-strip warning section" role="alert">
+            Votre accord n’a pas pu être gardé : {{ plan.motifRefusLabo ?? plan.motifRefusAgenda }}.
+            Vous pourrez accepter de nouveau plus tard.
+          </p>
+        }
+        <p class="section muted">
+          Une question sur ce devis ? Contactez la clinique avant de l’accepter.
+        </p>
+      }
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button type="button" class="btn btn-outline" mat-dialog-close>Fermer</button>
+      @if (plan.statut === 'PROPOSE') {
+        <button type="button" class="btn" (click)="accepter(plan)">
+          <app-icon name="check" />Accepter le devis
+        </button>
+      }
+    </mat-dialog-actions>
+  }
+</ng-template>
+
+<ng-template #creation>
+  <h2 mat-dialog-title>Nouveau plan de traitement</h2>
+  <form [formGroup]="formulaire" (ngSubmit)="creer()">
+    <mat-dialog-content class="stack">
+      <label class="field">
+        Patient
+        <select formControlName="patientId">
+          <option value="" disabled>Choisir un patient</option>
+          @for (dossier of patients.liste(); track dossier.id) {
+            <option [value]="dossier.patientId">{{ dossier.patientId | personne }}</option>
+          }
+        </select>
+      </label>
+      <app-load-state [source]="catalogue" service="Catalogue d’actes" />
+      <div formArrayName="etapes" class="stack">
+        @for (etape of etapes.controls; track etape; let i = $index) {
+          <div class="form-grid" [formGroupName]="i" (focusin)="etapeActive.set(i)">
+            <label class="field">
+              Étape {{ i + 1 }}
+              <select formControlName="acteCode">
+                <option value="" disabled>Choisir un acte</option>
+                @for (acte of catalogue.value(); track acte.code) {
+                  <option [value]="acte.code">
+                    {{ acte.libelle }} ({{ acte.tarif | montant }})
+                  </option>
+                }
+              </select>
+            </label>
+            <label class="field">
+              Dent
+              <select formControlName="dent">
+                <option value="">Aucune en particulier</option>
+                @for (dent of dents; track dent) {
+                  <option [value]="dent">{{ dent }}</option>
+                }
+              </select>
+            </label>
+            @if (etapes.length > 1) {
+              <button
+                type="button"
+                class="btn btn-ghost btn-icon"
+                [attr.aria-label]="'Retirer l’étape ' + (i + 1)"
+                (click)="retirerEtape(i)"
+              >
+                <app-icon name="trash-2" />
+              </button>
+            }
+          </div>
+        }
+      </div>
+      <div class="between">
+        <button type="button" class="btn btn-outline btn-sm" (click)="ajouterEtape()">
+          <app-icon name="plus" />Ajouter une étape
+        </button>
+        <span>
+          Total estimé : <b class="num">{{ totalEstime() | montant }}</b>
+        </span>
+      </div>
+      <app-bouche-patient
+        [patientId]="patientSaisi()"
+        [etapes]="etapesSaisies()"
+        [aide]="'Choisissez la dent de l’étape ' + (etapeActive() + 1) + '.'"
+        [choisie]="dentActive()"
+        (choisieChange)="choisirDent($event)"
+      />
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button type="button" class="btn btn-outline" mat-dialog-close>Annuler</button>
+      <button type="submit" class="btn" [disabled]="formulaire.invalid">Créer le brouillon</button>
+    </mat-dialog-actions>
+  </form>
+</ng-template>
