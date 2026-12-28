@@ -8,7 +8,7 @@ import jakarta.validation.constraints.NotNull;
 public class SuiviRequest {
 
     @NotBlank(message = "L'identifiant du patient est obligatoire")
-    @Schema(description = "Identifiant unique du patient", example = "PATIENT-AHMED")
+    @Schema(description = "Identifiant unique du patient", example = "patient-ahmed")
     private String patientId;
 
     @NotNull(message = "L'identifiant de l'acte dentaire est obligatoire")

@@ -13,7 +13,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.dentalcare.suivi.dto.*;
-import tn.esprit.dentalcare.suivi.exception.ErrorResponse;
 import tn.esprit.dentalcare.suivi.service.ReponseService;
 import tn.esprit.dentalcare.suivi.service.SuiviService;
 
@@ -39,10 +38,8 @@ public class SuiviController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Suivi ouvert avec succès",
                     content = @Content(schema = @Schema(implementation = SuiviResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Requête invalide",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Protocole introuvable",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+            @ApiResponse(responseCode = "400", description = "Requête invalide"),
+            @ApiResponse(responseCode = "404", description = "Protocole introuvable")
     })
     public ResponseEntity<SuiviResponse> openSuivi(@Valid @RequestBody SuiviRequest request) {
         SuiviResponse response = suiviService.openSuivi(request);
@@ -51,6 +48,9 @@ public class SuiviController {
 
     @GetMapping
     @Operation(summary = "Lister tous les suivis, du plus récent au plus ancien")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Liste, vide si aucun suivi")
+    })
     public List<SuiviResponse> lister() {
         return suiviService.lister();
     }
@@ -70,8 +70,7 @@ public class SuiviController {
             description = "Récupère l'historique des suivis post-opératoires rattachés à un identifiant patient.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Suivis du patient trouvés"),
-            @ApiResponse(responseCode = "404", description = "Aucun suivi trouvé pour ce patient",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+            @ApiResponse(responseCode = "404", description = "Aucun suivi trouvé pour ce patient")
     })
     public ResponseEntity<List<SuiviResponse>> getSuivisByPatient(@PathVariable("id") String patientId) {
         return ResponseEntity.ok(suiviService.getSuivisByPatient(patientId));
@@ -82,8 +81,7 @@ public class SuiviController {
             description = "Renvoie les consignes médicales définies dans le protocole associé à ce suivi.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Consignes récupérées"),
-            @ApiResponse(responseCode = "404", description = "Suivi introuvable",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+            @ApiResponse(responseCode = "404", description = "Suivi introuvable")
     })
     public ResponseEntity<ConsignesResponse> getConsignes(@PathVariable("id") Long id) {
         return ResponseEntity.ok(suiviService.getConsignes(id));
@@ -94,8 +92,7 @@ public class SuiviController {
             description = "Renvoie les réponses du patient déjà enregistrées pour ce suivi, triées par jour.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Liste des réponses"),
-            @ApiResponse(responseCode = "404", description = "Suivi introuvable",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+            @ApiResponse(responseCode = "404", description = "Suivi introuvable")
     })
     public ResponseEntity<List<ReponseResponse>> listerReponses(@PathVariable("id") Long id) {
         return ResponseEntity.ok(reponseService.listerReponses(id));
@@ -107,12 +104,9 @@ public class SuiviController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Réponse enregistrée avec succès",
                     content = @Content(schema = @Schema(implementation = ReponseResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Données invalides (jour hors protocole, valeur hors 0-10, question non liée)",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Suivi ou question introuvable",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-            @ApiResponse(responseCode = "409", description = "Conflit : suivi clôturé ou doublon de réponse",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+            @ApiResponse(responseCode = "400", description = "Données invalides (jour hors protocole, valeur hors 0-10, question non liée)"),
+            @ApiResponse(responseCode = "404", description = "Suivi ou question introuvable"),
+            @ApiResponse(responseCode = "409", description = "Conflit : suivi clôturé ou doublon de réponse")
     })
     public ResponseEntity<ReponseResponse> enregistrerReponse(@PathVariable("id") Long id,
                                                               @Valid @RequestBody ReponseRequest request) {
@@ -123,6 +117,10 @@ public class SuiviController {
     @PostMapping("/verifier-reponses")
     @Operation(summary = "Signaler les patients qui n'ont pas répondu",
             description = "Fait aussi chaque heure tout seul. suiviId : un seul suivi. date : faire comme si on était ce jour-là (démo).")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Suivis signalés par cette vérification"),
+            @ApiResponse(responseCode = "400", description = "Date ou identifiant invalide")
+    })
     public List<SuiviResponse> verifierReponses(
             @RequestParam(name = "suiviId", required = false) Long suiviId,
             @RequestParam(name = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
@@ -135,10 +133,8 @@ public class SuiviController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Suivi pris en charge avec succès",
                     content = @Content(schema = @Schema(implementation = SuiviResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Suivi introuvable",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-            @ApiResponse(responseCode = "409", description = "Transition invalide (le suivi n'est pas au statut EN_ALERTE)",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+            @ApiResponse(responseCode = "404", description = "Suivi introuvable"),
+            @ApiResponse(responseCode = "409", description = "Transition invalide (le suivi n'est pas au statut EN_ALERTE)")
     })
     public ResponseEntity<SuiviResponse> prendreEnCharge(@PathVariable("id") Long id) {
         return ResponseEntity.ok(suiviService.prendreEnCharge(id));
@@ -150,10 +146,9 @@ public class SuiviController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Suivi clôturé avec succès",
                     content = @Content(schema = @Schema(implementation = SuiviResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Suivi introuvable",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-            @ApiResponse(responseCode = "409", description = "Transition invalide (le suivi est déjà clôturé)",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+            @ApiResponse(responseCode = "403", description = "Réservé au dentiste"),
+            @ApiResponse(responseCode = "404", description = "Suivi introuvable"),
+            @ApiResponse(responseCode = "409", description = "Transition invalide (le suivi est déjà clôturé)")
     })
     public ResponseEntity<SuiviResponse> cloturer(@PathVariable("id") Long id) {
         return ResponseEntity.ok(suiviService.cloturer(id));
@@ -163,8 +158,7 @@ public class SuiviController {
     @Operation(summary = "Consulter le détail d'un suivi par son ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Suivi trouvé"),
-            @ApiResponse(responseCode = "404", description = "Suivi introuvable",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+            @ApiResponse(responseCode = "404", description = "Suivi introuvable")
     })
     public ResponseEntity<SuiviResponse> getSuiviById(@PathVariable("id") Long id) {
         return ResponseEntity.ok(suiviService.getSuiviById(id));
@@ -176,8 +170,8 @@ public class SuiviController {
             description = "Supprime physiquement le suivi ainsi que ses réponses et alertes associées (opération CRUD DELETE).")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Suivi supprimé avec succès"),
-            @ApiResponse(responseCode = "404", description = "Suivi introuvable",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+            @ApiResponse(responseCode = "403", description = "Réservé au rôle admin"),
+            @ApiResponse(responseCode = "404", description = "Suivi introuvable")
     })
     public ResponseEntity<Void> deleteSuivi(@PathVariable("id") Long id) {
         suiviService.deleteSuivi(id);

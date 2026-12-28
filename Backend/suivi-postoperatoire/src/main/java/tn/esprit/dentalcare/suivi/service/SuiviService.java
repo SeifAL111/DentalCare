@@ -172,7 +172,7 @@ public class SuiviService {
     }
 
     public SuiviResponse cloturer(Long suiviId) {
-        // TODO Keycloak rôle DENTISTE (S8) : Seul un utilisateur avec le rôle dentiste pourra clôturer
+        // Réservé au dentiste : la règle est dans SecurityConfig (PATCH /api/suivis/*/cloturer)
         Suivi suivi = suiviRepository.findById(suiviId)
                 .orElseThrow(() -> new ResourceNotFoundException("Suivi introuvable avec l'identifiant : " + suiviId));
 

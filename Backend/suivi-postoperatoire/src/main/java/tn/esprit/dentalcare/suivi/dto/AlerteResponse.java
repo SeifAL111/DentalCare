@@ -18,7 +18,7 @@ public class AlerteResponse {
     @Schema(description = "Identifiant du suivi concerné", example = "1")
     private Long suiviId;
 
-    @Schema(description = "Identifiant du patient concerné", example = "PATIENT-AHMED")
+    @Schema(description = "Identifiant du patient concerné", example = "patient-ahmed")
     private String patientId;
 
     public AlerteResponse() {
