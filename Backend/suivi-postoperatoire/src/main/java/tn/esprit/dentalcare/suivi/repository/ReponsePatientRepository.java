@@ -11,4 +11,6 @@ public interface ReponsePatientRepository extends JpaRepository<ReponsePatient, 
     boolean existsBySuiviIdAndJour(Long suiviId, int jour);
     boolean existsBySuiviIdAndJourAndQuestionId(Long suiviId, int jour, Long questionId);
     List<ReponsePatient> findBySuiviId(Long suiviId);
+
+    List<ReponsePatient> findBySuiviIdOrderByJourAscIdAsc(Long suiviId);
 }

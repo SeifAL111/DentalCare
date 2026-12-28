@@ -104,6 +104,10 @@ class SecurityConfigTest {
         "prothesiste, GET,    /api/suivis,                 403",
         "dentiste,    GET,    /api/suivis,                 200",
         "assistant,   GET,    /api/suivis,                 200",
+        "patient,     GET,    /api/suivis/999999/reponses, 403",
+        "prothesiste, GET,    /api/suivis/999999/reponses, 403",
+        "assistant,   GET,    /api/suivis/999999/reponses, 404",
+        "dentiste,    GET,    /api/suivis/999999/reponses, 404",
         "assistant,   PATCH,  /api/suivis/999999/cloturer, 403",
         "dentiste,    PATCH,  /api/suivis/999999/cloturer, 404"
     })

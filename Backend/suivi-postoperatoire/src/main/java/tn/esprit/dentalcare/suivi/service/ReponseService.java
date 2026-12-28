@@ -123,4 +123,16 @@ public class ReponseService {
                 .map(a -> new AlerteResponse(a.getId(), a.getMotif(), a.getCreeLe(), a.getSuivi().getId(), a.getSuivi().getPatientId()))
                 .collect(Collectors.toList());
     }
+
+    /** Relecture : une alerte passée se voit sur le suivi, pas sur chaque réponse. */
+    @Transactional(readOnly = true)
+    public List<ReponseResponse> listerReponses(Long suiviId) {
+        Suivi suivi = suiviRepository.findById(suiviId)
+                .orElseThrow(() -> new ResourceNotFoundException("Suivi introuvable avec l'identifiant : " + suiviId));
+
+        return reponsePatientRepository.findBySuiviIdOrderByJourAscIdAsc(suiviId).stream()
+                .map(r -> new ReponseResponse(r.getId(), r.getJour(), r.getValeur(), r.getRecueLe(), suiviId,
+                        r.getQuestion().getId(), r.getQuestion().getLibelle(), false, null, suivi.getStatut()))
+                .toList();
+    }
 }

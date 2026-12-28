@@ -89,6 +89,18 @@ public class SuiviController {
         return ResponseEntity.ok(suiviService.getConsignes(id));
     }
 
+    @GetMapping("/{id:[0-9]+}/reponses")
+    @Operation(summary = "Lister les réponses d'un suivi",
+            description = "Renvoie les réponses du patient déjà enregistrées pour ce suivi, triées par jour.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Liste des réponses"),
+            @ApiResponse(responseCode = "404", description = "Suivi introuvable",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    public ResponseEntity<List<ReponseResponse>> listerReponses(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(reponseService.listerReponses(id));
+    }
+
     @PostMapping("/{id:[0-9]+}/reponses")
     @Operation(summary = "Enregistrer une réponse du patient",
             description = "Enregistre la réponse à une question pour un jour J+. Si valeur >= seuilAlerte, crée une Alerte et passe le suivi à EN_ALERTE.")

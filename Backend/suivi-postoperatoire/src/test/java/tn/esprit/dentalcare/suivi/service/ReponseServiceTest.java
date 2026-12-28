@@ -20,6 +20,7 @@ import tn.esprit.dentalcare.suivi.repository.ReponsePatientRepository;
 import tn.esprit.dentalcare.suivi.repository.SuiviRepository;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -166,5 +167,28 @@ class ReponseServiceTest {
                 reponseService.enregistrerReponse(100L, request));
 
         assertTrue(ex.getMessage().contains("n'appartient pas à la liste des jours prévus"));
+    }
+
+    @Test
+    @DisplayName("Lister les réponses d'un suivi, dans l'ordre des jours")
+    void testListerReponses() {
+        ReponsePatient j1 = new ReponsePatient(1, 3, suiviActif, questionDouleur);
+        ReponsePatient j3 = new ReponsePatient(3, 5, suiviActif, questionDouleur);
+        when(suiviRepository.findById(100L)).thenReturn(Optional.of(suiviActif));
+        when(reponsePatientRepository.findBySuiviIdOrderByJourAscIdAsc(100L)).thenReturn(List.of(j1, j3));
+
+        List<ReponseResponse> reponses = reponseService.listerReponses(100L);
+
+        assertEquals(List.of(1, 3), reponses.stream().map(ReponseResponse::getJour).toList());
+        assertEquals("Quelle est votre douleur (0-10) ?", reponses.get(0).getQuestionLibelle());
+        assertEquals(10L, reponses.get(0).getQuestionId());
+    }
+
+    @Test
+    @DisplayName("Lister les réponses d'un suivi inconnu -> ResourceNotFoundException (404)")
+    void testListerReponses_SuiviInconnu() {
+        when(suiviRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> reponseService.listerReponses(999L));
     }
 }
