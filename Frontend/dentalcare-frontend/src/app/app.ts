@@ -1,10 +1,17 @@
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { AuthService } from './core/auth/auth.service';
+import { Shell } from './layout/shell';
+import { Icon } from './shared/components/icon';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [Icon, Shell],
   templateUrl: './app.html',
-  styleUrl: './app.scss',
 })
-export class App {}
+export class App {
+  protected readonly auth = inject(AuthService);
+
+  protected reessayer() {
+    window.location.reload();
+  }
+}

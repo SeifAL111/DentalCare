@@ -1,0 +1,54 @@
+# Une base pour ce service seulement. StatefulSet : le pod garde son nom et son disque après un redémarrage.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-labo
+  labels: { app: postgres-labo }
+spec:
+  clusterIP: None
+  selector: { app: postgres-labo }
+  ports:
+    - { name: postgres, port: 5432 }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres-labo
+  labels: { app: postgres-labo }
+spec:
+  serviceName: postgres-labo
+  replicas: 1
+  selector:
+    matchLabels: { app: postgres-labo }
+  template:
+    metadata:
+      labels: { app: postgres-labo }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17
+          ports:
+            - { name: postgres, containerPort: 5432 }
+          env:
+            - { name: POSTGRES_DB, value: laboratoire_protheses }
+            # Un sous-dossier : le disque peut contenir « lost+found », et PostgreSQL veut un dossier vide
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+            - name: POSTGRES_USER
+              valueFrom: { secretKeyRef: { name: laboratoire-db, key: utilisateur } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: laboratoire-db, key: mot-de-passe } }
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "dentalcare", "-d", "laboratoire_protheses"] }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          volumeMounts:
+            - { name: donnees, mountPath: /var/lib/postgresql/data }
+  volumeClaimTemplates:
+    - metadata:
+        name: donnees
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests: { storage: 1Gi }

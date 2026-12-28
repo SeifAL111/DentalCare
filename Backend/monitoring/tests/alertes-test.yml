@@ -1,0 +1,27 @@
+# docker run --rm --entrypoint promtool -v "$PWD/monitoring:/m:ro" prom/prometheus:v3.17.0 test rules /m/tests/alertes-test.yml
+rule_files: [../alertes.yml]
+evaluation_interval: 5s
+tests:
+  - interval: 5s
+    input_series:
+      # agenda s'arrête après 20 secondes ; plan redémarre en 15 secondes : pas d'alerte pour lui
+      - { series: 'up{job="dentalcare",service="agenda-clinique"}', values: "1x4 0x20" }
+      - { series: 'up{job="dentalcare",service="plan-traitement"}', values: "1x4 0x2 1x18" }
+      - { series: 'resilience4j_circuitbreaker_state{service="plan-traitement",name="odontogramme",state="open"}', values: "0x10 1x14" }
+    alert_rule_test:
+      - { eval_time: 40s, alertname: ServiceArrete, exp_alerts: [] }
+      - eval_time: 60s
+        alertname: ServiceArrete
+        exp_alerts:
+          - exp_labels: { service: agenda-clinique, job: dentalcare, gravite: critique }
+            exp_annotations:
+              summary: agenda-clinique ne répond plus
+              description: "Vérifier avec : docker compose ps agenda-clinique, puis docker compose logs agenda-clinique"
+      - { eval_time: 40s, alertname: CircuitBreakerOuvert, exp_alerts: [] }
+      - eval_time: 60s
+        alertname: CircuitBreakerOuvert
+        exp_alerts:
+          - exp_labels: { service: plan-traitement, name: odontogramme, gravite: attention }
+            exp_annotations:
+              summary: plan-traitement n'appelle plus odontogramme
+              description: "Trop d'échecs OpenFeign : le service utilise sa réponse de secours en attendant."

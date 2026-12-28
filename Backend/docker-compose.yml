@@ -1,0 +1,446 @@
+# DentalCare — Docker Compose (chapitre 9)
+#
+# Se lance de la même façon depuis Backend/ ou depuis la racine (le docker-compose.yml de la racine inclut ce fichier).
+#
+# Démarrer toute la plateforme :   docker compose up -d --build
+# Arrêter :                         docker compose down        (ajouter -v pour effacer les bases)
+#
+# Points d'accès depuis le Mac :
+#   Front-end Angular   http://localhost:4200
+#   API Gateway         http://localhost:8080   (point d'entrée unique, sécurisé par Keycloak)
+#   Eureka              http://localhost:8761
+#   Keycloak            http://localhost:8180   (admin / admin)
+#   RabbitMQ            http://localhost:15672  (guest / guest)
+#   Grafana             http://localhost:3000   (admin / admin)
+#   Prometheus          http://localhost:9090
+#   Mailpit             http://localhost:8025   (les e-mails envoyés aux patients)
+#   Zipkin              http://localhost:9411   (le chemin d'une requête entre les services)
+#
+# Les 7 microservices ne publient aucun port : on ne les atteint que par la Gateway, avec un token.
+
+# Nom fixe : le même projet, donc les mêmes bases, quel que soit le dossier de lancement
+name: dentalcare-complet
+
+# Santé d'un conteneur Java : /actuator/health répond 200 (curl est dans l'image eclipse-temurin).
+# Pendant start_period, un échec ne compte pas : le service est encore en train de démarrer.
+# L'en-tête « b3: 0 » demande de ne pas tracer cette vérification : Zipkin montre seulement les vraies requêtes.
+x-attente: &attente
+  interval: 10s
+  timeout: 5s
+  retries: 6
+  start_period: 90s
+
+x-spring-service: &spring-service
+  restart: unless-stopped
+  networks: [dentalcare]
+  depends_on:
+    eureka-server:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+    config-server:
+      condition: service_healthy
+
+x-spring-env: &spring-env
+  EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+  EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+  SPRING_RABBITMQ_HOST: rabbitmq
+  CONFIG_SERVER_URL: http://config-server:8888
+  # Keycloak : chaque service vérifie le token. L'émetteur (iss) est l'URL vue par le navigateur ;
+  # les clés, et le token du compte de service, sont lus en interne.
+  KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/dentalcare
+  KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/dentalcare/protocol/openid-connect/certs
+  KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/dentalcare/protocol/openid-connect/token
+  # Heures des rendez-vous et des événements (les conteneurs sont en UTC par défaut)
+  TZ: Africa/Tunis
+  JAVA_TOOL_OPTIONS: "-Xms64m -Xmx320m"
+  # Traçage : 1.0 = toutes les requêtes (démonstration). Moins de traces : TRACING_SAMPLING=0.1 docker compose up -d
+  ZIPKIN_ENABLED: "true"
+  ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+  TRACING_SAMPLING: ${TRACING_SAMPLING:-1.0}
+
+services:
+
+  # ---------- Infrastructure ----------
+
+  eureka-server:
+    build: ./eureka-server
+    healthcheck:
+      <<: *attente
+      test: ["CMD", "curl", "-fsS", "-H", "b3: 0", "-o", "/dev/null", "http://localhost:8761/actuator/health"]
+    ports: ["8761:8761"]
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m"
+    networks: [dentalcare]
+    restart: unless-stopped
+
+  # Configuration partagée (config-server/src/main/resources/config)
+  config-server:
+    build: ./config-server
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m"
+    healthcheck:
+      <<: *attente
+      test: ["CMD", "curl", "-fsS", "-H", "b3: 0", "-o", "/dev/null", "http://localhost:8888/actuator/health"]
+    networks: [dentalcare]
+    restart: unless-stopped
+
+  api-gateway:
+    <<: *spring-service
+    build: ./api-gateway
+    healthcheck:
+      <<: *attente
+      test: ["CMD", "curl", "-fsS", "-H", "b3: 0", "-o", "/dev/null", "http://localhost:8080/actuator/health"]
+    ports: ["8080:8080"]
+    environment:
+      <<: *spring-env
+      CORS_ALLOWED_ORIGINS: http://localhost:4200
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+    ports: ["8180:8080"]
+    volumes:
+      - ../keycloak/dentalcare-realm.json:/opt/keycloak/data/import/dentalcare-realm.json:ro
+      - ../keycloak/themes/dentalcare:/opt/keycloak/themes/dentalcare:ro
+    # L'image n'a pas curl : bash lit la page du realm, qui existe seulement quand l'import est fini
+    healthcheck:
+      <<: *attente
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/localhost/8080 &&
+          printf 'GET /realms/dentalcare HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          read -r _ code _ <&3 && [ "$$code" = 200 ]
+    networks: [dentalcare]
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    ports: ["5672:5672", "15672:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [dentalcare]
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: dentalcare
+      MYSQL_PASSWORD: dentalcare
+    ports: ["3306:3306"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ../docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    networks: [dentalcare]
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: dentalcare
+      POSTGRES_PASSWORD: change-me-postgres
+      POSTGRES_DB: dentalcare
+    ports: ["5432:5432"]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dentalcare"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    networks: [dentalcare]
+    restart: unless-stopped
+
+  # Modèle de langage local de l'agent Laboratoire (coordination-intelligente). Facultatif.
+  # Le modèle est téléchargé une seule fois, au premier démarrage, puis gardé dans le volume.
+  ollama:
+    image: ollama/ollama:0.40.26
+    environment:
+      MODELE: &modele-ia qwen2.5:1.5b
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      # Le modèle quitte la mémoire après 5 minutes sans question
+      OLLAMA_KEEP_ALIVE: 5m
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        ollama serve &
+        until ollama list > /dev/null 2>&1; do sleep 1; done
+        ollama show "$$MODELE" > /dev/null 2>&1 || ollama pull "$$MODELE"
+        wait
+    mem_limit: 2g
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama show \"$$MODELE\" > /dev/null 2>&1"]
+      interval: 15s
+      timeout: 5s
+      retries: 40
+    networks: [dentalcare]
+    restart: unless-stopped
+
+  # ---------- Microservices ----------
+
+  dossier-medical:
+    <<: *spring-service
+    build: ./dossier-medical
+    healthcheck:
+      <<: *attente
+      test: ["CMD", "curl", "-fsS", "-H", "b3: 0", "-o", "/dev/null", "http://localhost:8081/actuator/health"]
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/dossier_medical
+      SPRING_DATASOURCE_USERNAME: dentalcare
+      SPRING_DATASOURCE_PASSWORD: change-me-postgres
+      SPRING_DATASOURCE_DRIVERCLASSNAME: org.postgresql.Driver
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  plan-traitement:
+    <<: *spring-service
+    build: ./plan-traitement
+    healthcheck:
+      <<: *attente
+      test: ["CMD", "curl", "-fsS", "-H", "b3: 0", "-o", "/dev/null", "http://localhost:8082/actuator/health"]
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/plan_traitement
+      SPRING_DATASOURCE_USERNAME: dentalcare
+      SPRING_DATASOURCE_PASSWORD: change-me-postgres
+      SPRING_DATASOURCE_DRIVERCLASSNAME: org.postgresql.Driver
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  agenda-clinique:
+    <<: *spring-service
+    build: ./agenda-clinique
+    healthcheck:
+      <<: *attente
+      test: ["CMD", "curl", "-fsS", "-H", "b3: 0", "-o", "/dev/null", "http://localhost:8083/actuator/health"]
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/agenda_clinique
+      SPRING_DATASOURCE_USERNAME: dentalcare
+      SPRING_DATASOURCE_PASSWORD: change-me-postgres
+      SPRING_DATASOURCE_DRIVERCLASSNAME: org.postgresql.Driver
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  odontogramme-actes:
+    <<: *spring-service
+    build: ./odontogramme-actes
+    healthcheck:
+      <<: *attente
+      test: ["CMD", "curl", "-fsS", "-H", "b3: 0", "-o", "/dev/null", "http://localhost:8084/actuator/health"]
+    environment:
+      <<: *spring-env
+      ODONTOGRAMME_DB_URL: jdbc:mysql://mysql:3306/odontogramme_actes
+      ODONTOGRAMME_DB_USER: dentalcare
+      ODONTOGRAMME_DB_PASSWORD: dentalcare
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+
+  laboratoire-protheses:
+    <<: *spring-service
+    build: ./laboratoire-protheses
+    healthcheck:
+      <<: *attente
+      test: ["CMD", "curl", "-fsS", "-H", "b3: 0", "-o", "/dev/null", "http://localhost:8085/actuator/health"]
+    environment:
+      <<: *spring-env
+      LABO_DB_URL: jdbc:postgresql://postgres:5432/laboratoire_protheses
+      LABO_DB_USER: dentalcare
+      LABO_DB_PASSWORD: change-me-postgres
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  suivi-postoperatoire:
+    <<: *spring-service
+    build: ./suivi-postoperatoire
+    healthcheck:
+      <<: *attente
+      test: ["CMD", "curl", "-fsS", "-H", "b3: 0", "-o", "/dev/null", "http://localhost:8086/actuator/health"]
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/suivi_postoperatoire
+      DB_USER: dentalcare
+      DB_PASSWORD: dentalcare
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+
+  coordination-intelligente:
+    <<: *spring-service
+    build: ./coordination-intelligente
+    healthcheck:
+      <<: *attente
+      test: ["CMD", "curl", "-fsS", "-H", "b3: 0", "-o", "/dev/null", "http://localhost:8087/actuator/health"]
+    environment:
+      <<: *spring-env
+      COORDINATION_DB_URL: jdbc:postgresql://postgres:5432/coordination_intelligente
+      COORDINATION_DB_USER: dentalcare
+      COORDINATION_DB_PASSWORD: change-me-postgres
+      # Pas de depends_on vers ollama : sans lui, la règle fixe fait les propositions
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: *modele-ia
+      # E-mails au patient : reçus par Mailpit, dans Docker. Aucun ne part sur Internet.
+      # Pas de depends_on vers mailpit : sans lui, le message est gardé avec « Échec de l'e-mail »
+      NOTIFICATIONS_EMAIL: ${NOTIFICATIONS_EMAIL:-true}
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  # ---------- Monitoring ----------
+
+  # Lit les mesures de la Gateway et des 7 services (monitoring/prometheus.yml)
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=3d
+    ports: ["9090:9090"]
+    mem_limit: 256m
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alertes.yml:/etc/prometheus/alertes.yml:ro
+      - prometheus-data:/prometheus
+    networks: [dentalcare]
+    restart: unless-stopped
+
+  # Affiche les mesures : le tableau de bord est chargé depuis monitoring/grafana
+  grafana:
+    image: grafana/grafana:13.4.1
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_DEFAULT_LANGUAGE: fr-FR
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/dentalcare.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    ports: ["3000:3000"]
+    mem_limit: 512m
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    networks: [dentalcare]
+    restart: unless-stopped
+
+  # Fausse boîte aux lettres : elle reçoit les e-mails de Coordination et les affiche, sans jamais les transmettre.
+  # Les e-mails sont gardés en mémoire : ils disparaissent quand le conteneur s'arrête.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports: ["8025:8025"]
+    mem_limit: 64m
+    networks: [dentalcare]
+    restart: unless-stopped
+
+  # Traçage distribué : une requête suivie de service en service. Facultatif : sans lui, les services répondent pareil.
+  # Les traces sont gardées en mémoire : elles disparaissent quand le conteneur s'arrête.
+  zipkin:
+    image: openzipkin/zipkin-slim:3.6
+    environment:
+      STORAGE_TYPE: mem
+      MEM_MAX_SPANS: "20000"
+      JAVA_OPTS: "-Xms32m -Xmx96m"
+    ports: ["9411:9411"]
+    mem_limit: 256m
+    networks: [dentalcare]
+    restart: unless-stopped
+
+  # ---------- Front-end ----------
+
+  frontend:
+    build: ../Frontend/dentalcare-frontend
+    ports: ["4200:80"]
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    networks: [dentalcare]
+    restart: unless-stopped
+
+networks:
+  dentalcare:
+    driver: bridge
+
+volumes:
+  mysql-data:
+  postgres-data:
+  ollama-data:
+  prometheus-data:
+  grafana-data:

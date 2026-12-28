@@ -1,0 +1,132 @@
+# CI : à chaque push et à chaque pull request, tests des services, puis tests et build du front-end.
+# CD : seulement sur main ou sur un tag de version (v2.0), les images Docker sont publiées sur ghcr.io.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un nouveau push sur la même branche arrête la vérification précédente (jamais une publication)
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  backend:
+    name: Tests ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      # Un service en échec n'arrête pas les autres : chacun a son résultat
+      fail-fast: false
+      # Dix téléchargements en même temps : Maven Central répond parfois « 429 Too Many Requests »
+      max-parallel: 5
+      matrix:
+        service:
+          - api-gateway
+          - eureka-server
+          - config-server
+          - dossier-medical
+          - plan-traitement
+          - agenda-clinique
+          - odontogramme-actes
+          - laboratoire-protheses
+          - suivi-postoperatoire
+          - coordination-intelligente
+    defaults:
+      run:
+        working-directory: Backend/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+          cache-dependency-path: Backend/${{ matrix.service }}/pom.xml
+      # On réessaie le téléchargement, jamais les tests : un test qui échoue doit rester visible
+      - name: Télécharger les dépendances (3 essais)
+        run: |
+          for essai in 1 2 3; do
+            if mvn -B -ntp -q dependency:go-offline; then exit 0; fi
+            echo "::warning::Téléchargement Maven refusé, essai $essai sur 3"
+            sleep $((essai * ${PAUSE:-20}))
+          done
+          echo "Le téléchargement complet a échoué : les tests demanderont ce qui manque"
+      # H2 en mémoire : ni base de données, ni RabbitMQ, ni Keycloak à lancer
+      - run: mvn -B -ntp verify
+
+  frontend:
+    name: Tests et build du front-end
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Frontend/dentalcare-frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Frontend/dentalcare-frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx ng test --watch=false
+      - run: npx ng build
+
+  images:
+    name: Image ${{ matrix.image }}
+    # Tous les tests doivent réussir avant la première publication
+    needs: [backend, frontend]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Le droit d'écrire des images est donné à ce job seulement
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - { image: api-gateway, dossier: Backend/api-gateway }
+          - { image: eureka-server, dossier: Backend/eureka-server }
+          - { image: config-server, dossier: Backend/config-server }
+          - { image: dossier-medical, dossier: Backend/dossier-medical }
+          - { image: plan-traitement, dossier: Backend/plan-traitement }
+          - { image: agenda-clinique, dossier: Backend/agenda-clinique }
+          - { image: odontogramme-actes, dossier: Backend/odontogramme-actes }
+          - { image: laboratoire-protheses, dossier: Backend/laboratoire-protheses }
+          - { image: suivi-postoperatoire, dossier: Backend/suivi-postoperatoire }
+          - { image: coordination-intelligente, dossier: Backend/coordination-intelligente }
+          - { image: frontend, dossier: Frontend/dentalcare-frontend }
+    steps:
+      - uses: actions/checkout@v7
+      # Token créé par GitHub pour ce job, supprimé à la fin : aucun mot de passe dans le dépôt
+      - name: Connexion à ghcr.io
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      # main donne « main » et le commit ; un tag v2.0 donne « v2.0 » et « latest »
+      - name: Construire et publier l'image
+        env:
+          IMAGE: ${{ matrix.image }}
+          DOSSIER: ${{ matrix.dossier }}
+        run: |
+          # ghcr.io refuse les majuscules
+          nom="ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')/$IMAGE"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then etiquettes="$GITHUB_REF_NAME latest"; else etiquettes="main sha-${GITHUB_SHA:0:7}"; fi
+          options=()
+          for e in $etiquettes; do options+=(-t "$nom:$e"); done
+          for essai in 1 2 3; do
+            if docker build "${options[@]}" "$DOSSIER"; then break; fi
+            if [ "$essai" = 3 ]; then exit 1; fi
+            echo "::warning::Construction de l'image refusée, essai $essai sur 3"
+            sleep $((essai * ${PAUSE:-20}))
+          done
+          for e in $etiquettes; do docker push "$nom:$e"; done

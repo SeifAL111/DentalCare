@@ -1,7 +1,6 @@
-# DentalCare — Docker Compose
-# Séance 5 focuses on Eureka + API Gateway (run with Maven locally).
-# Full containerisation (services, Keycloak, RabbitMQ, databases) is planned for Séance 9.
-#
-# Placeholder kept so the repository structure required by the course remains valid.
+# Raccourci : permet de lancer « docker compose up -d --build » depuis la racine du projet.
+# Les services sont décrits dans Backend/docker-compose.yml.
+name: dentalcare-complet
 
-services: {}
+include:
+  - Backend/docker-compose.yml

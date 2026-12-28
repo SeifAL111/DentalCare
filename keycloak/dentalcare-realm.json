@@ -1,0 +1,248 @@
+{
+  "realm": "dentalcare",
+  "displayName": "DentalCare",
+  "loginTheme": "dentalcare",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "fr"
+  ],
+  "defaultLocale": "fr",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "accessTokenLifespan": 1800,
+  "clients": [
+    {
+      "clientId": "dentalcare-gateway",
+      "name": "DentalCare API Gateway",
+      "description": "Client de la Gateway (OAuth2 Resource Server). Porte les rôles admin et user. Tests Postman en password grant.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "dentalcare-gateway-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "rootUrl": "http://localhost:8080",
+      "baseUrl": "http://localhost:8080",
+      "redirectUris": [
+        "http://localhost:8080/*"
+      ],
+      "webOrigins": [
+        "http://localhost:8080"
+      ],
+      "fullScopeAllowed": true
+    },
+    {
+      "clientId": "dentalcare-frontend",
+      "name": "DentalCare Angular",
+      "description": "Client public du front-end Angular (Authorization Code + PKCE).",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "rootUrl": "http://localhost:4200",
+      "baseUrl": "http://localhost:4200",
+      "redirectUris": [
+        "http://localhost:4200/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      },
+      "fullScopeAllowed": true
+    },
+    {
+      "clientId": "dentalcare-services",
+      "name": "DentalCare Microservices",
+      "description": "Compte de service des microservices (Client Credentials) : appels sans utilisateur. Aucun rôle.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "dentalcare-services-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false
+    }
+  ],
+  "roles": {
+    "client": {
+      "dentalcare-gateway": [
+        {
+          "name": "admin",
+          "description": "Peut tout faire, y compris supprimer (DELETE)"
+        },
+        {
+          "name": "user",
+          "description": "Peut consulter, créer et modifier"
+        },
+        {
+          "name": "dentiste",
+          "description": "Soigne : tout, sauf supprimer"
+        },
+        {
+          "name": "assistant",
+          "description": "Accueil : tout, sauf les actes de soin et supprimer"
+        },
+        {
+          "name": "prothesiste",
+          "description": "Laboratoire seulement"
+        },
+        {
+          "name": "patient",
+          "description": "Lit ses plans, rendez-vous et messages, et accepte son devis (nom d'utilisateur = patientId)"
+        }
+      ]
+    }
+  },
+  "users": [
+    {
+      "username": "ahmed",
+      "enabled": true,
+      "email": "ahmed@dentalcare.local",
+      "emailVerified": true,
+      "firstName": "Ahmed",
+      "lastName": "Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "ahmed123",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "dentalcare-gateway": [
+          "admin",
+          "user"
+        ]
+      }
+    },
+    {
+      "username": "amine",
+      "enabled": true,
+      "email": "amine@dentalcare.local",
+      "emailVerified": true,
+      "firstName": "Amine",
+      "lastName": "User",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "amine123",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "dentalcare-gateway": [
+          "user"
+        ]
+      }
+    },
+    {
+      "username": "dentiste",
+      "enabled": true,
+      "email": "dentiste@dentalcare.local",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Dentiste",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dentiste123",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "dentalcare-gateway": [
+          "dentiste"
+        ]
+      }
+    },
+    {
+      "username": "assistant",
+      "enabled": true,
+      "email": "assistant@dentalcare.local",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Assistant",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "assistant123",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "dentalcare-gateway": [
+          "assistant"
+        ]
+      }
+    },
+    {
+      "username": "prothesiste",
+      "enabled": true,
+      "email": "prothesiste@dentalcare.local",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Prothesiste",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "prothesiste123",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "dentalcare-gateway": [
+          "prothesiste"
+        ]
+      }
+    },
+    {
+      "username": "patient-paul-henry",
+      "enabled": true,
+      "email": "patient-paul-henry@dentalcare.local",
+      "emailVerified": true,
+      "firstName": "Paul",
+      "lastName": "Henry",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "paul123",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "dentalcare-gateway": [
+          "patient"
+        ]
+      }
+    },
+    {
+      "username": "patient-ahmed",
+      "enabled": true,
+      "email": "patient-ahmed@dentalcare.local",
+      "emailVerified": true,
+      "firstName": "Ahmed",
+      "lastName": "Patient",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "patient123",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "dentalcare-gateway": [
+          "patient"
+        ]
+      }
+    }
+  ]
+}

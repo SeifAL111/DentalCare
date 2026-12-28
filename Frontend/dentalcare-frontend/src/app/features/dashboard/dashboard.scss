@@ -1,0 +1,99 @@
+.welcome-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 170px;
+  padding: 22px 30px;
+  overflow: hidden;
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+
+  h2 {
+    margin-bottom: 8px;
+    font-size: 21px;
+    font-weight: 750;
+    text-wrap: balance;
+  }
+
+  p {
+    max-width: 440px;
+    margin-bottom: 14px;
+    color: var(--muted-foreground);
+  }
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 18px;
+  margin: 22px 0;
+}
+
+.stat-card {
+  display: grid;
+  gap: 6px;
+  padding: 18px 20px;
+  transition: transform 0.15s;
+
+  &:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.stat-value {
+  font-size: 29px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.dashboard-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+  gap: 22px;
+  align-items: start;
+  margin-top: 22px;
+
+  // Patients and prosthetists fill only one of the two columns.
+  &:has(> .dashboard-stack:empty) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-stack:empty {
+    display: none;
+  }
+}
+
+.dashboard-stack {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+
+.plan-row {
+  padding: 16px 22px;
+  border-top: 1px solid var(--border);
+}
+
+.small-box {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+
+@media (max-width: 1000px) {
+  .dashboard-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .welcome-banner img {
+    display: none;
+  }
+}

@@ -1,0 +1,359 @@
+<app-page-heading
+  titre="Dossiers médicaux"
+  sousTitre="Allergies, antécédents et consentements de chaque patient."
+>
+  <button type="button" class="btn" (click)="ouvrirCreation(creation)">
+    <app-icon name="plus" />Nouveau dossier
+  </button>
+</app-page-heading>
+
+<app-panel titre="Patients" icon="folder-heart">
+  @if (dossiers.hasValue()) {
+    <span panelAction class="small muted">{{ dossiers.value().totalElements }} dossier(s)</span>
+  }
+  <div class="panel-body">
+    <input
+      #champ
+      type="search"
+      class="filter-input"
+      style="max-width: 340px"
+      placeholder="Rechercher par nom"
+      aria-label="Rechercher un dossier"
+      [value]="recherche()"
+      (input)="chercher(champ.value)"
+    />
+  </div>
+  <app-load-state [source]="dossiers" service="Dossier Médical" />
+  @if (dossiers.hasValue()) {
+    @let resultat = dossiers.value();
+    <div class="table-scroll">
+      <table class="dental-table">
+        <thead>
+          <tr>
+            <th>Patient</th>
+            <th>N° de dossier</th>
+            <th>Groupe sanguin</th>
+            <th>Allergies</th>
+            <th>Mis à jour</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of resultat.contenu; track item.id) {
+            <tr>
+              <td>
+                <span class="row">
+                  <app-avatar [personne]="item.patientId" />
+                  <b>{{ item.patientId | personne }}</b>
+                </span>
+              </td>
+              <td class="num">{{ item.id }}</td>
+              <td>{{ item.groupeSanguin ?? 'Non renseigné' }}</td>
+              <td><app-status [code]="item.statutAllergies" /></td>
+              <td>{{ item.misAJourLe | date: 'd MMM y' }}</td>
+              <td>
+                <div class="actions">
+                  <button type="button" class="btn btn-link btn-sm" (click)="ouvrir(item.id)">
+                    Ouvrir<app-icon name="chevron-right" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (!resultat.contenu.length) {
+      <p class="empty">Aucun dossier ne correspond à cette recherche.</p>
+    }
+    @if (resultat.totalPages > 1) {
+      <div class="panel-body between section">
+        <span class="small muted">Page {{ resultat.page + 1 }} sur {{ resultat.totalPages }}</span>
+        <span class="row">
+          <button
+            type="button"
+            class="btn btn-outline btn-icon"
+            aria-label="Page précédente"
+            [disabled]="page() === 0"
+            (click)="page.set(page() - 1)"
+          >
+            <app-icon name="chevron-left" />
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline btn-icon"
+            aria-label="Page suivante"
+            [disabled]="page() + 1 >= resultat.totalPages"
+            (click)="page.set(page() + 1)"
+          >
+            <app-icon name="chevron-right" />
+          </button>
+        </span>
+      </div>
+    }
+  }
+</app-panel>
+
+<ng-template #fiche>
+  <h2 mat-dialog-title>
+    {{ detail.hasValue() ? (detail.value().patientId | personne) : 'Dossier médical' }}
+  </h2>
+  <mat-dialog-content>
+    <div class="tabs">
+      @for (item of onglets; track item.code) {
+        <button
+          type="button"
+          class="btn btn-sm"
+          [class]="onglet() === item.code ? 'btn-secondary' : 'btn-ghost'"
+          [attr.aria-pressed]="onglet() === item.code"
+          (click)="onglet.set(item.code)"
+        >
+          {{ item.libelle }}
+        </button>
+      }
+    </div>
+    <app-load-state [source]="detail" service="Dossier Médical" />
+    @if (detail.hasValue()) {
+      @let d = detail.value();
+      @switch (onglet()) {
+        @case ('apercu') {
+          @if (risques.hasValue()) {
+            <div class="info-strip">
+              <app-status [code]="risques.value().niveauGlobal" />
+              <span>
+                @for (facteur of risques.value().facteurs; track facteur.code) {
+                  {{ facteur.libelle }} : {{ facteur.impact }}<br />
+                } @empty {
+                  Aucun facteur de risque opératoire identifié.
+                }
+              </span>
+            </div>
+          }
+          <div class="two-columns">
+            <p>
+              <span class="eyebrow">Groupe sanguin</span><br />{{
+                d.groupeSanguin ?? 'Non renseigné'
+              }}
+            </p>
+            <p><span class="eyebrow">Observations</span><br />{{ d.observations ?? 'Aucune' }}</p>
+          </div>
+
+          <h3 class="section">Allergies</h3>
+          <ul class="lines">
+            @for (allergie of d.allergies; track allergie.id) {
+              <li>
+                <span>
+                  <b>{{ allergie.substance }}</b>
+                  <span class="muted">, {{ allergie.categorie | libelle }}</span>
+                  @if (allergie.reaction) {
+                    <br /><span class="small muted">{{ allergie.reaction }}</span>
+                  }
+                </span>
+                <app-status [code]="allergie.severite" />
+              </li>
+            } @empty {
+              <li>
+                <app-status [code]="d.statutAllergies" />
+                @if (session.peutSoigner() && d.statutAllergies === 'NON_RENSEIGNE') {
+                  <button
+                    type="button"
+                    class="btn btn-outline btn-sm"
+                    (click)="declarerAucuneAllergie(d.id)"
+                  >
+                    Déclarer aucune allergie
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+
+          <h3 class="section">Antécédents</h3>
+          <ul class="lines">
+            @for (antecedent of d.antecedents; track antecedent.id) {
+              <li>
+                <span>{{ antecedent.description }}</span>
+                <span class="small muted">{{ antecedent.type | libelle }}</span>
+              </li>
+            } @empty {
+              <li class="muted">Aucun antécédent enregistré.</li>
+            }
+          </ul>
+
+          @if (session.peutSoigner()) {
+            <form class="section stack" [formGroup]="medicamentForm" (ngSubmit)="verifier(d.id)">
+              <h3>Vérifier un médicament</h3>
+              <div class="row">
+                <input
+                  class="filter-input"
+                  formControlName="medicament"
+                  placeholder="Amoxicilline 1 g"
+                  aria-label="Médicament à vérifier"
+                />
+                <button type="submit" class="btn" [disabled]="medicamentForm.invalid">
+                  <app-icon name="pill" />Vérifier
+                </button>
+              </div>
+              @if (verification(); as resultat) {
+                <div class="info-strip">
+                  @if (conclusion(); as niveau) {
+                    <app-status [code]="niveau" />
+                  } @else {
+                    <span class="badge-status success">Compatible</span>
+                  }
+                  <span>
+                    @for (raison of resultat.raisons; track raison.detail) {
+                      {{ raison.detail }}<br />
+                    } @empty {
+                      Aucune contre-indication connue pour {{ resultat.medicament }}.
+                    }
+                  </span>
+                </div>
+              }
+            </form>
+
+            <details class="section">
+              <summary>Ajouter une allergie</summary>
+              <form
+                class="stack section"
+                [formGroup]="allergieForm"
+                (ngSubmit)="ajouterAllergie(d.id)"
+              >
+                <div class="form-grid">
+                  <label class="field">
+                    Substance
+                    <input formControlName="substance" />
+                  </label>
+                  <label class="field">
+                    Catégorie
+                    <select formControlName="categorie">
+                      @for (code of categories; track code) {
+                        <option [value]="code">{{ code | libelle }}</option>
+                      }
+                    </select>
+                  </label>
+                  <label class="field">
+                    Sévérité
+                    <select formControlName="severite">
+                      @for (code of severites; track code) {
+                        <option [value]="code">{{ code | libelle }}</option>
+                      }
+                    </select>
+                  </label>
+                </div>
+                <label class="field">
+                  Réaction observée
+                  <input formControlName="reaction" />
+                </label>
+                <button type="submit" class="btn" [disabled]="allergieForm.invalid">
+                  Ajouter l’allergie
+                </button>
+              </form>
+            </details>
+
+            <details class="section">
+              <summary>Ajouter un antécédent</summary>
+              <form
+                class="stack section"
+                [formGroup]="antecedentForm"
+                (ngSubmit)="ajouterAntecedent(d.id)"
+              >
+                <div class="form-grid">
+                  <label class="field">
+                    Type
+                    <select formControlName="type">
+                      @for (code of typesAntecedent; track code) {
+                        <option [value]="code">{{ code | libelle }}</option>
+                      }
+                    </select>
+                  </label>
+                  <label class="field">
+                    Facteur de risque
+                    <select formControlName="facteurRisque">
+                      <option value="">Aucun</option>
+                      @for (facteur of facteurs; track facteur.code) {
+                        <option [value]="facteur.code">{{ facteur.libelle }}</option>
+                      }
+                    </select>
+                  </label>
+                </div>
+                <label class="field">
+                  Description
+                  <input formControlName="description" />
+                </label>
+                <button type="submit" class="btn" [disabled]="antecedentForm.invalid">
+                  Ajouter l’antécédent
+                </button>
+              </form>
+            </details>
+          }
+        }
+        @case ('consentements') {
+          <ul class="lines">
+            @for (consentement of d.consentements; track consentement.id) {
+              <li>
+                <span>
+                  <b>{{ consentement.typeActe | libelle }}</b>
+                  <span class="muted">
+                    signé le {{ consentement.signeLe | date: 'd MMM y' }}, valable jusqu’au
+                    {{ consentement.expireLe | date: 'd MMM y' }}
+                  </span>
+                  <br /><span class="small muted">{{ consentement.texteInforme }}</span>
+                </span>
+                <app-status [code]="consentement.statut" />
+              </li>
+            } @empty {
+              <li class="muted">Aucun consentement signé.</li>
+            }
+          </ul>
+        }
+        @case ('acces') {
+          <app-load-state [source]="acces" service="Journal d’accès" />
+          @if (acces.hasValue()) {
+            <ul class="lines">
+              @for (entree of acces.value(); track entree.id) {
+                <li>
+                  <span>{{ entree.praticienId | personne }}</span>
+                  <span class="muted">{{ entree.accedeLe | date: 'd MMM y, HH:mm' }}</span>
+                </li>
+              } @empty {
+                <li class="muted">Personne n’a consulté ce dossier par un lien de partage.</li>
+              }
+            </ul>
+          }
+        }
+      }
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button type="button" class="btn btn-outline" mat-dialog-close>Fermer</button>
+  </mat-dialog-actions>
+</ng-template>
+
+<ng-template #creation>
+  <h2 mat-dialog-title>Nouveau dossier médical</h2>
+  <form [formGroup]="creationForm" (ngSubmit)="creer()">
+    <mat-dialog-content class="stack">
+      <label class="field">
+        Prénom et nom du patient
+        <input formControlName="nom" />
+      </label>
+      <label class="field">
+        Groupe sanguin
+        <select formControlName="groupeSanguin">
+          <option value="">Non renseigné</option>
+          @for (groupe of groupes; track groupe) {
+            <option [value]="groupe">{{ groupe }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        Observations
+        <textarea formControlName="observations" rows="3" maxlength="2000"></textarea>
+      </label>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button type="button" class="btn btn-outline" mat-dialog-close>Annuler</button>
+      <button type="submit" class="btn" [disabled]="creationForm.invalid">Créer le dossier</button>
+    </mat-dialog-actions>
+  </form>
+</ng-template>

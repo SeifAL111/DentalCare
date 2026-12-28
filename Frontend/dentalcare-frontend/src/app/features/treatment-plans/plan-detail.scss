@@ -1,0 +1,174 @@
+.back {
+  display: inline-block;
+  margin-bottom: 1rem;
+}
+.resume app-status {
+  margin-left: 1rem;
+}
+.devis {
+  text-align: right;
+}
+.devis span {
+  display: block;
+}
+.devis strong {
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  width: 100%;
+}
+.danger:not(:disabled) {
+  color: var(--alerte);
+}
+
+/* La vie du plan : une ligne et cinq moments */
+.parcours {
+  display: flex;
+  margin: 0 0 1.75rem;
+  padding: 0;
+  list-style: none;
+}
+.parcours li {
+  position: relative;
+  flex: 1;
+  padding-top: 1.35rem;
+  color: var(--encre-douce);
+}
+.parcours li:last-child {
+  flex: none;
+}
+.parcours li::before {
+  content: '';
+  position: absolute;
+  top: 0.45rem;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: #a9b8bf;
+}
+.parcours li::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 3px solid #a9b8bf;
+  border-radius: 50%;
+  background: var(--porcelaine);
+}
+.parcours .done::before {
+  background: var(--realise);
+}
+.parcours .done::after {
+  border-color: var(--realise);
+  background: var(--realise);
+}
+.parcours .done {
+  color: var(--encre);
+}
+.parcours .current {
+  color: var(--bleu);
+  font-weight: 700;
+}
+.parcours .current::after {
+  border-color: var(--bleu);
+  background: var(--bleu);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 3rem;
+  margin-top: 2rem;
+}
+.columns section + section {
+  margin-top: 2rem;
+}
+ol,
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.groupe {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  gap: 0 1rem;
+  border-top: 1px solid var(--filet);
+}
+.groupe.choisi {
+  background: var(--email);
+  box-shadow: inset 4px 0 var(--bleu);
+}
+.dent {
+  align-self: start;
+  padding: 0.85rem 0 0.85rem 0.9rem;
+  border: 0;
+  background: none;
+  color: var(--encre);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-align: left;
+}
+button.dent {
+  color: var(--bleu);
+  cursor: pointer;
+}
+button.dent:hover {
+  text-decoration: underline;
+}
+.groupe li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem 0.9rem;
+  padding: 0.85rem 0.9rem 0.85rem 0;
+}
+.groupe li + li {
+  border-top: 1px solid var(--filet);
+}
+.ordre {
+  color: var(--encre-douce);
+}
+.acte {
+  display: grid;
+  flex: 1 1 11rem;
+}
+.list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--filet);
+}
+@media (max-width: 960px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+}
+@media (max-width: 700px) {
+  .devis {
+    text-align: left;
+  }
+  .parcours {
+    font-size: 0.8125rem;
+  }
+  .groupe {
+    grid-template-columns: 1fr;
+  }
+  .groupe li {
+    padding-left: 0.9rem;
+  }
+  .groupe .dent {
+    padding-bottom: 0;
+  }
+}

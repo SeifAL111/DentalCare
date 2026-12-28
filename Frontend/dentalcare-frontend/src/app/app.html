@@ -1,3 +1,16 @@
-<main>
-  <router-outlet />
-</main>
+@if (auth.unreachable()) {
+  <main class="hors-ligne panel padded stack">
+    <h1>DentalCare</h1>
+    <p role="alert">
+      Connexion à Keycloak impossible. Attendez une minute après le démarrage de Docker, puis
+      réessayez.
+    </p>
+    <div>
+      <button type="button" class="btn" (click)="reessayer()">
+        <app-icon name="refresh-cw" />Réessayer
+      </button>
+    </div>
+  </main>
+} @else {
+  <app-shell />
+}

@@ -1,0 +1,111 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: suivi-postoperatoire
+  # Configuration partagée ; « optional » : le service démarre aussi sans config-server
+  config:
+    import: "optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}"
+  datasource:
+    # H2 in MySQL mode so the service starts with the platform. The Windows start script
+    # sets SPRING_DATASOURCE_URL to MySQL on port 3306.
+    url: ${SPRING_DATASOURCE_URL:jdbc:h2:mem:suivi_postoperatoire;DB_CLOSE_DELAY=-1;MODE=MySQL}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+  # Chapitre 7 — RabbitMQ (Producer et Consumer). En Docker : SPRING_RABBITMQ_HOST=rabbitmq
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:guest}
+    password: ${SPRING_RABBITMQ_PASSWORD:guest}
+    # Un message qui échoue est retenté 3 fois (1 s, 2 s, 4 s), puis rangé dans la queue dentalcare.erreurs
+    listener:
+      simple:
+        retry:
+          enabled: true
+          max-retries: 3
+          initial-interval: 1000ms
+          multiplier: 2
+  # Chapitre 8 — Keycloak : le service vérifie lui-même le token (mêmes variables que la Gateway)
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/dentalcare}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/dentalcare/protocol/openid-connect/certs}
+      # Compte de service (Client Credentials) : appels OpenFeign lancés par un message ou une tâche planifiée
+      client:
+        registration:
+          services:
+            provider: keycloak
+            client-id: dentalcare-services
+            client-secret: ${KEYCLOAK_SERVICES_SECRET:dentalcare-services-secret}
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            token-uri: ${KEYCLOAK_TOKEN_URI:http://localhost:8180/realms/dentalcare/protocol/openid-connect/token}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+dentalcare:
+  # SECURITY_ENABLED=false : lancer le service seul, sans Keycloak
+  security:
+    enabled: ${SECURITY_ENABLED:true}
+  feign:
+    enabled: true
+  rabbitmq:
+    exchange: dentalcare.plan.events
+
+# Les mesures du circuit breaker apportent aussi le module « bulkhead », inutile ici : il ferait perdre le token de l'utilisateur
+spring.cloud.circuitbreaker.bulkhead.resilience4j.enabled: false
+spring.cloud.openfeign.client.config.default.connectTimeout: 2000
+spring.cloud.openfeign.client.config.default.readTimeout: 4000
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://127.0.0.1:8761/eureka/}
+    register-with-eureka: true
+    fetch-registry: true
+    healthcheck:
+      enabled: true
+  instance:
+    prefer-ip-address: true
+
+# Actuator (atelier Observabilité) : santé détaillée, informations et métriques
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  info:
+    env:
+      enabled: true
+  # Eureka reçoit la vraie santé du service : base de données en panne = DOWN.
+  # RabbitMQ et config-server n'en font pas partie : sans eux, le service répond encore.
+  health:
+    rabbit:
+      enabled: false
+    config:
+      enabled: false
+
+info:
+  app:
+    name: suivi-postoperatoire
+    version: 1.0.0
+    description: Suivi post-opératoire et alertes
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html

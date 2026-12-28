@@ -30,15 +30,17 @@
               }
             ],
             "styles": [
+              "node_modules/@fontsource-variable/atkinson-hyperlegible-next/index.css",
               "src/styles.scss"
             ]
           },
           "configurations": {
             "production": {
+              "optimization": { "fonts": false },
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
+                  "maximumWarning": "600kB",
                   "maximumError": "1MB"
                 },
                 {

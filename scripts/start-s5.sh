@@ -36,11 +36,19 @@ start_svc() {
 start_svc eureka-server 8761
 wait_http "http://127.0.0.1:8761/actuator/health" "eureka"
 
-# H2 services — enough to demonstrate Gateway + Eureka for S5
+# H2 services, plus PostgreSQL services when that database is already running.
 start_svc dossier-medical 8081
 start_svc plan-traitement 8082
 start_svc agenda-clinique 8083
+start_svc odontogramme-actes 8084
+start_svc suivi-postoperatoire 8086
+start_svc laboratoire-protheses 8085
+start_svc coordination-intelligente 8087
 wait_http "http://127.0.0.1:8081/actuator/health" "dossier-medical"
+wait_http "http://127.0.0.1:8084/actuator/health" "odontogramme-actes"
+wait_http "http://127.0.0.1:8086/actuator/health" "suivi-postoperatoire"
+wait_http "http://127.0.0.1:8085/actuator/health" "laboratoire-protheses"
+wait_http "http://127.0.0.1:8087/actuator/health" "coordination-intelligente"
 
 start_svc api-gateway 8080
 wait_http "http://127.0.0.1:8080/actuator/health" "api-gateway"

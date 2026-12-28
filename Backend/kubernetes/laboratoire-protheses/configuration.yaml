@@ -1,0 +1,28 @@
+# Ce qui n'est pas secret
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: laboratoire-config
+data:
+  LABO_DB_URL: jdbc:postgresql://postgres-labo:5432/laboratoire_protheses
+  # Dans Kubernetes, le Service trouve les pods et partage les requêtes : pas besoin d'Eureka ici
+  EUREKA_CLIENT_ENABLED: "false"
+  # Le Keycloak de Docker Compose, vu depuis le cluster de Docker Desktop
+  KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/dentalcare
+  KEYCLOAK_JWK_SET_URI: http://host.docker.internal:8180/realms/dentalcare/protocol/openid-connect/certs
+  # Un pod reçoit des requêtes seulement si sa base répond
+  MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
+  MANAGEMENT_ENDPOINT_HEALTH_GROUP_READINESS_INCLUDE: readinessState,db
+  TZ: Africa/Tunis
+  JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m"
+---
+# Mot de passe de démonstration, le même que dans docker-compose.yml. Un Secret est seulement encodé en
+# base64 : en production, il ne serait pas dans Git.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: laboratoire-db
+type: Opaque
+stringData:
+  utilisateur: dentalcare
+  mot-de-passe: change-me-postgres
