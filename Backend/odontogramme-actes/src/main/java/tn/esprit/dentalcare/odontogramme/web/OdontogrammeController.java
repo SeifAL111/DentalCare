@@ -2,8 +2,6 @@ package tn.esprit.dentalcare.odontogramme.web;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -17,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import tn.esprit.dentalcare.odontogramme.dto.ApiError;
 import tn.esprit.dentalcare.odontogramme.dto.CorrectionRequest;
 import tn.esprit.dentalcare.odontogramme.dto.EvenementResponse;
 import tn.esprit.dentalcare.odontogramme.dto.HistoriqueDentResponse;
@@ -50,8 +47,7 @@ public class OdontogrammeController {
             description = "Sans date : état actuel. Avec date (AAAA-MM-JJ) : état à la fin de ce jour. "
                     + "Exemple de démo : patient-ahmed le 2026-09-15 (46 CARIEE), puis sans date (46 OBTUREE).")
     @ApiResponse(responseCode = "200", description = "Odontogramme")
-    @ApiResponse(responseCode = "400", description = "Date au mauvais format",
-            content = @Content(schema = @Schema(implementation = ApiError.class)))
+    @ApiResponse(responseCode = "400", description = "Date au mauvais format")
     public OdontogrammeResponse odontogramme(
             @Parameter(example = "patient-ahmed") @PathVariable String patientId,
             @Parameter(description = "Date (AAAA-MM-JJ). Vide = maintenant.", example = "2026-09-15")
@@ -63,8 +59,7 @@ public class OdontogrammeController {
     @Operation(summary = "Historique d'une dent",
             description = "Tous les événements de la dent, du plus ancien au plus récent, et son état actuel.")
     @ApiResponse(responseCode = "200", description = "Historique de la dent")
-    @ApiResponse(responseCode = "400", description = "Numéro FDI invalide",
-            content = @Content(schema = @Schema(implementation = ApiError.class)))
+    @ApiResponse(responseCode = "400", description = "Numéro FDI invalide")
     public HistoriqueDentResponse historique(
             @Parameter(example = "patient-ahmed") @PathVariable String patientId,
             @Parameter(description = "Numéro FDI", example = "46") @PathVariable Integer n) {
@@ -77,10 +72,9 @@ public class OdontogrammeController {
             description = "Ajoute un événement CORRECTION qui donne le bon état. "
                     + "Rien n'est modifié ni supprimé : l'erreur et sa correction restent dans l'historique.")
     @ApiResponse(responseCode = "201", description = "Événement CORRECTION créé")
-    @ApiResponse(responseCode = "400", description = "Numéro FDI ou champ invalide",
-            content = @Content(schema = @Schema(implementation = ApiError.class)))
-    @ApiResponse(responseCode = "409", description = "La dent est déjà dans cet état",
-            content = @Content(schema = @Schema(implementation = ApiError.class)))
+    @ApiResponse(responseCode = "400", description = "Numéro FDI ou champ invalide")
+    @ApiResponse(responseCode = "403", description = "Réservé au dentiste")
+    @ApiResponse(responseCode = "409", description = "La dent est déjà dans cet état")
     public EvenementResponse corriger(
             @Parameter(example = "patient-ahmed") @PathVariable String patientId,
             @Parameter(description = "Numéro FDI", example = "47") @PathVariable Integer n,

@@ -27,8 +27,8 @@ public class OrdonnanceService {
     @Transactional
     public OrdonnanceResponse creer(OrdonnanceRequest requete) {
         requete.lignes().forEach(ligne -> dossier.verifierMedicament(requete.patientId(), ligne.medicament()));
-        // TODO S8: reserve this operation to the DENTISTE role (Keycloak) and take dentisteId from the token.
-        Ordonnance ordonnance = ordonnances.save(new Ordonnance(requete.patientId(), requete.dentisteId(),
+        // Reserved to the dentist in SecurityConfig (POST /api/ordonnances)
+        Ordonnance ordonnance = ordonnances.save(new Ordonnance(requete.patientId(), Signataire.de(requete.dentisteId()),
                 LocalDateTime.now(), requete.lignes().stream().map(LigneOrdonnanceDto::toEntity).toList()));
         return OrdonnanceResponse.from(ordonnance);
     }
