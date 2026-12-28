@@ -1,6 +1,6 @@
 # Raccourci : permet de lancer « docker compose up -d --build » depuis la racine du projet.
 # Les services sont décrits dans Backend/docker-compose.yml.
-name: dentalcare-feature
+name: dentalcare-complet
 
 include:
   - Backend/docker-compose.yml

@@ -17,7 +17,7 @@
 # Les 7 microservices ne publient aucun port : on ne les atteint que par la Gateway, avec un token.
 
 # Nom fixe : le même projet, donc les mêmes bases, quel que soit le dossier de lancement
-name: dentalcare-feature
+name: dentalcare-complet
 
 x-spring-service: &spring-service
   restart: unless-stopped
@@ -50,7 +50,6 @@ services:
 
   eureka-server:
     build: ./eureka-server
-    container_name: eureka-server
     ports: ["8761:8761"]
     environment:
       JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m"
@@ -60,7 +59,6 @@ services:
   # Configuration partagée (config-server/src/main/resources/config)
   config-server:
     build: ./config-server
-    container_name: config-server
     environment:
       JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m"
     healthcheck:
@@ -74,7 +72,6 @@ services:
   api-gateway:
     <<: *spring-service
     build: ./api-gateway
-    container_name: api-gateway
     ports: ["8080:8080"]
     environment:
       <<: *spring-env
@@ -87,7 +84,6 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.4
-    container_name: keycloak
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
@@ -103,7 +99,6 @@ services:
 
   rabbitmq:
     image: rabbitmq:4-management
-    container_name: rabbitmq
     ports: ["5672:5672", "15672:15672"]
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
@@ -115,7 +110,6 @@ services:
 
   mysql:
     image: mysql:8.4
-    container_name: mysql
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_USER: dentalcare
@@ -134,7 +128,6 @@ services:
 
   postgres:
     image: postgres:17
-    container_name: postgres
     environment:
       POSTGRES_USER: dentalcare
       POSTGRES_PASSWORD: change-me-postgres
@@ -155,7 +148,6 @@ services:
   # Le modèle est téléchargé une seule fois, au premier démarrage, puis gardé dans le volume.
   ollama:
     image: ollama/ollama:0.40.26
-    container_name: ollama
     environment:
       MODELE: &modele-ia qwen2.5:1.5b
       OLLAMA_NUM_PARALLEL: "1"
@@ -185,7 +177,6 @@ services:
   dossier-medical:
     <<: *spring-service
     build: ./dossier-medical
-    container_name: dossier-medical
     environment:
       <<: *spring-env
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/dossier_medical
@@ -205,7 +196,6 @@ services:
   plan-traitement:
     <<: *spring-service
     build: ./plan-traitement
-    container_name: plan-traitement
     environment:
       <<: *spring-env
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/plan_traitement
@@ -225,7 +215,6 @@ services:
   agenda-clinique:
     <<: *spring-service
     build: ./agenda-clinique
-    container_name: agenda-clinique
     environment:
       <<: *spring-env
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/agenda_clinique
@@ -245,7 +234,6 @@ services:
   odontogramme-actes:
     <<: *spring-service
     build: ./odontogramme-actes
-    container_name: odontogramme-actes
     environment:
       <<: *spring-env
       ODONTOGRAMME_DB_URL: jdbc:mysql://mysql:3306/odontogramme_actes
@@ -264,7 +252,6 @@ services:
   laboratoire-protheses:
     <<: *spring-service
     build: ./laboratoire-protheses
-    container_name: laboratoire-protheses
     environment:
       <<: *spring-env
       LABO_DB_URL: jdbc:postgresql://postgres:5432/laboratoire_protheses
@@ -283,7 +270,6 @@ services:
   suivi-postoperatoire:
     <<: *spring-service
     build: ./suivi-postoperatoire
-    container_name: suivi-postoperatoire
     environment:
       <<: *spring-env
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/suivi_postoperatoire
@@ -302,7 +288,6 @@ services:
   coordination-intelligente:
     <<: *spring-service
     build: ./coordination-intelligente
-    container_name: coordination-intelligente
     environment:
       <<: *spring-env
       COORDINATION_DB_URL: jdbc:postgresql://postgres:5432/coordination_intelligente
@@ -326,7 +311,6 @@ services:
   # Lit les mesures de la Gateway et des 7 services (monitoring/prometheus.yml)
   prometheus:
     image: prom/prometheus:v3.17.0
-    container_name: prometheus
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
@@ -342,7 +326,6 @@ services:
   # Affiche les mesures : le tableau de bord est chargé depuis monitoring/grafana
   grafana:
     image: grafana/grafana:13.4.1
-    container_name: grafana
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: admin
@@ -365,7 +348,6 @@ services:
 
   frontend:
     build: ../Frontend/dentalcare-frontend
-    container_name: dentalcare-frontend
     ports: ["4200:80"]
     depends_on: [api-gateway]
     networks: [dentalcare]
