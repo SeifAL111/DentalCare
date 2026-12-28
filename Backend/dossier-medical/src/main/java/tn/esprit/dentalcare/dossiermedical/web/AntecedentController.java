@@ -45,6 +45,9 @@ public class AntecedentController {
 
     @GetMapping
     @Operation(summary = "Lister les antécédents du dossier")
+    @ApiResponse(responseCode = "200", description = "Liste, vide si aucun résultat")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
+    @ApiResponse(responseCode = "404", description = "Dossier introuvable")
     public List<AntecedentResponse> lister(@PathVariable("dossierId") Long dossierId) {
         return antecedentService.lister(dossierId);
     }
@@ -52,6 +55,7 @@ public class AntecedentController {
     @GetMapping("/{antecedentId}")
     @Operation(summary = "Consulter un antécédent")
     @ApiResponse(responseCode = "200", description = "Antécédent trouvé")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
     @ApiResponse(responseCode = "404", description = "Antécédent absent de ce dossier")
     public AntecedentResponse consulter(@PathVariable("dossierId") Long dossierId,
                                         @PathVariable("antecedentId") Long antecedentId) {
@@ -73,6 +77,8 @@ public class AntecedentController {
     @PreAuthorize("hasRole('admin')")
     @Operation(summary = "Supprimer un antécédent (erreur de saisie)")
     @ApiResponse(responseCode = "204", description = "Antécédent supprimé")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
+    @ApiResponse(responseCode = "403", description = "Réservé au rôle admin")
     @ApiResponse(responseCode = "404", description = "Antécédent absent de ce dossier")
     public ResponseEntity<Void> supprimer(@PathVariable("dossierId") Long dossierId,
                                           @PathVariable("antecedentId") Long antecedentId) {

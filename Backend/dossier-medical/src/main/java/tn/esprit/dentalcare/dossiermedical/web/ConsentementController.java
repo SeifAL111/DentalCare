@@ -52,6 +52,9 @@ public class ConsentementController {
 
     @GetMapping
     @Operation(summary = "Lister les consentements", description = "Filtre optionnel par type d'acte.")
+    @ApiResponse(responseCode = "200", description = "Liste, vide si aucun résultat")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre, ou type d'acte inconnu")
+    @ApiResponse(responseCode = "404", description = "Dossier introuvable")
     public List<ConsentementResponse> lister(@PathVariable("dossierId") Long dossierId,
                                              @RequestParam(name = "typeActe", required = false) TypeActe typeActe) {
         return consentementService.lister(dossierId, typeActe);
@@ -61,6 +64,7 @@ public class ConsentementController {
     @Operation(summary = "Un acte peut-il être réalisé ? (consentement)",
             description = "Règle métier : consentement signé obligatoire avant tout acte invasif.")
     @ApiResponse(responseCode = "200", description = "Résultat de la vérification (voir le champ autorise)")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre, ou type d'acte inconnu")
     @ApiResponse(responseCode = "404", description = "Dossier introuvable")
     public VerificationConsentementResponse verifier(@PathVariable("dossierId") Long dossierId,
                                                      @RequestParam(name = "acte") TypeActe acte) {
@@ -70,6 +74,7 @@ public class ConsentementController {
     @GetMapping("/{consentementId}")
     @Operation(summary = "Consulter un consentement")
     @ApiResponse(responseCode = "200", description = "Consentement trouvé")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
     @ApiResponse(responseCode = "404", description = "Consentement absent de ce dossier")
     public ConsentementResponse consulter(@PathVariable("dossierId") Long dossierId,
                                           @PathVariable("consentementId") Long consentementId) {
@@ -79,6 +84,7 @@ public class ConsentementController {
     @PatchMapping("/{consentementId}/revoquer")
     @Operation(summary = "Révoquer un consentement", description = "Le patient peut retirer son consentement à tout moment.")
     @ApiResponse(responseCode = "200", description = "Consentement révoqué")
+    @ApiResponse(responseCode = "400", description = "Données invalides, ou identifiant qui n'est pas un nombre")
     @ApiResponse(responseCode = "404", description = "Consentement absent de ce dossier")
     @ApiResponse(responseCode = "409", description = "Consentement déjà révoqué")
     public ConsentementResponse revoquer(@PathVariable("dossierId") Long dossierId,
@@ -91,6 +97,7 @@ public class ConsentementController {
     @Operation(summary = "Vérifier que le document n'a pas été modifié depuis la signature",
             description = "Recalcule l'empreinte SHA-256 et la compare à celle enregistrée.")
     @ApiResponse(responseCode = "200", description = "Résultat du contrôle (voir le champ integre)")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
     @ApiResponse(responseCode = "404", description = "Consentement absent de ce dossier")
     public IntegriteConsentementResponse integrite(@PathVariable("dossierId") Long dossierId,
                                                    @PathVariable("consentementId") Long consentementId) {

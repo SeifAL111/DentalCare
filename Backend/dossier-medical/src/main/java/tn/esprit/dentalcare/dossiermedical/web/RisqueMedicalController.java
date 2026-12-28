@@ -53,6 +53,7 @@ public class RisqueMedicalController {
     @PostMapping("/patient/{patientId}/contre-indications/verifier")
     @Operation(summary = "Contrôler une prescription (par patientId)", description = "Pour l'Odontogramme & Actes.")
     @ApiResponse(responseCode = "200", description = "Verdict rendu (voir le champ niveau)")
+    @ApiResponse(responseCode = "400", description = "Données invalides")
     @ApiResponse(responseCode = "404", description = "Aucun dossier pour ce patient")
     public VerificationResponse verifierPrescriptionParPatient(@PathVariable("patientId") String patientId,
                                                                @Valid @RequestBody VerificationRequest requete) {
@@ -64,6 +65,7 @@ public class RisqueMedicalController {
             description = "Avec acte : seuls les facteurs qui concernent cet acte. "
                     + "protocoleRenforce indique au Suivi Post-opératoire d'appliquer le protocole renforcé.")
     @ApiResponse(responseCode = "200", description = "Évaluation rendue")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre, ou type d'acte inconnu")
     @ApiResponse(responseCode = "404", description = "Dossier introuvable")
     public FacteursRisqueResponse facteursRisque(@PathVariable("dossierId") Long dossierId,
                                                  @RequestParam(name = "acte", required = false) TypeActe acte) {
@@ -73,6 +75,7 @@ public class RisqueMedicalController {
     @GetMapping("/patient/{patientId}/facteurs-risque")
     @Operation(summary = "Facteurs de risque (par patientId)", description = "Pour le Suivi Post-opératoire.")
     @ApiResponse(responseCode = "200", description = "Évaluation rendue")
+    @ApiResponse(responseCode = "400", description = "Type d'acte inconnu")
     @ApiResponse(responseCode = "404", description = "Aucun dossier pour ce patient")
     public FacteursRisqueResponse facteursRisqueParPatient(@PathVariable("patientId") String patientId,
                                                            @RequestParam(name = "acte", required = false) TypeActe acte) {
@@ -83,6 +86,7 @@ public class RisqueMedicalController {
     @Operation(summary = "Un acte peut-il être réalisé ? (par patientId)",
             description = "Consentement signé obligatoire avant tout acte invasif.")
     @ApiResponse(responseCode = "200", description = "Résultat de la vérification (voir le champ autorise)")
+    @ApiResponse(responseCode = "400", description = "Type d'acte inconnu")
     @ApiResponse(responseCode = "404", description = "Aucun dossier pour ce patient")
     public VerificationConsentementResponse verifierConsentementParPatient(
             @PathVariable("patientId") String patientId,

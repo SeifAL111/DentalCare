@@ -13,20 +13,15 @@ public record DossierUpdateRequest(
         @Schema(description = "Version lue lors du GET (verrou optimiste)", example = "0")
         @NotNull(message = "La version du dossier est obligatoire")
         Long version,
-
         @Schema(example = "A+")
         @Pattern(regexp = ValidationPatterns.GROUPE_SANGUIN, message = "Groupe sanguin invalide (ex. A+, O-, AB+)")
         String groupeSanguin,
-
-        @Size(max = 120)
+        @Schema(example = "Dr Hela Mansour") @Size(max = 120)
         String medecinTraitant,
-
-        @Size(max = 120)
+        @Schema(example = "Sami Karoui (conjoint)") @Size(max = 120)
         String contactUrgenceNom,
-
-        @Pattern(regexp = ValidationPatterns.TELEPHONE, message = "Numéro de téléphone invalide")
+        @Schema(example = "+216 22 123 456") @Pattern(regexp = ValidationPatterns.TELEPHONE, message = "Numéro de téléphone invalide")
         String contactUrgenceTelephone,
-
-        @Size(max = 2000)
+        @Schema(example = "Patiente anxieuse, préfère les rendez-vous du matin.") @Size(max = 2000)
         String observations) {
 }

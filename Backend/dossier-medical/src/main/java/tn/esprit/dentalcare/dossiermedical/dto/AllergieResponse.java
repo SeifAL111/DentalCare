@@ -1,5 +1,6 @@
 package tn.esprit.dentalcare.dossiermedical.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import tn.esprit.dentalcare.dossiermedical.domain.Allergie;
 import tn.esprit.dentalcare.dossiermedical.domain.CategorieAllergie;
 import tn.esprit.dentalcare.dossiermedical.domain.FamilleMedicament;
@@ -14,15 +15,15 @@ import java.util.Set;
  * (ex. « Pénicilline » → PENICILLINES). Vide si la substance est absente du référentiel.
  */
 public record AllergieResponse(
-        Long id,
-        Long dossierId,
-        String substance,
-        CategorieAllergie categorie,
-        Severite severite,
-        String reaction,
-        LocalDate declareeLe,
-        LocalDateTime creeLe,
-        Set<FamilleMedicament> famillesReconnues) {
+        @Schema(example = "1") Long id,
+        @Schema(example = "1") Long dossierId,
+        @Schema(example = "Pénicilline") String substance,
+        @Schema(example = "MEDICAMENT") CategorieAllergie categorie,
+        @Schema(example = "ANAPHYLAXIE") Severite severite,
+        @Schema(example = "Œdème de Quincke après une prise d'amoxicilline en 2019") String reaction,
+        @Schema(example = "2019-06-12") LocalDate declareeLe,
+        @Schema(example = "2026-12-28T10:15:00") LocalDateTime creeLe,
+        @Schema(example = "[\"PENICILLINES\"]") Set<FamilleMedicament> famillesReconnues) {
 
     public static AllergieResponse from(Allergie a) {
         return new AllergieResponse(

@@ -1,14 +1,15 @@
 package tn.esprit.dentalcare.dossiermedical.service;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import tn.esprit.dentalcare.dossiermedical.domain.NiveauContreIndication;
 
 /**
  * Une raison expliquée en clair, lisible par le dentiste comme par l'agent Clinique IA.
  */
 public record RaisonContreIndication(
-        Type type,
-        NiveauContreIndication niveau,
-        String detail) {
+        @Schema(example = "ALLERGIE") Type type,
+        @Schema(example = "BLOQUANT") NiveauContreIndication niveau,
+        @Schema(example = "Allergie à la pénicilline") String detail) {
 
     public enum Type {
         /** Allergie à la même famille ou à la même substance. */

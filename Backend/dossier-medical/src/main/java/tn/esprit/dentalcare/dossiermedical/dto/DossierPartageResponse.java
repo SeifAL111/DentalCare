@@ -1,5 +1,6 @@
 package tn.esprit.dentalcare.dossiermedical.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import tn.esprit.dentalcare.dossiermedical.domain.PorteePartage;
 import tn.esprit.dentalcare.dossiermedical.domain.StatutAllergies;
@@ -13,16 +14,16 @@ import java.util.List;
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record DossierPartageResponse(
-        String patientId,
-        PorteePartage portee,
-        LocalDateTime lienExpireLe,
-        Integer consultationsRestantes,
-        StatutAllergies statutAllergies,
+        @Schema(example = "patient-ahmed") String patientId,
+        @Schema(example = "RESUME_MEDICAL") PorteePartage portee,
+        @Schema(example = "2026-12-29T10:15:00") LocalDateTime lienExpireLe,
+        @Schema(example = "2") Integer consultationsRestantes,
+        @Schema(example = "RENSEIGNEES") StatutAllergies statutAllergies,
         List<AllergieResponse> allergies,
         List<AntecedentResponse> antecedents,
         FacteursRisqueResponse facteursRisque,
-        String groupeSanguin,
-        String contactUrgenceNom,
-        String contactUrgenceTelephone,
+        @Schema(example = "A+") String groupeSanguin,
+        @Schema(example = "Sami Karoui (conjoint)") String contactUrgenceNom,
+        @Schema(example = "+216 22 123 456") String contactUrgenceTelephone,
         List<ConsentementResponse> consentements) {
 }

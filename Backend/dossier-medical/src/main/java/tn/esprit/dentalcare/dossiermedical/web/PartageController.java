@@ -53,6 +53,9 @@ public class PartageController {
 
     @GetMapping("/{dossierId}/partages")
     @Operation(summary = "Lister les partages du dossier (actifs et passés)")
+    @ApiResponse(responseCode = "200", description = "Liste, vide si aucun résultat")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
+    @ApiResponse(responseCode = "404", description = "Dossier introuvable")
     public List<PartageResponse> lister(@PathVariable("dossierId") Long dossierId) {
         return partageService.lister(dossierId);
     }
@@ -61,6 +64,8 @@ public class PartageController {
     @PreAuthorize("hasRole('admin')")
     @Operation(summary = "Révoquer un lien de partage", description = "Le lien cesse de fonctionner, l'historique est conservé.")
     @ApiResponse(responseCode = "204", description = "Lien révoqué")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
+    @ApiResponse(responseCode = "403", description = "Réservé au rôle admin")
     @ApiResponse(responseCode = "404", description = "Partage absent de ce dossier")
     public ResponseEntity<Void> revoquer(@PathVariable("dossierId") Long dossierId,
                                          @PathVariable("partageId") Long partageId) {
@@ -71,8 +76,9 @@ public class PartageController {
     @GetMapping("/partages/{token}")
     @Operation(summary = "Ouvrir un lien de partage",
             description = "Renvoie uniquement ce que la portée autorise et inscrit l'accès au journal. "
-                    + "praticienId sera lu dans le token Keycloak à partir de S8.")
+                    + "praticienId vient de la requête : il n'est pas encore comparé au compte Keycloak.")
     @ApiResponse(responseCode = "200", description = "Dossier partagé")
+    @ApiResponse(responseCode = "400", description = "praticienId manquant")
     @ApiResponse(responseCode = "403", description = "Lien destiné à un autre praticien")
     @ApiResponse(responseCode = "404", description = "Lien inconnu")
     @ApiResponse(responseCode = "410", description = "Lien expiré, révoqué ou épuisé")
@@ -85,6 +91,7 @@ public class PartageController {
     @GetMapping("/{dossierId}/journal-acces")
     @Operation(summary = "Qui a consulté ce dossier ?", description = "Journal en lecture seule, du plus récent au plus ancien.")
     @ApiResponse(responseCode = "200", description = "Journal des accès")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
     @ApiResponse(responseCode = "404", description = "Dossier introuvable")
     public List<JournalAccesResponse> journal(@PathVariable("dossierId") Long dossierId) {
         return partageService.journal(dossierId);
