@@ -46,6 +46,7 @@ Chaque partie a sa branche, faite à partir de `feature/plan-tracing`. Toutes so
 - **Aussi :** erreurs au format Problem Details ; un mauvais type de contenu donne 415, et plus 500.
 - **Preuve :** `ErreursEtSignatureTest`. Le test de signature échouait avant la correction.
 - **Question possible :** « Pourquoi pas de PUT ni de DELETE sur un acte ? » Un acte médical ne s'efface pas : on ajoute une correction, et l'historique reste.
+- **Limite connue :** si le dentiste saisit l'acte suivant avant la cicatrisation, l'Odontogramme l'enregistre, car c'est un fait clinique. Le plan refuse l'étape et ne la facture pas, mais le dentiste n'est pas averti.
 - **Question possible :** « Si le Dossier est arrêté ? » L'acte est enregistré avec un avertissement : le consentement n'a pas pu être vérifié.
 
 ### Youssef : Suivi post-opératoire (`feature/suivi-finition`)

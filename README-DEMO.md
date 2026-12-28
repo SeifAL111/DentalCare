@@ -96,6 +96,15 @@ Or let the agent write the plan, with the three steps of the design document: "P
 
 10. **One request through four services (Zipkin).** Just after point 2, open `http://localhost:9411/zipkin/?serviceName=plan-traitement&spanName=http%20patch%20%2Fapi%2Fplans%2F%7Bid%7D%2Faccepter&lookback=15m`, then "Run query" and "Show". One trace: the gateway, Plan de Traitement, the message `plan.accepte`, then Agenda and Laboratoire. The creation of a plan with a tooth shows the OpenFeign call to Odontogramme. "Dependencies" (top menu) draws the services that talk to each other.
 
+11. **`suivi.controle.prevu`: the J+1 reminder.** The service sends it by itself on the day of the check. To see it now, with the number of the follow-up opened in point 3 and tomorrow's date (`$TOKEN`: see README, Quick checks):
+
+    ```bash
+    curl -s -X POST -H "Authorization: Bearer $TOKEN" "http://localhost:8080/api/suivis/envoyer-rappels?suiviId=2&date=2026-12-29"
+    ```
+
+    The e-mail is in Mailpit (`http://localhost:8025`), and in "Centre de coordination" → "Messages aux patients" with "Envoyé par e-mail". A second call sends nothing: one reminder per check.
+12. **A service stops (Prometheus and Grafana).** Open `http://localhost:3000`, then `docker compose stop laboratoire-protheses`. The service is red after about 5 seconds, and "Alertes en cours" shows `ServiceArrete` after about 35 seconds. Then `docker compose start laboratoire-protheses`: green again in about 15 seconds.
+
 The two other agents, on the same page:
 
 - **Secrétaire.** "Message d’un patient": a patient who has an appointment, and "Je ne suis pas libre demain matin, je peux venir plutôt l’après-midi ?". The agent proposes "Déplacer le rendez-vous"; "Approuver" moves it and writes to the patient. A message with an urgent word ("très mal", "gonflée") gives "Rappeler le patient en priorité" by a fixed rule, without the AI.
@@ -201,11 +210,11 @@ Base URL: `http://localhost:8080`. Replace `{id}` with a real id from a GET.
 | Method | Path |
 |---|---|
 | GET, POST | `/api/fauteuils` |
-| GET | `/api/fauteuils/{id}` |
+| GET, PUT, DELETE | `/api/fauteuils/{id}` |
 | PATCH | `/api/fauteuils/{id}/hors-service` |
 | PATCH | `/api/fauteuils/{id}/en-service` |
 | GET, POST | `/api/disponibilites` |
-| DELETE | `/api/disponibilites/{id}` |
+| GET, PUT, DELETE | `/api/disponibilites/{id}` |
 | GET | `/api/creneaux` |
 | GET, POST | `/api/rdv` |
 | GET | `/api/rdv/{id}` |
@@ -249,12 +258,13 @@ curl -s -X POST http://localhost:8080/api/actes \
 | Method | Path |
 |---|---|
 | GET, POST | `/api/laboratoires` |
-| GET | `/api/laboratoires/{id}` |
+| GET, PUT, DELETE | `/api/laboratoires/{id}` |
 | GET | `/api/laboratoires/{id}/commandes` |
 | POST | `/api/protheses?laboratoireId=1` |
 | GET | `/api/protheses/{id}` |
 | PATCH | `/api/protheses/{id}/statut?statut=ACCEPTEE` |
 | POST | `/api/protheses/{id}/retouches?motif=occlusion` |
+| GET | `/api/protheses/{id}/retouches` |
 | GET | `/api/protheses/en-retard` |
 
 A new order only accepts the next status. The first change from `EN_ATTENTE` is `ACCEPTEE`.
@@ -264,7 +274,7 @@ A new order only accepts the next status. The first change from `EN_ATTENTE` is 
 | Method | Path |
 |---|---|
 | GET, POST | `/api/protocoles` |
-| GET, DELETE | `/api/protocoles/{id}` |
+| GET, PUT, DELETE | `/api/protocoles/{id}` |
 | POST | `/api/suivis` |
 | GET | `/api/suivis/alertes` |
 | GET | `/api/suivis` |
@@ -274,6 +284,8 @@ A new order only accepts the next status. The first change from `EN_ATTENTE` is 
 | GET, POST | `/api/suivis/{id}/reponses` |
 | PATCH | `/api/suivis/{id}/prendre-en-charge` |
 | PATCH | `/api/suivis/{id}/cloturer` |
+| POST | `/api/suivis/envoyer-rappels` |
+| POST | `/api/suivis/verifier-reponses` |
 
 A calm answer (pain 3) stays `ACTIF`. A pain of 7 or more moves the follow-up to `EN_ALERTE`.
 `prendre-en-charge` works only from `EN_ALERTE`.
