@@ -73,6 +73,7 @@ export const LIBELLES: Record<string, string> = {
   CRENEAU_LIBERE: 'Créneau libéré',
   COMPLICATION_SUSPECTEE: 'Complication suspectée',
   PATIENT_SANS_REPONSE: 'Patient sans réponse',
+  RAPPEL_CONTROLE: 'Rappel de contrôle',
   IA: 'Choisi par l’IA',
   REGLE: 'Règle fixe',
   DANS_APPLICATION: 'E-mail non envoyé',

@@ -50,6 +50,7 @@ services:
 | Grafana (monitoring) | http://localhost:3000 | `admin` / `admin` |
 | Prometheus | http://localhost:9090/targets | - |
 | Zipkin (tracing) | http://localhost:9411 | - |
+| Mailpit (e-mails to patients) | http://localhost:8025 | - |
 
 In Docker, Odontogramme and Suivi use **MySQL**, and the five other services use **PostgreSQL**. Each service has its own database, and the data survives a restart.
 
@@ -118,7 +119,8 @@ RabbitMQ (asynchronous). One topic exchange per producer, one queue per consumer
 | 5 | `creneau.libere` | `dentalcare.agenda.events` | Agenda (appointment cancelled or moved) | Coordination (`coordination.agenda`): proposes "Prévenir le patient" if someone on the waiting list got the 15-minute offer, else only an audit line |
 | 6 | `suivi.complication.suspectee` | `dentalcare.suivi.events` | Suivi (answer above the threshold) | Agenda (`agenda.suivi`): books one urgent slot. Coordination (`coordination.suivi`): warns the dentist |
 | 7 | `suivi.patient.sans.reponse` | `dentalcare.suivi.events` | Suivi (checked every hour) | Coordination (`coordination.suivi`): proposes "Relancer le patient" |
-| 8 | `suivi.cicatrisation.confirmee` | `dentalcare.suivi.events` | Suivi (follow-up closed) | Plan (`plan.suivi`): unlocks the next step on the same tooth |
+| 8 | `suivi.controle.prevu` | `dentalcare.suivi.events` | Suivi (checked every hour) | Coordination (`coordination.suivi`): sends the J+1 or J+3 reminder e-mail |
+| 9 | `suivi.cicatrisation.confirmee` | `dentalcare.suivi.events` | Suivi (follow-up closed) | Plan (`plan.suivi`): unlocks the next step on the same tooth |
 
 **Who accepts the quotation.** The patient, with their own account: "Plans & devis" → "Voir le plan" → "Accepter le devis". Without an account, a patient says yes at the clinic or by phone, and a member of the team records it: "Accord donné à la clinique". The quotation keeps the date, the account (read from the token, never from the request) and which of the two it was (`accepteLe`, `acceptePar`, `accord`). A patient gets 403 on the plan of another patient, and has no other write on plans.
 
@@ -126,7 +128,9 @@ RabbitMQ (asynchronous). One topic exchange per producer, one queue per consumer
 
 Other messages: `plan.etape.realisee` (Agenda removes the act, Suivi opens the follow-up), `plan.abandonne` (Agenda removes the acts, Laboratoire cancels the orders not yet in production) and the three messages of the Saga below.
 
-**Messages to the patient** ("Centre de coordination", tab "Messages aux patients"): a ready prosthesis writes one directly. For the rest, the proposition contains the exact text, and the patient's message is created only when a person approves it. By default nothing leaves the application and the page says "E-mail non envoyé". With `NOTIFICATIONS_EMAIL=true`, `MAIL_HOST` and `MAIL_PORT`, the adapter `NotificationEmail` also sends an e-mail to a demonstration address (`<patientId>@example.com`).
+**Messages to the patient** ("Centre de coordination", tab "Messages aux patients"): a ready prosthesis writes one directly. For the rest, the proposition contains the exact text, and the patient's message is created only when a person approves it. The J+1 and J+3 reminders also go out by themselves, once per check, and say nothing about the act or the patient's health.
+
+In Docker, each message is also sent as an e-mail to **Mailpit**, a local test mailbox: open http://localhost:8025 to read it. The address is a demonstration one (`<patientId>@example.com`) and Mailpit never forwards anything, so no e-mail reaches the Internet. If Mailpit is stopped, the message is kept with "Échec de l'e-mail" and nothing else fails. `NOTIFICATIONS_EMAIL=false docker compose up -d` turns it off; with Maven it is off by default and the page says "E-mail non envoyé". To see a J+1 reminder without waiting a day: `POST /api/suivis/envoyer-rappels?suiviId=<id>&date=<tomorrow>`.
 
 **Agent Secrétaire** ("Centre de coordination", agent "Secrétaire", button "Message d’un patient"): the staff enters a message received from a patient, and a proposition arrives a few seconds later. Urgent words (pain, bleeding, fever) never go to the model. See [the diagram](Documentation/Diagrams/06-agent-secretaire.md).
 
@@ -211,6 +215,7 @@ Ollama (container `ollama`) runs the small language model of the three agents, L
 | Prometheus | 9090 |
 | Grafana | 3000 |
 | Zipkin | 9411 |
+| Mailpit | 8025 |
 
 In Docker, the 7 services and the config server publish no port on the computer.
 
@@ -389,13 +394,13 @@ Conception : `Documentation/DentalCare_Dossier_Technique_Conception.pdf`. Les 7 
 | H2 pour Dossier Médical, Plan et Agenda | PostgreSQL dans Docker, H2 pour les tests et le lancement avec Maven | H2 en mémoire perd les données au redémarrage |
 | Saga : l'agenda planifie les séances tout seul | Oui, après l'accord du patient, avec le bouton « Réserver toutes les séances ». Sinon, une personne choisit les créneaux | Le patient doit être d'accord avec les heures : la clinique choisit |
 | Le patient reçoit le devis et l'accepte | Oui, avec son compte. L'équipe peut aussi enregistrer un accord donné à la clinique, avec le nom de la personne | Un patient sans compte doit pouvoir accepter |
-| Le patient est prévenu par e-mail et SMS | Le message est écrit et gardé dans l'application (page « Messages aux patients »). L'envoi par e-mail est codé et testé, mais désactivé. Pas de SMS | Il faut un serveur de messagerie, et le dossier médical n'a pas d'adresse e-mail |
+| Le patient est prévenu par e-mail et SMS | Le message est gardé dans l'application (page « Messages aux patients ») et envoyé par e-mail à Mailpit, une boîte de test locale. Pas de SMS | Le dossier médical n'a pas d'adresse e-mail : l'adresse est une adresse de démonstration |
 | Prestataire de paiement externe | Absent. Le devis, l'échéancier et les factures existent | Service externe payant, hors du sujet du module |
 | Agenda : un praticien compétent pour l'acte | La compétence est écrite dans le catalogue, mais aucun service ne la vérifie | L'agenda ne connaît pas les compétences des praticiens. La personne qui réserve choisit |
 | Plan : un délai minimum entre toutes les étapes | Seulement après une dévitalisation ou une extraction, sur la même dent | Les autres délais du catalogue ne sont pas une cicatrisation (par exemple l'attente du laboratoire) |
 | Une étape n'est planifiable qu'après la cicatrisation confirmée | On peut réserver avant, mais pas réaliser l'acte. L'étape s'ouvre aussi quand le délai est passé | Le rendez-vous se prend souvent à l'avance |
 | Suivi : protocole renforcé si le patient a un facteur de risque | Le suivi est marqué « renforcé », mais les jours et les seuils ne changent pas | Les valeurs renforcées doivent être fixées par un dentiste |
-| Suivi : le patient est relancé, puis signalé | Il est signalé tout de suite à la coordination, qui propose de l'appeler | Pas d'e-mail ni de SMS |
+| Suivi : le patient est relancé, puis signalé | Un e-mail de rappel part le jour du contrôle (J+1, J+3). Sans réponse, il est signalé à la coordination, qui propose de l'appeler | L'e-mail reste dans Mailpit, pas de SMS |
 | Dossier Médical : traitements en cours | Absents. Les antécédents et les allergies existent | Le contrôle d'une ordonnance utilise seulement les allergies |
 | Proposition : état EXECUTEE | La proposition s'arrête à APPROUVEE et garde le résultat de l'action | L'action est faite au moment de l'approbation : les deux états arrivent ensemble |
 | Audit : outils appelés par l'agent | L'audit garde l'événement, la proposition, la raison et la décision | L'agent n'appelle pas d'outil |

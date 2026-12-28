@@ -114,6 +114,19 @@ public class SuiviController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
+    @PostMapping("/envoyer-rappels")
+    @Operation(summary = "Rappeler aux patients leur contrôle du jour",
+            description = "Fait aussi chaque heure tout seul, une fois par contrôle. suiviId : un seul suivi. date : faire comme si on était ce jour-là (démo).")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Suivis rappelés par cette vérification"),
+            @ApiResponse(responseCode = "400", description = "Date ou identifiant invalide")
+    })
+    public List<SuiviResponse> envoyerRappels(
+            @RequestParam(name = "suiviId", required = false) Long suiviId,
+            @RequestParam(name = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return suiviService.envoyerRappels(suiviId, date == null ? LocalDate.now() : date);
+    }
+
     @PostMapping("/verifier-reponses")
     @Operation(summary = "Signaler les patients qui n'ont pas répondu",
             description = "Fait aussi chaque heure tout seul. suiviId : un seul suivi. date : faire comme si on était ce jour-là (démo).")

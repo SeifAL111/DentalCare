@@ -80,6 +80,11 @@ public class RabbitMQConfig {
     }
 
     @Bean
+    public Binding controlePrevuBinding(Queue suiviQueue, TopicExchange suiviEventsExchange) {
+        return BindingBuilder.bind(suiviQueue).to(suiviEventsExchange).with(SuiviEvent.CONTROLE_PREVU);
+    }
+
+    @Bean
     public Queue erreursQueue() {
         return new Queue(QUEUE_ERREURS, true);
     }

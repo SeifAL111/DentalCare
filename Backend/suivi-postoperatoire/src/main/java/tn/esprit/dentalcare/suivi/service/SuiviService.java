@@ -101,6 +101,37 @@ public class SuiviService {
     }
 
     /**
+     * Le jour d'un contrôle (J+1, J+3) et le lendemain, le patient d'un suivi ACTIF qui n'a pas encore répondu
+     * reçoit un rappel, une seule fois par contrôle. Le message part de Coordination, qui lit l'événement.
+     * Appelée par SansReponseJob et par POST /api/suivis/envoyer-rappels.
+     */
+    public List<SuiviResponse> envoyerRappels(Long suiviId, LocalDate date) {
+        List<SuiviResponse> rappeles = new ArrayList<>();
+        for (Suivi suivi : suiviRepository.findByStatut(StatutSuivi.ACTIF)) {
+            if (suiviId != null && !suiviId.equals(suivi.getId())) {
+                continue;
+            }
+            LocalDate ouverture = suivi.getDateOuverture().toLocalDate();
+            // Plus tard, ce n'est plus un rappel : verifierReponses signale le patient à la clinique
+            Optional<Integer> jour = suivi.getProtocole().getJours().stream()
+                    .filter(j -> !date.isBefore(ouverture.plusDays(j)) && !date.isAfter(ouverture.plusDays(j + 1L)))
+                    .max(Integer::compare);
+            if (jour.isEmpty() || dejaRappele(suivi, jour.get())
+                    || reponseRepository.existsBySuiviIdAndJour(suivi.getId(), jour.get())) {
+                continue;
+            }
+            suivi.setDernierRappelJour(jour.get());
+            events.publishEvent(SuiviEvent.de(SuiviEvent.CONTROLE_PREVU, suivi, jour.get(), "Contrôle J+" + jour.get()));
+            rappeles.add(mapToResponse(suivi));
+        }
+        return rappeles;
+    }
+
+    private static boolean dejaRappele(Suivi suivi, int jour) {
+        return suivi.getDernierRappelJour() != null && suivi.getDernierRappelJour() >= jour;
+    }
+
+    /**
      * Un suivi ACTIF dont un jour de contrôle est dépassé de plus d'un jour, sans réponse, passe à
      * SANS_REPONSE et le patient est signalé une seule fois. Appelée par SansReponseJob et par
      * POST /api/suivis/verifier-reponses. Seul le dernier contrôle dépassé compte.

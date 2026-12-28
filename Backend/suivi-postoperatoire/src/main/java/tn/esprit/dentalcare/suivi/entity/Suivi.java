@@ -41,6 +41,10 @@ public class Suivi {
     @Column(name = "date_ouverture", nullable = false)
     private LocalDateTime dateOuverture;
 
+    /** Dernier contrôle rappelé au patient (1 pour J+1) ; null si aucun rappel : un contrôle = un seul rappel. */
+    @Column(name = "dernier_rappel_jour")
+    private Integer dernierRappelJour;
+
     @OneToMany(mappedBy = "suivi", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ReponsePatient> reponses = new ArrayList<>();
 
@@ -148,5 +152,13 @@ public class Suivi {
 
     public void setAlertes(List<Alerte> alertes) {
         this.alertes = alertes;
+    }
+
+    public Integer getDernierRappelJour() {
+        return dernierRappelJour;
+    }
+
+    public void setDernierRappelJour(Integer dernierRappelJour) {
+        this.dernierRappelJour = dernierRappelJour;
     }
 }

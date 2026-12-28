@@ -73,6 +73,7 @@ flowchart TB
 | `dentalcare.agenda.events` (agenda) | `creneau.libere` | `coordination.agenda` |
 | | `agenda.reservation.refusee` | `plan.agenda` |
 | `dentalcare.suivi.events` (suivi) | `suivi.complication.suspectee` | `agenda.suivi`, `coordination.suivi` |
+| | `suivi.controle.prevu` | `coordination.suivi` |
 | | `suivi.patient.sans.reponse` | `coordination.suivi` |
 | | `suivi.cicatrisation.confirmee` | `plan.suivi` |
 

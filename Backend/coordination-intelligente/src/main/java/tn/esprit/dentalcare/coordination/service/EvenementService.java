@@ -95,6 +95,12 @@ public class EvenementService {
             tracer("COMPLICATION_SUSPECTEE", detail);
             assistant.ecrire(event.patientId(), "Suivi post-opératoire",
                     "Attention docteur, complication suspectée. " + event.motif() + ".");
+        } else if (SuiviEvent.CONTROLE_PREVU.equals(event.type())) {
+            tracer("RAPPEL_CONTROLE", detail);
+            // Un e-mail peut être lu par quelqu'un d'autre : ni l'acte ni l'état de santé n'y sont écrits
+            notifications.prevenir(event.patientId(), "Rappel de votre contrôle J+" + event.jour(),
+                    "Bonjour, c'est le jour de votre contrôle J+" + event.jour() + " après votre soin. "
+                            + "Contactez la clinique pour nous dire comment vous allez.");
         } else if (SuiviEvent.PATIENT_SANS_REPONSE.equals(event.type())) {
             tracer("PATIENT_SANS_REPONSE", detail);
             propositions.proposer(proposition(TypeProposition.RELANCER_PATIENT, event.patientId(),
