@@ -10,7 +10,7 @@ public class SuiviResponse {
     @Schema(description = "Identifiant du suivi", example = "1")
     private Long id;
 
-    @Schema(description = "Identifiant du patient", example = "PATIENT-AHMED")
+    @Schema(description = "Identifiant du patient", example = "patient-ahmed")
     private String patientId;
 
     @Schema(description = "Identifiant de l'acte", example = "101")

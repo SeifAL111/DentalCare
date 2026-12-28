@@ -11,6 +11,8 @@ import java.util.Optional;
 @Repository
 public interface SuiviRepository extends JpaRepository<Suivi, Long> {
     List<Suivi> findAllByOrderByIdDesc();
+
+    boolean existsByProtocoleId(Long protocoleId);
     List<Suivi> findByPatientId(String patientId);
     Optional<Suivi> findFirstByPatientIdAndActeId(String patientId, Long acteId);
     Optional<Suivi> findFirstByEtapePlanId(Long etapePlanId);

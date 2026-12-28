@@ -2,6 +2,7 @@ package tn.esprit.dentalcare.suivi.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -17,7 +18,7 @@ public class ProtocoleRequest {
     @NotNull(message = "La liste des jours est obligatoire")
     @NotEmpty(message = "Au moins un jour de suivi doit être spécifié")
     @Schema(description = "Jours post-opératoires où le patient doit répondre", example = "[1, 3]")
-    private List<Integer> jours;
+    private List<@NotNull(message = "Un jour ne peut pas être vide") @Min(value = 1, message = "Un jour de suivi commence à 1 (J+1)") Integer> jours;
 
     @NotBlank(message = "Les consignes sont obligatoires")
     @Schema(description = "Consignes et conseils post-opératoires", example = "Prendre les antalgiques prescrits en cas de douleur. Éviter de mâcher du côté traité pendant 48 heures. Brossage délicat.")

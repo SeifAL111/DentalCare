@@ -9,6 +9,8 @@ import java.util.List;
 @Repository
 public interface ReponsePatientRepository extends JpaRepository<ReponsePatient, Long> {
     boolean existsBySuiviIdAndJour(Long suiviId, int jour);
+
+    boolean existsByQuestionId(Long questionId);
     boolean existsBySuiviIdAndJourAndQuestionId(Long suiviId, int jour, Long questionId);
     List<ReponsePatient> findBySuiviId(Long suiviId);
 
