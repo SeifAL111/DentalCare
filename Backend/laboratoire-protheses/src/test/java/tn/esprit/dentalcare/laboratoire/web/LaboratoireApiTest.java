@@ -176,7 +176,7 @@ class LaboratoireApiTest {
         String doc = mvc.perform(get("/api-docs")).andReturn().getResponse().getContentAsString();
         assertEquals(Set.of("201", "400", "401", "403"), codes(doc, "/api/laboratoires", "post"));
         assertEquals(Set.of("200", "400", "401", "403", "404"), codes(doc, "/api/laboratoires/{id}", "put"));
-        assertEquals(Set.of("204", "401", "403", "404", "409"), codes(doc, "/api/laboratoires/{id}", "delete"));
+        assertEquals(Set.of("204", "400", "401", "403", "404", "409"), codes(doc, "/api/laboratoires/{id}", "delete"));
         assertEquals(Set.of("201", "400", "401", "403", "404", "409"), codes(doc, "/api/protheses", "post"));
         assertEquals(Set.of("200", "400", "401", "403", "404", "409"), codes(doc, "/api/protheses/{id}/statut", "patch"));
         // aucune opération sans résumé, ni sans les 401 et 403 communes

@@ -86,6 +86,7 @@ public class LaboratoireController {
     @Operation(summary = "Supprimer un laboratoire sans commande (admin)",
             description = "Un laboratoire qui a déjà reçu une commande garde son historique : il se suspend, il ne se supprime pas.")
     @ApiResponse(responseCode = "204", description = "Laboratoire supprimé")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
     @ApiResponse(responseCode = "403", description = "Réservé au rôle admin")
     @ApiResponse(responseCode = "404", description = "Laboratoire introuvable")
     @ApiResponse(responseCode = "409", description = "Le laboratoire a des commandes")
@@ -98,6 +99,7 @@ public class LaboratoireController {
     @Tag(name = LABORATOIRES)
     @Operation(summary = "Commandes d'un laboratoire")
     @ApiResponse(responseCode = "200", description = "Liste, vide si aucune commande")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
     @ApiResponse(responseCode = "404", description = "Laboratoire introuvable")
     public ResponseEntity<List<CommandeResponse>> listerCommandesParLaboratoire(@PathVariable Long id) {
         return ResponseEntity.ok(service.listerParLaboratoire(id).stream().map(CommandeResponse::from).toList());
@@ -108,6 +110,7 @@ public class LaboratoireController {
     @Operation(summary = "Suspendre : plus de nouvelle commande", description = "Les commandes en cours continuent. "
             + "Si tous les laboratoires sont suspendus, un plan accepté avec une couronne est annulé (Saga).")
     @ApiResponse(responseCode = "200", description = "Laboratoire suspendu")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
     @ApiResponse(responseCode = "404", description = "Laboratoire introuvable")
     public ResponseEntity<LaboratoireResponse> suspendre(@PathVariable Long id) {
         return ResponseEntity.ok(LaboratoireResponse.from(service.suspendre(id)));
@@ -117,6 +120,7 @@ public class LaboratoireController {
     @Tag(name = LABORATOIRES)
     @Operation(summary = "Remettre un laboratoire en service")
     @ApiResponse(responseCode = "200", description = "Laboratoire en service")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
     @ApiResponse(responseCode = "404", description = "Laboratoire introuvable")
     public ResponseEntity<LaboratoireResponse> reprendre(@PathVariable Long id) {
         return ResponseEntity.ok(LaboratoireResponse.from(service.reprendre(id)));
@@ -188,6 +192,7 @@ public class LaboratoireController {
     @Tag(name = PROTHESES)
     @Operation(summary = "Retouches demandées sur une commande")
     @ApiResponse(responseCode = "200", description = "Liste, vide si aucune retouche")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
     @ApiResponse(responseCode = "404", description = "Commande introuvable")
     public ResponseEntity<List<RetoucheResponse>> listerRetouches(@PathVariable Long id) {
         return ResponseEntity.ok(service.listerRetouches(id).stream().map(RetoucheResponse::from).toList());
