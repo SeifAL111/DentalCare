@@ -18,7 +18,7 @@ public record ActeRequest(
         @Size(max = 64, message = "patientId : 64 caractères maximum")
         String patientId,
 
-        @Schema(description = "Identifiant du dentiste (Keycloak)", example = "praticien-moreau")
+        @Schema(description = "Identifiant du dentiste (Keycloak). Si un dentiste est connecté, son compte le remplace", example = "praticien-moreau")
         @NotBlank(message = "dentisteId est obligatoire")
         @Size(max = 64, message = "dentisteId : 64 caractères maximum")
         String dentisteId,

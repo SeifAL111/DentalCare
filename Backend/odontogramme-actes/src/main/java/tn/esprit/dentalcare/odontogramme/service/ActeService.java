@@ -79,7 +79,7 @@ public class ActeService {
         }
 
         // Rule 5: the plan step is stored as an ID only, no call to Plan de Traitement
-        Acte acte = actes.save(new Acte(requete.patientId(), requete.dentisteId(), requete.dent(),
+        Acte acte = actes.save(new Acte(requete.patientId(), Signataire.de(requete.dentisteId()), requete.dent(),
                 requete.typeActe(), date, requete.etapePlanId(), requete.notes()));
 
         EvenementDentaire evenement = evenements.save(new EvenementDentaire(requete.patientId(), requete.dent(),

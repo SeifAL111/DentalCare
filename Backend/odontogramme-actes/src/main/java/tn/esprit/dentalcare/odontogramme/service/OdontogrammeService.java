@@ -82,7 +82,7 @@ public class OdontogrammeService {
             throw new BusinessRuleException("La dent " + dent + " est déjà " + etatActuel
                     + " : la correction ne change rien.");
         }
-        String commentaire = "Correction par " + requete.dentisteId() + " (" + etatActuel + " -> "
+        String commentaire = "Correction par " + Signataire.de(requete.dentisteId()) + " (" + etatActuel + " -> "
                 + requete.etatCorrige() + ") : " + requete.motif();
         EvenementDentaire correction = evenements.save(new EvenementDentaire(patientId, dent,
                 TypeEvenement.CORRECTION, requete.etatCorrige(), LocalDateTime.now(), null, commentaire));
