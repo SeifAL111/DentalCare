@@ -8,6 +8,7 @@
 | [04-service-en-panne.md](04-service-en-panne.md) | Un service est arrêté : circuit breaker et messages gardés dans la queue |
 | [05-agent-laboratoire.md](05-agent-laboratoire.md) | L'agent IA : une prothèse est en retard, il propose un nouveau rendez-vous |
 | [06-agent-secretaire.md](06-agent-secretaire.md) | L'agent IA : un patient écrit, il comprend la demande et une proposition arrive |
+| [07-agent-clinique.md](07-agent-clinique.md) | L'agent IA : le dentiste écrit une note, un plan est proposé |
 
 Les diagrammes sont en Mermaid : GitHub les affiche directement.
 

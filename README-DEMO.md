@@ -1,4 +1,4 @@
-# Friday demo and endpoint tests
+# Demo and endpoint tests
 
 Everything below goes through the API Gateway: `http://localhost:8080`.
 
@@ -107,15 +107,16 @@ To show that a bad message does not block the others: in RabbitMQ, "Queues" → 
 
 | Data | Where it lives |
 |---|---|
-| Patients, including `patient-ahmed` | Dossier Médical, H2, recreated at startup |
-| Act catalog | Plan de Traitement, H2, recreated at startup |
-| Chairs F1, F2, F3 | Agenda, H2, recreated at startup |
-| 6 acts and 1 prescription | Odontogramme, H2, recreated at startup |
-| Protocol DEVITALISATION and Ahmed’s follow-up | Suivi, H2, recreated at startup |
-| 1 lab, 1 crown order, 1 late bridge | Laboratoire, PostgreSQL, kept after restart |
-| Conversation, propositions, audit | Coordination, PostgreSQL, kept after restart |
+| Patients, including `patient-ahmed` | Dossier Médical, PostgreSQL |
+| Act catalog | Plan de Traitement, PostgreSQL |
+| Chairs F1, F2, F3 | Agenda, PostgreSQL |
+| 6 acts and 1 prescription | Odontogramme, MySQL |
+| Protocol DEVITALISATION and Ahmed’s follow-up | Suivi, MySQL |
+| 1 lab, 1 crown order, 1 late bridge | Laboratoire, PostgreSQL |
+| Conversation, propositions, audit | Coordination, PostgreSQL |
 
-The five H2 databases are empty again after a restart, then the seed code fills them.
+With Docker, all of this is loaded once, on an empty database, and stays after a restart.
+With Maven, the first five services use H2 in memory: they are empty after a restart, then filled again.
 Proposition numbers in PostgreSQL stay. If you approve 4 and need another waiting proposition:
 
 ```bash
@@ -268,7 +269,7 @@ A new order only accepts the next status. The first change from `EN_ATTENTE` is 
 | GET | `/api/suivis/patient/{patientId}` |
 | GET, DELETE | `/api/suivis/{id}` |
 | GET | `/api/suivis/{id}/consignes` |
-| POST | `/api/suivis/{id}/reponses` |
+| GET, POST | `/api/suivis/{id}/reponses` |
 | PATCH | `/api/suivis/{id}/prendre-en-charge` |
 | PATCH | `/api/suivis/{id}/cloturer` |
 
@@ -301,7 +302,7 @@ Save proposition 4 for the demo. To test reject, create another proposition and 
 ## 5. Sentences for the questions
 
 - The browser talks only to the gateway. The gateway asks Eureka for the service name. No service address is written in the client.
-- Each service has its own database. Dossier, Plan, Agenda, Odontogramme, and Suivi use H2 so this laptop starts without MySQL. Laboratoire and Coordination use PostgreSQL.
+- Each service has its own database. In Docker, Odontogramme and Suivi use MySQL, and the five others use PostgreSQL. H2 is only for the tests and the Maven runs.
 - Odontogramme asks Dossier Médical before an invasive act and before a prescription. Suivi asks Dossier Médical whether the follow-up must be reinforced. Agenda reads the act duration from Plan de Traitement and keeps a local copy if the plan is down. The calls use OpenFeign and the service name in Eureka. RabbitMQ is séance 7, Keycloak séance 8, Docker séance 9.
 - The token is checked twice: by the gateway, then by the service itself (401 without a token, 403 for a delete without the `admin` role). An OpenFeign call sends the user's token; a call started by a RabbitMQ message uses the service account `dentalcare-services`.
 - Suivi is reached through the gateway and uses the same patient id, `patient-ahmed`. Recording a dévitalisation also opens a follow-up when that protocol exists. Extraction and implant have no protocol yet, so those acts stay in the odontogram only.

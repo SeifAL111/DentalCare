@@ -32,6 +32,7 @@ flowchart TB
     odonto -- "OpenFeign : ouvrir un suivi" --> suivi
     suivi -- "OpenFeign : facteurs de risque" --> dossier
     coord -- "OpenFeign : rendez-vous, créneaux, déplacer" --> agenda
+    coord -- "OpenFeign : catalogue, créer un plan" --> plan
 
     coord -- "Spring AI : choisir un créneau" --> ollama["Ollama<br/>modèle local, facultatif"]
 
@@ -53,7 +54,7 @@ flowchart TB
 - **OpenFeign** : la réponse est nécessaire tout de suite. Chaque appel est protégé par un circuit breaker Resilience4j.
 - **RabbitMQ** : l'autre service peut réagir plus tard.
 - **Prometheus et Grafana** : mesures de la Gateway et des 7 services, lues toutes les 5 secondes. Un service arrêté devient rouge.
-- **Ollama** : le modèle de langage des agents Laboratoire et Secrétaire. S'il est arrêté, une règle fixe le remplace.
+- **Ollama** : le modèle de langage des agents Laboratoire, Secrétaire et Clinique. S'il est arrêté, une règle fixe remplace les deux premiers ; pour l'agent Clinique, le plan s'écrit à la main.
 
 ## Événements RabbitMQ
 

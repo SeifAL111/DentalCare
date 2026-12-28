@@ -2,7 +2,7 @@
 
 Dental care pathway platform — microservices (AWD module).
 
-**Friday demo script:** [README-DEMO.md](README-DEMO.md)
+**Demo script:** [README-DEMO.md](README-DEMO.md)
 
 ## Team
 
@@ -20,16 +20,29 @@ Dental care pathway platform — microservices (AWD module).
 Needs Docker Desktop only. The first build takes several minutes (Maven and npm download everything once).
 
 ```bash
-cd "/Users/ahmedbejaoui/Desktop/projet awd/DentalCare"
+git clone https://github.com/SeifAL111/DentalCare.git
+cd DentalCare                     # all the commands below start from this folder
 docker compose up -d --build      # works from Backend/ too: the services are in Backend/docker-compose.yml
-docker compose ps          # wait until the services are running
+docker compose ps          # every service must be "healthy"
 docker compose logs -f plan-traitement   # follow one service
 docker compose down        # stop (add -v to also delete the databases)
 ```
 
+Each container has a health check, and Compose waits for it: databases, RabbitMQ, Eureka and the config-server first, then the 7 services, and the front-end after the gateway and Keycloak. When the command ends, http://localhost:4200 answers.
+
+If MySQL or PostgreSQL already runs on your computer, ports 3306 and 5432 are taken. Create `docker-compose.override.yml` next to `docker-compose.yml` (and the same file in `Backend/` if you start from there). Do not commit it:
+
+```yaml
+services:
+  mysql:
+    ports: !override ["3307:3306"]
+  postgres:
+    ports: !override ["5433:5432"]
+```
+
 | What | URL | Login |
 |---|---|---|
-| Angular front-end | http://localhost:4200 | `ahmed` / `ahmed123` (admin) or `amine` / `amine123` (user) |
+| Angular front-end | http://localhost:4200 | `ahmed` / `ahmed123` (admin). One account per role: see the table in "Keycloak" below |
 | API Gateway | http://localhost:8080 | Bearer token from Keycloak |
 | Eureka | http://localhost:8761 | - |
 | Keycloak console | http://localhost:8180 | `admin` / `admin` |
@@ -85,6 +98,7 @@ OpenFeign (service-to-service):
 - Plan → Odontogramme (absent teeth: an act on an absent tooth is refused with 409; if Odontogramme is down, the plan continues without this check)
 - Agenda → Plan (act duration; local fallback if Plan is down)
 - Coordination → Agenda (find the appointment and a free slot, move the appointment)
+- Coordination → Plan (read the act catalogue, create the draft plan when a proposition of the agent Clinique is approved)
 
 Circuit breaker (Resilience4j) around these calls: after at least 3 calls, if half of them fail, the circuit opens for 15 s and the fallback answers immediately. A 4xx answer (for example 404, no medical record) is a business answer and does not open the circuit.
 
@@ -193,38 +207,38 @@ Ollama (container `ollama`) runs the small language model of the three agents, L
 | RabbitMQ (messages / console) | 5672 / 15672 |
 | MySQL | 3306 |
 | PostgreSQL | 5432 |
+| Prometheus | 9090 |
+| Grafana | 3000 |
 
 In Docker, the 7 services and the config server publish no port on the computer.
 
-## How to launch
+## How to launch without Docker (Maven)
 
-Always: **Eureka → services → Gateway**.
+With Docker, nothing here is needed. With Maven, always: **Eureka → services → Gateway**.
 
-### Recommended: external Terminal.app windows
+### With one command
 
-Opens one macOS Terminal window per service (works outside Cursor):
+Starts Eureka, the 7 services, then the gateway, in the background:
 
 ```bash
-cd "/Users/ahmedbejaoui/Desktop/projet awd/DentalCare"
-chmod +x scripts/start-terminals.sh
-./scripts/start-terminals.sh
+./scripts/start-s5.sh
 ```
 
-Press Enter when Eureka shows the 7 services UP — the script then opens the Gateway.
+On Windows: `powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1` (stop with `scripts\stop-all.ps1`).
 
 ### Manual (any Terminal)
 
-In each window, load Java 17 first:
+In each window, choose Java 17 first (macOS; on another system, set `JAVA_HOME` to a JDK 17). With a newer Java, Laboratoire and Coordination do not compile:
 
 ```bash
-source scripts/env-java17.sh
+export JAVA_HOME=$(/usr/libexec/java_home -v 17)
 ```
 
 ```bash
 # 1. Discovery
 cd Backend/eureka-server && mvn spring-boot:run
 
-# 2. Business services (separate terminals)
+# 2. Business services (separate terminals, each from the project folder)
 cd Backend/dossier-medical && mvn spring-boot:run
 cd Backend/plan-traitement && mvn spring-boot:run
 cd Backend/agenda-clinique && mvn spring-boot:run
@@ -236,8 +250,6 @@ cd Backend/coordination-intelligente && mvn spring-boot:run
 # 3. Gateway last
 cd Backend/api-gateway && mvn spring-boot:run
 ```
-
-Background (no windows): `./scripts/start-s5.sh`
 
 ### Frontend
 
@@ -259,25 +271,26 @@ The login page is a Keycloak theme: `keycloak/themes/dentalcare` (our CSS on top
 
 ## Second instance (load balancing demo)
 
-After the main stack is UP, open 2nd instances in Terminal.app (`9081`–`9087`):
+With Docker, from the project folder:
 
 ```bash
-./scripts/start-second-instances.sh
+docker compose up -d --no-recreate --scale plan-traitement=2
 ```
 
-Or one service manually:
+Eureka shows `PLAN-TRAITEMENT` with 2 instances, and the gateway chooses one at random for each request. Both use the same PostgreSQL database, so they give the same answers. One more instance takes about 650 MB of memory. Back to one instance:
 
 ```bash
-source scripts/env-java17.sh
+docker compose up -d --no-recreate --scale plan-traitement=1
+```
+
+With Maven, start the service a second time on another port:
+
+```bash
 cd Backend/plan-traitement
 mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=9082
 ```
 
-**Important:** H2 services do **not** share data across instances.  
-Create via Gateway → GET may hit the other instance → **404**.  
-For CRUD/Swagger demos, keep second H2 instances **closed**.  
-Labo + Coordination share PostgreSQL → two instances are fine.  
-Show Eureka `(2)` for the load-balancing story, then stop the extras before CRUD.
+**Important:** with Maven, each instance has its own H2 database in memory. A plan created on one instance can give **404** on the other: stop the second one before a CRUD demo.
 
 ## Monitoring: Prometheus and Grafana
 
@@ -334,7 +347,7 @@ Seeded demo patient: **`patient-ahmed`**.
 
 Full teacher walkthrough (reads, Feign 409 proofs, proposition approval): see **[README-DEMO.md](README-DEMO.md)**.
 
-Do **not** approve proposition **4** until you are in front of the teacher.
+The waiting proposition on a new Docker database is number **1**. Do **not** approve it until you are in front of the teacher.
 
 ## Écarts par rapport à la conception de la validation 1
 
@@ -383,10 +396,13 @@ DentalCare/
 │   ├── suivi-postoperatoire/
 │   ├── coordination-intelligente/
 │   ├── config-server/
+│   ├── monitoring/          (Prometheus and Grafana)
 │   └── docker-compose.yml   (all the containers)
 ├── Frontend/dentalcare-frontend/
 ├── keycloak/          (realm export, imported by Docker)
 ├── docker/            (database init scripts)
+├── scripts/           (start with Maven, macOS and Windows)
+├── .github/workflows/ (continuous integration)
 ├── docker-compose.yml       (includes Backend/docker-compose.yml)
 ├── Documentation/
 │   ├── Diagrams/            (final architecture and sequence diagrams)
