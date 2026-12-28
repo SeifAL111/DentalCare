@@ -108,22 +108,54 @@
           "expr": "ALERTS{alertstate=\"firing\"}",
           "legendFormat": "{{alertname}} : {{service}}",
           "instant": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "absent(ALERTS{alertstate=\"firing\"}) * 0",
+          "legendFormat": "Plateforme",
+          "instant": true
         }
       ],
       "fieldConfig": {
         "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Aucune alerte",
+                  "color": "#0ca30c"
+                },
+                "1": {
+                  "text": "ALERTE",
+                  "color": "#d03b3b"
+                }
+              }
+            }
+          ],
           "color": {
-            "mode": "fixed",
-            "fixedColor": "#d03b3b"
+            "mode": "thresholds"
           },
-          "noValue": "Aucune alerte"
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#898781",
+                "value": null
+              }
+            ]
+          }
         },
         "overrides": []
       },
       "options": {
         "colorMode": "background_solid",
         "graphMode": "none",
-        "textMode": "name",
+        "textMode": "value_and_name",
         "justifyMode": "center",
         "reduceOptions": {
           "calcs": [
