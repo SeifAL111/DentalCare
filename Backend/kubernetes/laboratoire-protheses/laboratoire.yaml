@@ -1,0 +1,61 @@
+# Le Service donne une seule adresse aux deux pods et partage les requêtes entre ceux qui sont prêts.
+apiVersion: v1
+kind: Service
+metadata:
+  name: laboratoire-protheses
+  labels: { app: laboratoire-protheses }
+spec:
+  selector: { app: laboratoire-protheses }
+  ports:
+    - { name: http, port: 8085, targetPort: http }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: laboratoire-protheses
+  labels: { app: laboratoire-protheses }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: laboratoire-protheses }
+  # Mise à jour sans coupure : un nouveau pod doit être prêt avant qu'un ancien s'arrête
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  template:
+    metadata:
+      labels: { app: laboratoire-protheses }
+    spec:
+      containers:
+        - name: laboratoire
+          # Image construite par « docker compose build laboratoire-protheses »
+          image: dentalcare-complet-laboratoire-protheses:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8085 }
+          envFrom:
+            - configMapRef: { name: laboratoire-config }
+          env:
+            - name: LABO_DB_USER
+              valueFrom: { secretKeyRef: { name: laboratoire-db, key: utilisateur } }
+            - name: LABO_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: laboratoire-db, key: mot-de-passe } }
+          # Démarrage : jusqu'à 3 minutes. Les deux autres sondes attendent que celle-ci réussisse
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          # Prêt : sinon, le Service ne lui envoie plus de requêtes, mais le pod n'est pas redémarré
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          # Vivant : sinon, Kubernetes redémarre le conteneur. La base n'est pas vérifiée ici :
+          # redémarrer le service ne réparerait pas une base en panne
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            requests: { cpu: 100m, memory: 384Mi }
+            limits: { memory: 640Mi }
