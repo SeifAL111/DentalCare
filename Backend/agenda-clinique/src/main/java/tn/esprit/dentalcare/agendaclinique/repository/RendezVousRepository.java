@@ -13,6 +13,10 @@ public interface RendezVousRepository extends JpaRepository<RendezVous, Long> {
 
     List<RendezVous> findAllByOrderByDebutAsc();
 
+    long countByStatut(StatutRdv statut);
+
+    long countByStatutAndUrgenceTrue(StatutRdv statut);
+
     boolean existsByPatientIdAndActeCodeAndCreeLeAfterAndStatutIn(
             String patientId, String acteCode, LocalDateTime creeLe, Collection<StatutRdv> statuts);
 
