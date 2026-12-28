@@ -324,9 +324,13 @@ One click in the application can cross several services. Zipkin shows the whole 
 
 To see one: open Zipkin, "+" → `serviceName` → `plan-traitement`, "Run query", then "Show" on a line.
 
-## Continuous integration
+## Continuous integration and delivery
 
 `.github/workflows/ci.yml` runs on each push and pull request: the tests of the 8 back-end services, Eureka and the config-server (one job for each), then the tests and the build of the front-end. The tests use H2, so no database, RabbitMQ or Keycloak is needed.
+
+Maven Central sometimes refuses a download (429): the workflow tries the downloads three times and runs at most five services at once. A failing test is never run again.
+
+**Delivery:** after all the tests, a push on `main` or a version tag (`v2.0`) builds the 11 Docker images and publishes them on GitHub's registry, `ghcr.io/seifal111/dentalcare/<service>`. `main` gives the tags `main` and `sha-<commit>`; `v2.0` gives `v2.0` and `latest`. Another branch or a pull request publishes nothing. The job uses the token that GitHub creates for it, so there is no password to store. This part runs for the first time at the first push on `main` or the first tag.
 
 ## Test with Postman
 
