@@ -49,6 +49,7 @@ services:
 | RabbitMQ console | http://localhost:15672 | `guest` / `guest` |
 | Grafana (monitoring) | http://localhost:3000 | `admin` / `admin` |
 | Prometheus | http://localhost:9090/targets | - |
+| Zipkin (tracing) | http://localhost:9411 | - |
 
 In Docker, Odontogramme and Suivi use **MySQL**, and the five other services use **PostgreSQL**. Each service has its own database, and the data survives a restart.
 
@@ -209,6 +210,7 @@ Ollama (container `ollama`) runs the small language model of the three agents, L
 | PostgreSQL | 5432 |
 | Prometheus | 9090 |
 | Grafana | 3000 |
+| Zipkin | 9411 |
 
 In Docker, the 7 services and the config server publish no port on the computer.
 
@@ -310,6 +312,18 @@ docker compose start dossier-medical
 
 If Keycloak is stopped, Prometheus cannot get a new token and shows every service as stopped after a few minutes.
 
+## Tracing: Zipkin
+
+One click in the application can cross several services. Zipkin shows the whole path, with the time spent in each one.
+
+- Traced: the gateway, Plan de Traitement, Agenda, Odontogramme and Laboratoire (`spring-boot-starter-zipkin`: Micrometer Tracing with Brave). Dossier, Suivi and Coordination do not send traces.
+- The gateway starts the trace. Its number travels in the HTTP header `traceparent`, through OpenFeign (`feign-micrometer`), and in the headers of the RabbitMQ messages.
+- The circuit breaker makes its call in another thread: `ClientsFeignConfig` of Plan de Traitement copies the trace there, next to the user's token.
+- In Docker, every request is traced. To keep 10 % only: `TRACING_SAMPLING=0.1 docker compose up -d`. With Maven and in the tests, nothing is sent (`ZIPKIN_ENABLED=true` turns it on).
+- Zipkin is optional: if it is stopped, the services answer as before and the traces of that time are lost. It keeps them in memory, so a restart empties it.
+
+To see one: open Zipkin, "+" → `serviceName` → `plan-traitement`, "Run query", then "Show" on a line.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on each push and pull request: the tests of the 8 back-end services, Eureka and the config-server (one job for each), then the tests and the build of the front-end. The tests use H2, so no database, RabbitMQ or Keycloak is needed.
@@ -377,7 +391,8 @@ Conception : `Documentation/DentalCare_Dossier_Technique_Conception.pdf`. Les 7 
 | Compte de service limité à la lecture | Il n'a aucun rôle et notre code lit seulement avec lui, mais Keycloak ne bloque pas une écriture | Il faudrait un rôle de plus sur chaque POST et PATCH |
 | `POST /api/assistant/messages` | `POST /api/assistant/messages` pour le message d'un patient, `/conversations/{id}/messages` pour une conversation, `/plans` pour la note du dentiste | Trois usages différents |
 | Un espace pour chaque rôle, dont le patient | Le menu suit le rôle. Le patient voit ses plans, ses rendez-vous et ses messages, et accepte son devis | La liste d'attente, les offres et la réponse à un suivi restent faites par la clinique ou dans Swagger |
-| Bonus : dictée vocale, traçage distribué des requêtes | Non faits | Bonus |
+| Bonus : traçage distribué des requêtes | Fait avec Zipkin, sur la Gateway et 4 services (Plan, Agenda, Odontogramme, Laboratoire) | Ces services suffisent pour suivre l'acceptation d'un plan |
+| Bonus : dictée vocale | Non faite | Bonus |
 
 Ajouts qui n'étaient pas prévus : un config-server, un circuit breaker sur tous les appels OpenFeign, l'appel OpenFeign de la Coordination vers l'Agenda pour déplacer un rendez-vous, des événements d'annulation (`plan.abandonne`, `plan.acceptation.annulee`, `prothese.commande.refusee`) et une queue pour les messages en erreur.
 
@@ -420,4 +435,5 @@ DentalCare/
 - MySQL (Odontogramme, Suivi) · PostgreSQL (the other services) · H2 (tests and Maven runs)
 - Angular frontend (keycloak-js)
 - Spring AI 2.0.4 · Ollama (local model, the three agents)
+- Prometheus · Grafana · Zipkin (Micrometer Tracing, Brave)
 - Docker · Docker Compose

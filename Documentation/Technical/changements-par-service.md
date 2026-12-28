@@ -38,3 +38,13 @@ Une note courte par service, pour que chacun puisse expliquer le sien.
 | laboratoire-protheses (Seifeddine Alaimi) | Ouvert au prothésiste, fermé au patient |
 | coordination-intelligente (toute l'équipe) | Un patient lit seulement `GET /api/notifications?patientId=lui` ; fermé au prothésiste |
 | api-gateway (toute l'équipe) | Les mêmes limites pour le patient et le prothésiste, avant les services. Aucune route n'a changé |
+
+## Traçage avec Zipkin (Ahmed Bejaoui)
+
+- **Pourquoi** : accepter un plan passe par la Gateway, le plan, l'agenda et le laboratoire. Les journaux sont séparés : sans traçage, on ne voit pas le chemin complet, ni quelle étape est lente.
+- **Comment** : `spring-boot-starter-zipkin` dans la Gateway et quatre services. La Gateway crée un numéro de trace. Il voyage dans l'en-tête `traceparent` des appels HTTP et OpenFeign, et dans les en-têtes des messages RabbitMQ (`observation-enabled=true`).
+- **Le point difficile** : le circuit breaker lance l'appel OpenFeign dans un autre thread, donc la trace était perdue. Dans `ClientsFeignConfig` de plan-traitement, `ContextExecutorService` copie la trace dans ce thread, comme le token de l'utilisateur.
+- **Si Zipkin est arrêté** : les services répondent pareil, car les traces partent en arrière-plan. Celles de ce moment sont perdues.
+- **Agenda, Odontogramme et Laboratoire** : une dépendance et cinq lignes dans `application.properties`. Aucune classe n'a changé.
+- **Ce qu'on cache** : les vérifications de santé (en-tête `b3: 0`), les étapes internes de Spring Security et les tâches planifiées, pour que Zipkin montre seulement les vraies requêtes.
+- **Test à montrer** : `OdontogrammeFeignTest.lAppelGardeLaTraceDeLaRequete`.
