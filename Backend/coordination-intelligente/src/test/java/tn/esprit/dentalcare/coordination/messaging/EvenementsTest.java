@@ -190,7 +190,7 @@ class EvenementsTest {
         assertEquals(Map.of(
                 "coordination.labo", List.of("prothese.en.retard", "prothese.prete"),
                 "coordination.agenda", List.of("creneau.libere"),
-                "coordination.suivi", List.of("suivi.complication.suspectee", "suivi.patient.sans.reponse")),
+                "coordination.suivi", List.of("suivi.complication.suspectee", "suivi.controle.prevu", "suivi.patient.sans.reponse")),
                 bindings.stream().sorted((a, b) -> a.getRoutingKey().compareTo(b.getRoutingKey()))
                         .collect(Collectors.groupingBy(Binding::getDestination,
                                 Collectors.mapping(Binding::getRoutingKey, Collectors.toList()))));

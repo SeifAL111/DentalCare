@@ -9,4 +9,5 @@ public record SuiviEvent(String type, Long suiviId, String patientId, Integer jo
 
     public static final String COMPLICATION_SUSPECTEE = "suivi.complication.suspectee";
     public static final String PATIENT_SANS_REPONSE = "suivi.patient.sans.reponse";
+    public static final String CONTROLE_PREVU = "suivi.controle.prevu";
 }

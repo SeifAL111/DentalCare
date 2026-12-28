@@ -13,6 +13,7 @@
 #   RabbitMQ            http://localhost:15672  (guest / guest)
 #   Grafana             http://localhost:3000   (admin / admin)
 #   Prometheus          http://localhost:9090
+#   Mailpit             http://localhost:8025   (les e-mails envoyés aux patients)
 #   Zipkin              http://localhost:9411   (le chemin d'une requête entre les services)
 #
 # Les 7 microservices ne publient aucun port : on ne les atteint que par la Gateway, avec un token.
@@ -346,6 +347,11 @@ services:
       # Pas de depends_on vers ollama : sans lui, la règle fixe fait les propositions
       OLLAMA_URL: http://ollama:11434
       OLLAMA_MODEL: *modele-ia
+      # E-mails au patient : reçus par Mailpit, dans Docker. Aucun ne part sur Internet.
+      # Pas de depends_on vers mailpit : sans lui, le message est gardé avec « Échec de l'e-mail »
+      NOTIFICATIONS_EMAIL: ${NOTIFICATIONS_EMAIL:-true}
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
     depends_on:
       eureka-server:
         condition: service_healthy
@@ -391,6 +397,15 @@ services:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
+    networks: [dentalcare]
+    restart: unless-stopped
+
+  # Fausse boîte aux lettres : elle reçoit les e-mails de Coordination et les affiche, sans jamais les transmettre.
+  # Les e-mails sont gardés en mémoire : ils disparaissent quand le conteneur s'arrête.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports: ["8025:8025"]
+    mem_limit: 64m
     networks: [dentalcare]
     restart: unless-stopped
 
