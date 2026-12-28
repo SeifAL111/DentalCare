@@ -28,27 +28,45 @@ public class DisponibiliteService {
         return plages.stream().map(DisponibiliteResponse::from).toList();
     }
 
+    @Transactional(readOnly = true)
+    public DisponibiliteResponse get(Long id) {
+        return DisponibiliteResponse.from(getEntity(id));
+    }
+
     public DisponibiliteResponse creer(DisponibiliteRequest request) {
+        return enregistrer(new Disponibilite(), request);
+    }
+
+    /** Les rendez-vous déjà confirmés ne bougent pas : la plage sert seulement aux prochaines réservations. */
+    public DisponibiliteResponse modifier(Long id, DisponibiliteRequest request) {
+        return enregistrer(getEntity(id), request);
+    }
+
+    public void supprimer(Long id) {
+        disponibiliteRepository.delete(getEntity(id));
+    }
+
+    private DisponibiliteResponse enregistrer(Disponibilite d, DisponibiliteRequest request) {
         if (!request.debut().isBefore(request.fin())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "L'heure de début doit précéder l'heure de fin");
         }
-        boolean chevauche = disponibiliteRepository.findByPraticienIdAndJour(request.praticienId(), request.jour())
+        String praticienId = request.praticienId().trim();
+        boolean chevauche = disponibiliteRepository.findByPraticienIdAndJour(praticienId, request.jour())
                 .stream()
+                .filter(p -> !p.getId().equals(d.getId())) // une plage ne se chevauche pas elle-même
                 .anyMatch(p -> p.chevauche(request.debut(), request.fin()));
         if (chevauche) {
             throw new ApiException(HttpStatus.CONFLICT, "Cette plage chevauche une plage existante du praticien");
         }
-        Disponibilite d = new Disponibilite();
-        d.setPraticienId(request.praticienId().trim());
+        d.setPraticienId(praticienId);
         d.setJour(request.jour());
         d.setDebut(request.debut());
         d.setFin(request.fin());
         return DisponibiliteResponse.from(disponibiliteRepository.save(d));
     }
 
-    public void supprimer(Long id) {
-        Disponibilite d = disponibiliteRepository.findById(id)
+    private Disponibilite getEntity(Long id) {
+        return disponibiliteRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Disponibilité introuvable : " + id));
-        disponibiliteRepository.delete(d);
     }
 }

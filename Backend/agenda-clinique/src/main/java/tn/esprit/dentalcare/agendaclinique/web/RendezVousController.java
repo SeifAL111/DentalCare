@@ -1,6 +1,7 @@
 package tn.esprit.dentalcare.agendaclinique.web;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
@@ -38,7 +39,10 @@ public class RendezVousController {
     }
 
     @GetMapping
-    @Operation(summary = "Lister les rendez-vous (filtres facultatifs : patientId, praticien, date)")
+    @Operation(summary = "Lister les rendez-vous",
+            description = "Filtres facultatifs : patientId, praticien, date. Un patient doit demander les siens (?patientId=).")
+    @ApiResponse(responseCode = "200", description = "Liste, vide si aucun rendez-vous")
+    @ApiResponse(responseCode = "400", description = "Date invalide")
     public List<RendezVousResponse> lister(
             @RequestParam(name = "patientId", required = false) String patientId,
             @RequestParam(name = "praticien", required = false) String praticienId,
@@ -47,52 +51,82 @@ public class RendezVousController {
     }
 
     @GetMapping("/a-planifier")
-    @Operation(summary = "Actes des plans acceptés (événement RabbitMQ plan.accepte) qui attendent un rendez-vous")
+    @Operation(summary = "Actes des plans acceptés qui attendent un rendez-vous",
+            description = "Reçus par RabbitMQ (plan.accepte).")
+    @ApiResponse(responseCode = "200", description = "Liste, vide si rien à planifier")
     public List<ActeAPlanifierResponse> aPlanifier() {
         return actesAPlanifier.lister();
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Détail d'un rendez-vous (404 si inconnu)")
+    @Operation(summary = "Détail d'un rendez-vous")
+    @ApiResponse(responseCode = "200", description = "Rendez-vous trouvé")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
+    @ApiResponse(responseCode = "404", description = "Rendez-vous introuvable")
     public RendezVousResponse get(@PathVariable Long id) {
         return service.get(id);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Réserver un créneau : 201, 400 (hors disponibilité / acte inconnu / passé), "
-            + "404 (fauteuil), 409 (fauteuil, praticien ou patient déjà pris)")
+    @Operation(summary = "Réserver un créneau")
+    @ApiResponse(responseCode = "201", description = "Rendez-vous confirmé")
+    @ApiResponse(responseCode = "400", description = "Champ manquant, acte inconnu, date passée ou praticien non disponible")
+    @ApiResponse(responseCode = "404", description = "Fauteuil introuvable")
+    @ApiResponse(responseCode = "409", description = "Fauteuil hors service, ou fauteuil, praticien ou patient déjà pris")
     public RendezVousResponse reserver(@Valid @RequestBody ReservationRequest request) {
         return service.reserver(request);
     }
 
     @PatchMapping("/{id}/annuler")
-    @Operation(summary = "Annuler et libérer le créneau, offert 15 min à la liste d'attente : 200, 404, 409")
+    @Operation(summary = "Annuler et libérer le créneau",
+            description = "Le créneau est offert 15 minutes au premier patient de la liste d'attente.")
+    @ApiResponse(responseCode = "200", description = "Rendez-vous annulé")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
+    @ApiResponse(responseCode = "404", description = "Rendez-vous introuvable")
+    @ApiResponse(responseCode = "409", description = "Rendez-vous déjà annulé, déplacé ou terminé")
     public RendezVousResponse annuler(@PathVariable Long id) {
         return service.annuler(id);
     }
 
     @PatchMapping("/{id}/deplacer")
-    @Operation(summary = "Déplacer : l'ancien passe à DEPLACE, renvoie le nouveau rendez-vous (409 si pris)")
+    @Operation(summary = "Déplacer un rendez-vous",
+            description = "L'ancien passe à DEPLACE, la réponse est le nouveau rendez-vous.")
+    @ApiResponse(responseCode = "200", description = "Nouveau rendez-vous")
+    @ApiResponse(responseCode = "400", description = "Date absente ou passée, ou praticien non disponible")
+    @ApiResponse(responseCode = "404", description = "Rendez-vous ou fauteuil introuvable")
+    @ApiResponse(responseCode = "409", description = "Rendez-vous déjà clos, ou nouveau créneau déjà pris")
     public RendezVousResponse deplacer(@PathVariable Long id, @Valid @RequestBody DeplacementRequest request) {
         return service.deplacer(id, request);
     }
 
     @PatchMapping("/{id}/terminer")
     @Operation(summary = "Marquer le rendez-vous TERMINE")
+    @ApiResponse(responseCode = "200", description = "Rendez-vous terminé")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
+    @ApiResponse(responseCode = "404", description = "Rendez-vous introuvable")
+    @ApiResponse(responseCode = "409", description = "Rendez-vous déjà annulé, déplacé ou terminé")
     public RendezVousResponse terminer(@PathVariable Long id) {
         return service.terminer(id);
     }
 
     @PatchMapping("/{id}/absent")
     @Operation(summary = "Marquer le patient ABSENT")
+    @ApiResponse(responseCode = "200", description = "Patient absent")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
+    @ApiResponse(responseCode = "404", description = "Rendez-vous introuvable")
+    @ApiResponse(responseCode = "409", description = "Rendez-vous déjà annulé, déplacé ou terminé")
     public RendezVousResponse absent(@PathVariable Long id) {
         return service.marquerAbsent(id);
     }
 
     @PostMapping("/urgence")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Réserver le premier créneau d'urgence libre dans les 3 jours (complication signalée)")
+    @Operation(summary = "Réserver le premier créneau d'urgence libre",
+            description = "Dans les 3 prochains jours, par exemple après une complication signalée.")
+    @ApiResponse(responseCode = "201", description = "Rendez-vous d'urgence confirmé")
+    @ApiResponse(responseCode = "400", description = "Patient absent ou acte inconnu")
+    @ApiResponse(responseCode = "409", description = "Aucun créneau d'urgence libre")
     public RendezVousResponse urgence(@Valid @RequestBody UrgenceRequest request) {
         return service.reserverUrgence(request);
     }

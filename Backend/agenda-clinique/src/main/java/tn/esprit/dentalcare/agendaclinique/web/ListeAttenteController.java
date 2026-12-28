@@ -1,6 +1,7 @@
 package tn.esprit.dentalcare.agendaclinique.web;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -31,20 +32,30 @@ public class ListeAttenteController {
 
     @GetMapping
     @Operation(summary = "Patients en attente, dans l'ordre d'inscription")
+    @ApiResponse(responseCode = "200", description = "Liste, vide si personne n'attend")
     public List<InscriptionResponse> lister() {
         return service.listerEnAttente();
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "S'inscrire en liste d'attente : 201, 400 (acte inconnu), 409 (déjà inscrit)")
+    @Operation(summary = "S'inscrire en liste d'attente")
+    @ApiResponse(responseCode = "201", description = "Patient inscrit")
+    @ApiResponse(responseCode = "400", description = "Champ manquant ou acte inconnu")
+    @ApiResponse(responseCode = "409", description = "Patient déjà inscrit pour cet acte")
     public InscriptionResponse inscrire(@Valid @RequestBody InscriptionRequest request) {
         return service.inscrire(request);
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('admin')")
-    @Operation(summary = "Se retirer de la liste d'attente (l'offre en cours passe au suivant)")
+    @Operation(summary = "Se retirer de la liste d'attente (admin)",
+            description = "L'offre en cours passe au patient suivant.")
+    @ApiResponse(responseCode = "200", description = "Inscription annulée")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
+    @ApiResponse(responseCode = "403", description = "Réservé au rôle admin")
+    @ApiResponse(responseCode = "404", description = "Inscription introuvable")
+    @ApiResponse(responseCode = "409", description = "Inscription déjà servie ou annulée")
     public InscriptionResponse desinscrire(@PathVariable Long id) {
         return service.desinscrire(id);
     }

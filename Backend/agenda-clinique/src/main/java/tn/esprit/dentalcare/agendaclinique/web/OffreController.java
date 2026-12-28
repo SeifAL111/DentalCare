@@ -1,6 +1,7 @@
 package tn.esprit.dentalcare.agendaclinique.web;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +28,10 @@ public class OffreController {
     }
 
     @GetMapping
-    @Operation(summary = "Lister les offres (filtres facultatifs : patientId, statut)")
+    @Operation(summary = "Lister les offres",
+            description = "Filtres facultatifs : patientId, statut.")
+    @ApiResponse(responseCode = "200", description = "Liste, vide si aucune offre")
+    @ApiResponse(responseCode = "400", description = "Statut inconnu")
     public List<OffreResponse> lister(
             @RequestParam(name = "patientId", required = false) String patientId,
             @RequestParam(name = "statut", required = false) StatutOffre statut) {
@@ -35,19 +39,30 @@ public class OffreController {
     }
 
     @PostMapping("/{id}/accepter")
-    @Operation(summary = "Accepter l'offre : 200 (rendez-vous créé), 404, 409 (créneau repris), 410 (offre expirée)")
+    @Operation(summary = "Accepter l'offre : le rendez-vous est créé")
+    @ApiResponse(responseCode = "200", description = "Rendez-vous créé")
+    @ApiResponse(responseCode = "400", description = "Identifiant invalide, ou créneau déjà passé")
+    @ApiResponse(responseCode = "404", description = "Offre introuvable")
+    @ApiResponse(responseCode = "409", description = "Offre déjà traitée, ou créneau repris par quelqu'un d'autre")
+    @ApiResponse(responseCode = "410", description = "Offre expirée : le créneau est proposé au patient suivant")
     public RendezVousResponse accepter(@PathVariable Long id) {
         return service.accepter(id);
     }
 
     @PostMapping("/{id}/refuser")
     @Operation(summary = "Refuser l'offre : le créneau passe au patient suivant")
+    @ApiResponse(responseCode = "200", description = "Offre refusée")
+    @ApiResponse(responseCode = "400", description = "Identifiant qui n'est pas un nombre")
+    @ApiResponse(responseCode = "404", description = "Offre introuvable")
+    @ApiResponse(responseCode = "409", description = "Offre déjà traitée")
     public OffreResponse refuser(@PathVariable Long id) {
         return service.refuser(id);
     }
 
     @PostMapping("/verifier-expirations")
-    @Operation(summary = "Forcer tout de suite la vérification des offres expirées (sinon automatique chaque minute)")
+    @Operation(summary = "Vérifier tout de suite les offres expirées",
+            description = "Sinon la vérification est automatique, chaque minute.")
+    @ApiResponse(responseCode = "200", description = "Nombre d'offres expirées")
     public Map<String, Integer> verifierExpirations() {
         return Map.of("offresExpirees", service.expirerOffresEchues());
     }
