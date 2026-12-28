@@ -324,6 +324,10 @@ One click in the application can cross several services. Zipkin shows the whole 
 
 To see one: open Zipkin, "+" → `serviceName` → `plan-traitement`, "Run query", then "Show" on a line.
 
+## Kubernetes
+
+`Backend/kubernetes/laboratoire-protheses` runs the laboratory service in Kubernetes: two pods, their own PostgreSQL, three probes and one Service. The steps, in French, are in `Backend/kubernetes/README.md`. The rest of the platform stays in Docker Compose.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on each push and pull request: the tests of the 8 back-end services, Eureka and the config-server (one job for each), then the tests and the build of the front-end. The tests use H2, so no database, RabbitMQ or Keycloak is needed.
