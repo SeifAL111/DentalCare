@@ -337,6 +337,10 @@ One click in the application can cross several services. Zipkin shows the whole 
 
 To see one: open Zipkin, "+" → `serviceName` → `plan-traitement`, "Run query", then "Show" on a line.
 
+## Online demonstration: Odontogramme on KillerCoda
+
+`Backend/cloud/docker-compose.yml` runs one service, Odontogramme, with its MySQL database on a small Linux machine in the browser. The steps, in French, are in `Backend/cloud/README.md`. It runs alone, without Keycloak: demonstration data only.
+
 ## Kubernetes
 
 `Backend/kubernetes/laboratoire-protheses` runs the laboratory service in Kubernetes: two pods, their own PostgreSQL, three probes and one Service. The steps, in French, are in `Backend/kubernetes/README.md`. The rest of the platform stays in Docker Compose.
