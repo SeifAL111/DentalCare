@@ -13,6 +13,7 @@
 #   RabbitMQ            http://localhost:15672  (guest / guest)
 #   Grafana             http://localhost:3000   (admin / admin)
 #   Prometheus          http://localhost:9090
+#   Zipkin              http://localhost:9411   (le chemin d'une requête entre les services)
 #
 # Les 7 microservices ne publient aucun port : on ne les atteint que par la Gateway, avec un token.
 
@@ -21,6 +22,7 @@ name: dentalcare-complet
 
 # Santé d'un conteneur Java : /actuator/health répond 200 (curl est dans l'image eclipse-temurin).
 # Pendant start_period, un échec ne compte pas : le service est encore en train de démarrer.
+# L'en-tête « b3: 0 » demande de ne pas tracer cette vérification : Zipkin montre seulement les vraies requêtes.
 x-attente: &attente
   interval: 10s
   timeout: 5s
@@ -51,6 +53,10 @@ x-spring-env: &spring-env
   # Heures des rendez-vous et des événements (les conteneurs sont en UTC par défaut)
   TZ: Africa/Tunis
   JAVA_TOOL_OPTIONS: "-Xms64m -Xmx320m"
+  # Traçage : 1.0 = toutes les requêtes (démonstration). Moins de traces : TRACING_SAMPLING=0.1 docker compose up -d
+  ZIPKIN_ENABLED: "true"
+  ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+  TRACING_SAMPLING: ${TRACING_SAMPLING:-1.0}
 
 services:
 
@@ -60,7 +66,7 @@ services:
     build: ./eureka-server
     healthcheck:
       <<: *attente
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8761/actuator/health"]
+      test: ["CMD", "curl", "-fsS", "-H", "b3: 0", "-o", "/dev/null", "http://localhost:8761/actuator/health"]
     ports: ["8761:8761"]
     environment:
       JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m"
@@ -74,7 +80,7 @@ services:
       JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m"
     healthcheck:
       <<: *attente
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8888/actuator/health"]
+      test: ["CMD", "curl", "-fsS", "-H", "b3: 0", "-o", "/dev/null", "http://localhost:8888/actuator/health"]
     networks: [dentalcare]
     restart: unless-stopped
 
@@ -83,7 +89,7 @@ services:
     build: ./api-gateway
     healthcheck:
       <<: *attente
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/actuator/health"]
+      test: ["CMD", "curl", "-fsS", "-H", "b3: 0", "-o", "/dev/null", "http://localhost:8080/actuator/health"]
     ports: ["8080:8080"]
     environment:
       <<: *spring-env
@@ -202,7 +208,7 @@ services:
     build: ./dossier-medical
     healthcheck:
       <<: *attente
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8081/actuator/health"]
+      test: ["CMD", "curl", "-fsS", "-H", "b3: 0", "-o", "/dev/null", "http://localhost:8081/actuator/health"]
     environment:
       <<: *spring-env
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/dossier_medical
@@ -224,7 +230,7 @@ services:
     build: ./plan-traitement
     healthcheck:
       <<: *attente
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8082/actuator/health"]
+      test: ["CMD", "curl", "-fsS", "-H", "b3: 0", "-o", "/dev/null", "http://localhost:8082/actuator/health"]
     environment:
       <<: *spring-env
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/plan_traitement
@@ -246,7 +252,7 @@ services:
     build: ./agenda-clinique
     healthcheck:
       <<: *attente
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8083/actuator/health"]
+      test: ["CMD", "curl", "-fsS", "-H", "b3: 0", "-o", "/dev/null", "http://localhost:8083/actuator/health"]
     environment:
       <<: *spring-env
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/agenda_clinique
@@ -268,7 +274,7 @@ services:
     build: ./odontogramme-actes
     healthcheck:
       <<: *attente
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8084/actuator/health"]
+      test: ["CMD", "curl", "-fsS", "-H", "b3: 0", "-o", "/dev/null", "http://localhost:8084/actuator/health"]
     environment:
       <<: *spring-env
       ODONTOGRAMME_DB_URL: jdbc:mysql://mysql:3306/odontogramme_actes
@@ -289,7 +295,7 @@ services:
     build: ./laboratoire-protheses
     healthcheck:
       <<: *attente
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8085/actuator/health"]
+      test: ["CMD", "curl", "-fsS", "-H", "b3: 0", "-o", "/dev/null", "http://localhost:8085/actuator/health"]
     environment:
       <<: *spring-env
       LABO_DB_URL: jdbc:postgresql://postgres:5432/laboratoire_protheses
@@ -310,7 +316,7 @@ services:
     build: ./suivi-postoperatoire
     healthcheck:
       <<: *attente
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8086/actuator/health"]
+      test: ["CMD", "curl", "-fsS", "-H", "b3: 0", "-o", "/dev/null", "http://localhost:8086/actuator/health"]
     environment:
       <<: *spring-env
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/suivi_postoperatoire
@@ -331,7 +337,7 @@ services:
     build: ./coordination-intelligente
     healthcheck:
       <<: *attente
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8087/actuator/health"]
+      test: ["CMD", "curl", "-fsS", "-H", "b3: 0", "-o", "/dev/null", "http://localhost:8087/actuator/health"]
     environment:
       <<: *spring-env
       COORDINATION_DB_URL: jdbc:postgresql://postgres:5432/coordination_intelligente
@@ -385,6 +391,19 @@ services:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
+    networks: [dentalcare]
+    restart: unless-stopped
+
+  # Traçage distribué : une requête suivie de service en service. Facultatif : sans lui, les services répondent pareil.
+  # Les traces sont gardées en mémoire : elles disparaissent quand le conteneur s'arrête.
+  zipkin:
+    image: openzipkin/zipkin-slim:3.6
+    environment:
+      STORAGE_TYPE: mem
+      MEM_MAX_SPANS: "20000"
+      JAVA_OPTS: "-Xms32m -Xmx96m"
+    ports: ["9411:9411"]
+    mem_limit: 256m
     networks: [dentalcare]
     restart: unless-stopped
 

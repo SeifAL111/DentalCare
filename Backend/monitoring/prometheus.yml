@@ -11,6 +11,9 @@ scrape_configs:
       client_id: dentalcare-services
       client_secret: dentalcare-services-secret
       token_url: http://keycloak:8080/realms/dentalcare/protocol/openid-connect/token
+    # « b3: 0 » : ces lectures toutes les 5 secondes ne sont pas tracées dans Zipkin
+    http_headers:
+      b3: { values: ["0"] }
     # Liste fixe, et pas Eureka : un service arrêté sort d'Eureka, mais il doit rester visible en rouge ici.
     static_configs:
       - { targets: ["api-gateway:8080"], labels: { service: api-gateway } }

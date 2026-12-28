@@ -12,6 +12,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.sun.net.httpserver.HttpServer;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
+import io.micrometer.tracing.Tracer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -49,6 +52,7 @@ class OdontogrammeFeignTest {
     private static final String PATIENT_INCONNU = "{\"dents\":[{\"dent\":36,\"etat\":\"SAINE\"},{\"dent\":48,\"etat\":\"SAINE\"}]}";
 
     private static final List<String> recues = new CopyOnWriteArrayList<>();
+    private static final List<String> traces = new CopyOnWriteArrayList<>();
     private static final HttpServer serveur = demarrer();
     private static volatile int statut;
     private static volatile String reponse;
@@ -60,6 +64,12 @@ class OdontogrammeFeignTest {
     @Autowired
     private Resilience4JCircuitBreakerFactory disjoncteurs;
 
+    @Autowired
+    private ObservationRegistry observations;
+
+    @Autowired
+    private Tracer tracer;
+
     private MockMvc mvc;
 
     private static HttpServer demarrer() {
@@ -68,6 +78,7 @@ class OdontogrammeFeignTest {
             s.setExecutor(Executors.newCachedThreadPool());
             s.createContext("/", echange -> {
                 recues.add(echange.getRequestURI() + " " + echange.getRequestHeaders().getFirst("Authorization"));
+                traces.add(String.valueOf(echange.getRequestHeaders().getFirst("traceparent")));
                 try {
                     Thread.sleep(attente);
                 } catch (InterruptedException ex) {
@@ -99,6 +110,7 @@ class OdontogrammeFeignTest {
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(
                 Jwt.withTokenValue("jeton-de-ahmed").header("alg", "RS256").subject("ahmed").build()));
         recues.clear();
+        traces.clear();
         statut = 200;
         reponse = DENT_48_ABSENTE;
         attente = 0;
@@ -132,6 +144,17 @@ class OdontogrammeFeignTest {
     void uneDentPresenteEstAcceptee_avecLeTokenDeLUtilisateur() throws Exception {
         planCree(etape("POSE_COURONNE", 36));
         assertEquals(List.of("/api/odontogrammes/patient-ahmed Bearer jeton-de-ahmed"), recues);
+    }
+
+    /** Le disjoncteur lance l'appel dans un autre thread : la trace de la requête doit le suivre (Zipkin). */
+    @Test
+    void lAppelGardeLaTraceDeLaRequete() throws Exception {
+        String trace = Observation.createNotStarted("requete", observations).observeChecked(() -> {
+            planCree(etape("POSE_COURONNE", 36));
+            return tracer.currentSpan().context().traceId();
+        });
+        assertEquals(1, traces.size());
+        assertTrue(traces.get(0).contains(trace), "trace " + trace + " attendue, reçu : " + traces.get(0));
     }
 
     @Test

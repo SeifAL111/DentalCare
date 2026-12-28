@@ -50,6 +50,16 @@
 			<artifactId>micrometer-registry-prometheus</artifactId>
 			<scope>runtime</scope>
 		</dependency>
+		<!-- Traçage : chaque requête et chaque message RabbitMQ sont envoyés à Zipkin -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-zipkin</artifactId>
+		</dependency>
+		<!-- Traçage : l'appel OpenFeign garde l'identifiant de trace de la requête -->
+		<dependency>
+			<groupId>io.github.openfeign</groupId>
+			<artifactId>feign-micrometer</artifactId>
+		</dependency>
 		<!-- État du circuit breaker dans les mesures -->
 		<dependency>
 			<groupId>io.github.resilience4j</groupId>

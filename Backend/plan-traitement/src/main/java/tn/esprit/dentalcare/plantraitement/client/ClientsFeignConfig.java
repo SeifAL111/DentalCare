@@ -3,6 +3,8 @@ package tn.esprit.dentalcare.plantraitement.client;
 import feign.FeignException;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.timelimiter.TimeLimiterConfig;
+import io.micrometer.context.ContextExecutorService;
+import io.micrometer.context.ContextSnapshotFactory;
 import java.time.Duration;
 import java.util.concurrent.Executors;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -28,7 +30,10 @@ public class ClientsFeignConfig {
     public Customizer<Resilience4JCircuitBreakerFactory> disjoncteurParDefaut() {
         return factory -> {
             // Le disjoncteur lance l'appel dans un autre thread : on y copie l'utilisateur connecté (son token)
-            factory.configureExecutorService(new DelegatingSecurityContextExecutorService(Executors.newCachedThreadPool()));
+            // et la trace en cours, pour que Zipkin montre l'appel dans la même requête
+            factory.configureExecutorService(ContextExecutorService.wrap(
+                    new DelegatingSecurityContextExecutorService(Executors.newCachedThreadPool()),
+                    ContextSnapshotFactory.builder().build()));
             factory.configureDefault(id -> new Resilience4JConfigBuilder(id)
                     .timeLimiterConfig(TimeLimiterConfig.custom()
                             .timeoutDuration(Duration.ofSeconds(3))
