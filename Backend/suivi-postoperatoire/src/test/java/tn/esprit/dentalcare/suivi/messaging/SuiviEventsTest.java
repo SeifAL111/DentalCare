@@ -166,6 +166,33 @@ class SuiviEventsTest {
     }
 
     @Test
+    void leRappelPartLeJourDuControle_uneSeuleFois() {
+        Long id = suiviOuvert("P-RAPPEL", 99L);
+        LocalDate ouverture = LocalDate.now();
+
+        assertEquals(0, service.envoyerRappels(id, ouverture).size()); // aucun contrôle le jour du soin
+        assertEquals(1, service.envoyerRappels(id, ouverture.plusDays(1)).size());
+        assertEquals(0, service.envoyerRappels(id, ouverture.plusDays(1)).size()); // le job passe chaque heure
+        SuiviEvent event = publie("suivi.controle.prevu");
+        assertEquals(1, event.jour());
+        assertEquals("P-RAPPEL", event.patientId());
+        assertEquals(StatutSuivi.ACTIF, service.getSuiviById(id).getStatut());
+    }
+
+    @Test
+    void pasDeRappelSiLePatientADejaRepondu_niQuandLeControleEstDepasse() {
+        Long id = suiviOuvert("P-REPONDU", 100L);
+        LocalDate ouverture = LocalDate.now();
+        Long question = questions.findAll().get(0).getId();
+        reponses.enregistrerReponse(id, new ReponseRequest(1, question, 2));
+
+        assertEquals(0, service.envoyerRappels(id, ouverture.plusDays(1)).size());
+        assertEquals(0, service.envoyerRappels(id, ouverture.plusDays(5)).size()); // J+3 dépassé : sans réponse, pas un rappel
+        assertEquals(1, service.envoyerRappels(id, ouverture.plusDays(3)).size());
+        assertEquals(3, publie("suivi.controle.prevu").jour());
+    }
+
+    @Test
     void laClotureConfirmeLaCicatrisation() {
         Long id = suiviOuvert("P-GUERI", 96L);
 
