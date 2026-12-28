@@ -369,6 +369,7 @@ services:
     mem_limit: 256m
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alertes.yml:/etc/prometheus/alertes.yml:ro
       - prometheus-data:/prometheus
     networks: [dentalcare]
     restart: unless-stopped

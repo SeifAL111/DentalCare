@@ -15,6 +15,10 @@ public interface RendezVousRepository extends JpaRepository<RendezVous, Long> {
 
     boolean existsByFauteuilId(Long fauteuilId);
 
+    long countByStatut(StatutRdv statut);
+
+    long countByStatutAndUrgenceTrue(StatutRdv statut);
+
     boolean existsByPatientIdAndActeCodeAndCreeLeAfterAndStatutIn(
             String patientId, String acteCode, LocalDateTime creeLe, Collection<StatutRdv> statuts);
 

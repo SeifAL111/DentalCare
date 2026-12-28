@@ -10,5 +10,7 @@ public interface InscriptionAttenteRepository extends JpaRepository<InscriptionA
     /** File d'attente : premier inscrit, premier servi. */
     List<InscriptionAttente> findByStatutOrderByInscritLeAsc(StatutInscription statut);
 
+    long countByStatut(StatutInscription statut);
+
     boolean existsByPatientIdAndActeCodeAndStatut(String patientId, String acteCode, StatutInscription statut);
 }

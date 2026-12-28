@@ -310,6 +310,14 @@ docker compose stop dossier-medical
 docker compose start dossier-medical
 ```
 
+After 30 seconds, the alert `ServiceArrete` also appears in the panel "Alertes en cours" and on `http://localhost:9090/alerts`. The rules are in `Backend/monitoring/alertes.yml` (stopped service, open circuit breaker). There is no Alertmanager: an alert is shown, it is not sent.
+
+The last panels show the agenda: appointments by status, emergencies, waiting list, and double bookings refused (409). To test the rules without starting the application:
+
+```bash
+docker run --rm --entrypoint promtool -v "$PWD/Backend/monitoring:/m:ro" prom/prometheus:v3.17.0 test rules /m/tests/alertes-test.yml
+```
+
 If Keycloak is stopped, Prometheus cannot get a new token and shows every service as stopped after a few minutes.
 
 ## Tracing: Zipkin

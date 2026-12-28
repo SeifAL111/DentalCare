@@ -1,0 +1,21 @@
+# Alertes calculées par Prometheus : http://localhost:9090/alerts, et le panneau « Alertes en cours » de Grafana.
+# Pas d'Alertmanager ici : l'alerte s'affiche, elle n'est pas envoyée par e-mail.
+groups:
+  - name: dentalcare
+    rules:
+      - alert: ServiceArrete
+        # Prometheus lit chaque service toutes les 5 secondes : up vaut 0 si la lecture échoue
+        expr: up{job="dentalcare"} == 0
+        # Un simple redémarrage ne déclenche rien avant 30 secondes
+        for: 30s
+        labels: { gravite: critique }
+        annotations:
+          summary: "{{ $labels.service }} ne répond plus"
+          description: "Vérifier avec : docker compose ps {{ $labels.service }}, puis docker compose logs {{ $labels.service }}"
+
+      - alert: CircuitBreakerOuvert
+        expr: max by (service, name) (resilience4j_circuitbreaker_state{state=~"open|forced_open"}) == 1
+        labels: { gravite: attention }
+        annotations:
+          summary: "{{ $labels.service }} n'appelle plus {{ $labels.name }}"
+          description: "Trop d'échecs OpenFeign : le service utilise sa réponse de secours en attendant."
