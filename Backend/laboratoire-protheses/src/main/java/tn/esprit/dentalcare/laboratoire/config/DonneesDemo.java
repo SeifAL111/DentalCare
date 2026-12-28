@@ -6,6 +6,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 import tn.esprit.dentalcare.laboratoire.domain.CommandeProthese;
 import tn.esprit.dentalcare.laboratoire.domain.Laboratoire;
+import tn.esprit.dentalcare.laboratoire.dto.LaboratoireRequest;
 import tn.esprit.dentalcare.laboratoire.repository.LaboratoireRepository;
 import tn.esprit.dentalcare.laboratoire.service.CommandeProtheseService;
 
@@ -34,12 +35,8 @@ public class DonneesDemo implements CommandLineRunner {
             return;
         }
 
-        Laboratoire lab = service.creerLaboratoire(Laboratoire.builder()
-                .nom("Laboratoire Sfax Prothèse")
-                .adresse("Route de Tunis, Sfax")
-                .telephone("74222111")
-                .email("contact@sfax-prothese.tn")
-                .build());
+        Laboratoire lab = service.creerLaboratoire(new LaboratoireRequest(
+                "Laboratoire Sfax Prothèse", "Route de Tunis, Sfax", "74222111", "contact@sfax-prothese.tn"));
 
         service.creerCommande(CommandeProthese.builder()
                 .patientId("patient-ahmed")

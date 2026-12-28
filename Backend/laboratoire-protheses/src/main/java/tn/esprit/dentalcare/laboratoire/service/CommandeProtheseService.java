@@ -10,6 +10,9 @@ import tn.esprit.dentalcare.laboratoire.domain.CommandeProthese;
 import tn.esprit.dentalcare.laboratoire.domain.Laboratoire;
 import tn.esprit.dentalcare.laboratoire.domain.Retouche;
 import tn.esprit.dentalcare.laboratoire.domain.StatutProthese;
+import tn.esprit.dentalcare.laboratoire.dto.LaboratoireRequest;
+import tn.esprit.dentalcare.laboratoire.exception.ConflitException;
+import tn.esprit.dentalcare.laboratoire.exception.IntrouvableException;
 import tn.esprit.dentalcare.laboratoire.messaging.LaboEvent;
 import tn.esprit.dentalcare.laboratoire.messaging.PlanEvent;
 import tn.esprit.dentalcare.laboratoire.repository.CommandeProtheseRepository;
@@ -48,19 +51,44 @@ public class CommandeProtheseService {
             StatutProthese.RETOUCHE, Set.of(StatutProthese.EN_FABRICATION)
     );
 
-    // 1. Créer un laboratoire (utile pour les tests initiaux)
-    public Laboratoire creerLaboratoire(Laboratoire laboratoire) {
-        return laboratoireRepository.save(laboratoire);
+    // 1. Créer, modifier ou supprimer un laboratoire
+    @Transactional
+    public Laboratoire creerLaboratoire(LaboratoireRequest request) {
+        return laboratoireRepository.save(copier(request, new Laboratoire()));
+    }
+
+    @Transactional
+    public Laboratoire modifierLaboratoire(Long id, LaboratoireRequest request) {
+        return laboratoireRepository.save(copier(request, trouverLaboratoire(id)));
+    }
+
+    /** Un laboratoire qui a des commandes garde son historique : on le suspend, on ne le supprime pas. */
+    @Transactional
+    public void supprimerLaboratoire(Long id) {
+        Laboratoire laboratoire = trouverLaboratoire(id);
+        if (commandeRepository.existsByLaboratoireId(id)) {
+            throw new ConflitException("Le laboratoire " + laboratoire.getNom()
+                    + " a des commandes : il peut être suspendu, pas supprimé");
+        }
+        laboratoireRepository.delete(laboratoire);
+    }
+
+    private static Laboratoire copier(LaboratoireRequest request, Laboratoire laboratoire) {
+        laboratoire.setNom(request.nom().trim());
+        laboratoire.setAdresse(request.adresse());
+        laboratoire.setTelephone(request.telephone());
+        laboratoire.setEmail(request.email());
+        return laboratoire;
     }
 
     // 2. Créer une nouvelle commande de prothèse
     @Transactional
     public CommandeProthese creerCommande(CommandeProthese commande, Long laboratoireId) {
         Laboratoire lab = laboratoireRepository.findById(laboratoireId)
-                .orElseThrow(() -> new IllegalArgumentException("Laboratoire introuvable : " + laboratoireId));
+                .orElseThrow(() -> new IntrouvableException("Laboratoire introuvable : " + laboratoireId));
 
         if (!lab.accepteDesCommandes()) {
-            throw new IllegalStateException("Le laboratoire " + lab.getNom() + " est suspendu : il n'accepte pas de commande");
+            throw new ConflitException("Le laboratoire " + lab.getNom() + " est suspendu : il n'accepte pas de commande");
         }
 
         commande.setLaboratoire(lab);
@@ -73,7 +101,7 @@ public class CommandeProtheseService {
     // 3. Récupérer une commande par ID
     public CommandeProthese trouverParId(Long id) {
         return commandeRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Commande introuvable : " + id));
+                .orElseThrow(() -> new IntrouvableException("Commande introuvable : " + id));
     }
 
     // 4. Changer le statut avec garde de transition
@@ -84,7 +112,7 @@ public class CommandeProtheseService {
 
         Set<StatutProthese> autorises = TRANSITIONS_AUTORISEES.getOrDefault(statutActuel, Set.of());
         if (!autorises.contains(nouveauStatut)) {
-            throw new IllegalStateException(
+            throw new ConflitException(
                     "Transition interdite de " + statutActuel + " vers " + nouveauStatut
             );
         }
@@ -102,8 +130,10 @@ public class CommandeProtheseService {
     public Retouche ajouterRetouche(Long commandeId, String motif) {
         CommandeProthese commande = trouverParId(commandeId);
 
-        if (commande.getStatut() == StatutProthese.ANNULEE) {
-            throw new IllegalStateException("La commande " + commandeId + " est annulée");
+        // Même machine à états que changerStatut : on ne retouche pas une prothèse qui n'existe pas encore
+        if (!TRANSITIONS_AUTORISEES.getOrDefault(commande.getStatut(), Set.of()).contains(StatutProthese.RETOUCHE)) {
+            throw new ConflitException("Retouche impossible : la commande " + commandeId + " est " + commande.getStatut()
+                    + " (il faut CONTROLE, LIVREE ou POSEE)");
         }
 
         Retouche retouche = Retouche.builder()
@@ -118,13 +148,18 @@ public class CommandeProtheseService {
         return retoucheRepository.save(retouche);
     }
 
+    public List<Retouche> listerRetouches(Long commandeId) {
+        trouverParId(commandeId);
+        return retoucheRepository.findByCommandeProtheseId(commandeId);
+    }
+
     public List<Laboratoire> listerLaboratoires() {
-        return laboratoireRepository.findAll();
+        return laboratoireRepository.findAll(Sort.by("id"));
     }
 
     public Laboratoire trouverLaboratoire(Long id) {
         return laboratoireRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Laboratoire introuvable : " + id));
+                .orElseThrow(() -> new IntrouvableException("Laboratoire introuvable : " + id));
     }
 
     // 6. Lister les commandes d'un laboratoire spécifique
