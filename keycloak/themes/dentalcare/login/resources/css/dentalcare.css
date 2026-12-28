@@ -4,13 +4,13 @@
   font-weight: 200 800;
 }
 :root {
-  --film: #10202b;
-  --encre: #14232e;
-  --bleu: #2347c5;
+  --film: #12283e;
+  --encre: #162d53;
+  --bleu: #0074a8;
   --pf-v5-global--FontFamily--text: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
   --pf-v5-global--FontFamily--heading: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
   --pf-v5-global--primary-color--100: var(--bleu);
-  --pf-v5-global--primary-color--200: #1a369b;
+  --pf-v5-global--primary-color--200: #005b8b;
   --pf-v5-global--link--Color: var(--bleu);
   --pf-v5-global--Color--100: var(--encre);
 }

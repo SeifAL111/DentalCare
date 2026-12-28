@@ -97,7 +97,7 @@
         },
         {
           "name": "patient",
-          "description": "Lit seulement ses plans, rendez-vous et messages (nom d'utilisateur = patientId)"
+          "description": "Lit ses plans, rendez-vous et messages, et accepte son devis (nom d'utilisateur = patientId)"
         }
       ]
     }
@@ -215,6 +215,26 @@
         {
           "type": "password",
           "value": "paul123",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "dentalcare-gateway": [
+          "patient"
+        ]
+      }
+    },
+    {
+      "username": "patient-ahmed",
+      "enabled": true,
+      "email": "patient-ahmed@dentalcare.local",
+      "emailVerified": true,
+      "firstName": "Ahmed",
+      "lastName": "Patient",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "patient123",
           "temporary": false
         }
       ],
