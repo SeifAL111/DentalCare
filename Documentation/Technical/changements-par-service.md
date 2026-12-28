@@ -15,10 +15,11 @@ Une note courte par service, pour que chacun puisse expliquer le sien.
 ## plan-traitement (Ahmed) : demander la réservation, et l'annuler si elle échoue
 
 - **Pourquoi** : la Saga doit aussi revenir en arrière quand l'agenda refuse, pas seulement le laboratoire.
-- **Comment** : `PATCH /api/plans/{id}/accepter?reserver=true`. Sans le paramètre, rien ne change.
+- **Comment** : `PATCH /api/plans/{id}/accepter?reserver=true` (équipe seulement). Sans le paramètre, rien ne change. Après l'accord du patient, `PATCH /api/plans/{id}/reserver-seances` envoie le même événement avec `reserverSeances` : si l'agenda refuse, le plan reste accepté et garde le motif (`seancesApresAccord`).
+- **Qui accepte** : le patient avec son compte (403 si le plan est celui d'un autre), ou l'équipe pour un accord donné à la clinique. `Devis` garde `accepteLe`, `acceptePar` (nom lu dans le token) et `accord` (`PATIENT` ou `CLINIQUE`). La Saga efface les trois.
 - **Le refus** : queue `plan.agenda`, `EvenementsListener.onAgendaEvent`, puis `refuserParAgenda`. Le plan revient à `PROPOSE`, avec le motif (`motifRefusAgenda`, une colonne ajoutée). Le laboratoire annule sa commande grâce à `plan.acceptation.annulee`.
-- **Test à montrer** : `EvenementsRecusTest.refusDeLAgenda_lAcceptationEstAnnulee_etLeLaboratoireEstPrevenu`.
-- **Rôles** : dans `SecurityConfig`, réaliser ou débloquer une étape demande `dentiste`, `user` ou `admin`. Un patient lit seulement `GET /api/plans?patientId=lui`.
+- **Tests à montrer** : `EvenementsRecusTest.refusDeLAgenda_lAcceptationEstAnnulee_etLeLaboratoireEstPrevenu`, `AccepterPlanTest`.
+- **Rôles** : dans `SecurityConfig`, réaliser ou débloquer une étape demande `dentiste`, `user` ou `admin`. Un patient lit `GET /api/plans?patientId=lui` et accepte son plan ; il ne peut rien écrire d'autre.
 
 ## Les 5 rôles : ce qui est commun à tous les services
 

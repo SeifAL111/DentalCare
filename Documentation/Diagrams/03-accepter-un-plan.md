@@ -2,7 +2,7 @@
 
 ```mermaid
 sequenceDiagram
-    actor U as Praticien
+    actor U as Patient (ou équipe)
     participant G as API Gateway
     participant P as plan-traitement
     participant R as RabbitMQ
@@ -11,14 +11,15 @@ sequenceDiagram
 
     U->>G: PATCH /api/plans/12/accepter
     G->>P: PATCH /api/plans/12/accepter
-    P->>P: plan PROPOSE vers ACCEPTE, enregistré en base
+    P->>P: le plan est celui du patient connecté (sinon 403)
+    P->>P: plan PROPOSE vers ACCEPTE, avec la date et le nom du token
     P-)R: plan.accepte (après le commit)
     P-->>U: 202 Accepted, sans attendre les autres services
 
     par agenda-clinique
         R-)A: queue agenda.plans
         A->>A: enregistre les actes à planifier
-        opt accepter?reserver=true
+        opt équipe : accepter?reserver=true, ou reserver-seances plus tard
             A->>A: réserve toutes les séances (ordre, délais, fauteuil, durée)
         end
     and laboratoire-protheses
@@ -41,7 +42,7 @@ sequenceDiagram
             A-)R: agenda.reservation.refusee
             R-)P: queue plan.agenda
         end
-        P->>P: plan ACCEPTE vers PROPOSE, avec le motif du refus
+        P->>P: plan ACCEPTE vers PROPOSE, accord effacé, avec le motif du refus
         P-)R: plan.acceptation.annulee
         R-)A: annule les rendez-vous et les actes à planifier
         R-)L: annule les commandes du plan
@@ -50,6 +51,6 @@ sequenceDiagram
 
 - **RabbitMQ** pour l'acceptation : personne n'attend, et un service arrêté reçoit le message à son retour.
 - **OpenFeign** pour le rendez-vous : l'agenda a besoin de la durée tout de suite pour trouver un créneau.
-- L'annulation n'a lieu que si aucun soin n'a commencé. Si le plan est EN_COURS, on garde seulement le motif.
-- Code : `PlanTraitementService.accepter`, `refuserParLaboratoire` et `refuserParAgenda`, `PlanificationService.reserverSeances` (agenda), `PlanEventPublisher`, `PlanEventListener` (agenda et laboratoire),
+- L'annulation n'a lieu que si aucun soin n'a commencé. Si le plan est EN_COURS, ou si les séances ont été demandées après l'accord (`reserver-seances`), un refus de l'agenda garde le plan et montre seulement le motif.
+- Code : `PlanTraitementService.accepter`, `accepterParLePatient`, `reserverSeances`, `refuserParLaboratoire` et `refuserParAgenda`, `PlanificationService.reserverSeances` (agenda), `PlanEventPublisher`, `PlanEventListener` (agenda et laboratoire),
   `CommandeProtheseService.commanderPourPlan`, `CatalogueActesDistant`.

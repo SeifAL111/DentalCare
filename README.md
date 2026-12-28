@@ -44,7 +44,7 @@ The 7 services publish no port: they are only reachable through the gateway, wit
 `docker/postgres/init.sql` only runs on an empty volume. If your `postgres` volume is older, create the missing databases once:
 
 ```bash
-for db in dossier_medical plan_traitement agenda_clinique; do docker exec postgres createdb -U dentalcare "$db"; done
+for db in dossier_medical plan_traitement agenda_clinique; do docker compose exec postgres createdb -U dentalcare "$db"; done
 ```
 
 To run the services with Maven instead, start only the infrastructure in Docker:
@@ -105,24 +105,26 @@ RabbitMQ (asynchronous). One topic exchange per producer, one queue per consumer
 | 7 | `suivi.patient.sans.reponse` | `dentalcare.suivi.events` | Suivi (checked every hour) | Coordination (`coordination.suivi`): proposes "Relancer le patient" |
 | 8 | `suivi.cicatrisation.confirmee` | `dentalcare.suivi.events` | Suivi (follow-up closed) | Plan (`plan.suivi`): unlocks the next step on the same tooth |
 
-The front has two buttons. "Accepter le plan": a person books each session (page "Actes à planifier"). "Accepter et réserver les séances" (`PATCH /api/plans/{id}/accepter?reserver=true`): Agenda books all the sessions itself, in order, one per day, with the same dentist. After an act, the same tooth waits for the delay of the catalogue; a crown also waits 14 days for the laboratory.
+**Who accepts the quotation.** The patient, with their own account: "Plans & devis" → "Voir le plan" → "Accepter le devis". Without an account, a patient says yes at the clinic or by phone, and a member of the team records it: "Accord donné à la clinique". The quotation keeps the date, the account (read from the token, never from the request) and which of the two it was (`accepteLe`, `acceptePar`, `accord`). A patient gets 403 on the plan of another patient, and has no other write on plans.
+
+**Booking the sessions.** Once the plan is accepted, a person books each session ("Agenda clinique", panel "Actes à planifier"), or the team clicks "Réserver toutes les séances" (`PATCH /api/plans/{id}/reserver-seances`): Agenda books all the sessions itself, in order, one per day, with the same dentist. If it cannot, the plan stays accepted and shows the reason. `PATCH /api/plans/{id}/accepter?reserver=true` still does both at once, for the team, with the undo below. After an act, the same tooth waits for the delay of the catalogue; a crown also waits 14 days for the laboratory.
 
 Other messages: `plan.etape.realisee` (Agenda removes the act, Suivi opens the follow-up), `plan.abandonne` (Agenda removes the acts, Laboratoire cancels the orders not yet in production) and the three messages of the Saga below.
 
-**Messages to the patient** (Coordination, page "Messages aux patients"): a ready prosthesis writes one directly. For the rest, the proposition contains the exact text, and the patient's message is created only when a person approves it. By default nothing leaves the application and the page says "E-mail non envoyé". With `NOTIFICATIONS_EMAIL=true`, `MAIL_HOST` and `MAIL_PORT`, the adapter `NotificationEmail` also sends an e-mail to a demonstration address (`<patientId>@example.com`).
+**Messages to the patient** ("Centre de coordination", tab "Messages aux patients"): a ready prosthesis writes one directly. For the rest, the proposition contains the exact text, and the patient's message is created only when a person approves it. By default nothing leaves the application and the page says "E-mail non envoyé". With `NOTIFICATIONS_EMAIL=true`, `MAIL_HOST` and `MAIL_PORT`, the adapter `NotificationEmail` also sends an e-mail to a demonstration address (`<patientId>@example.com`).
 
-**Agent Secrétaire** (Coordination, page "Propositions", button "Message d’un patient"): the staff enters a message received from a patient, and a proposition arrives a few seconds later. Urgent words (pain, bleeding, fever) never go to the model. See [the diagram](Documentation/Diagrams/06-agent-secretaire.md).
+**Agent Secrétaire** ("Centre de coordination", agent "Secrétaire", button "Message d’un patient"): the staff enters a message received from a patient, and a proposition arrives a few seconds later. Urgent words (pain, bleeding, fever) never go to the model. See [the diagram](Documentation/Diagrams/06-agent-secretaire.md).
 
-**Agent Clinique** (Coordination, page "Plans de traitement", button "À partir d’une note"): the dentist types a note, the model lists the acts and the teeth, and Java refuses the answer if an act or a tooth was added or forgotten. The result is a proposition; a dentist approves it, and only then is the plan created, as a draft. There is no fixed rule behind it: without a safe answer, the plan is written by hand. See [the diagram and the measure](Documentation/Diagrams/07-agent-clinique.md).
+**Agent Clinique** ("Plans & devis", button "À partir d’une note"): the dentist types a note, the model lists the acts and the teeth, and Java refuses the answer if an act or a tooth was added or forgotten. The result is a proposition; a dentist approves it, and only then is the plan created, as a draft. There is no fixed rule behind it: without a safe answer, the plan is written by hand. See [the diagram and the measure](Documentation/Diagrams/07-agent-clinique.md).
 
 **Saga: undo when the laboratory or the agenda refuses**
 
 ```text
 Plan  --plan.accepte-->             Laboratoire (all laboratories are suspended)
 Plan  <--prothese.commande.refusee-- Laboratoire
-Plan: ACCEPTE -> PROPOSE, quotation no longer accepted, reason shown on the plan
+Plan: ACCEPTE -> PROPOSE, date and name of the acceptance erased, reason shown on the plan
 
-Plan  --plan.accepte-->             Agenda (sessions requested, but one has no free slot: none is kept)
+Plan  --plan.accepte-->             Agenda (accepter?reserver=true, but one session has no free slot: none is kept)
 Plan  <--agenda.reservation.refusee-- Agenda
 Plan: ACCEPTE -> PROPOSE, same undo
 
@@ -154,7 +156,7 @@ Keycloak (security, realm `dentalcare`, see [keycloak/README.md](keycloak/README
   | `dentiste` | `dentiste` / `dentiste123` | Everything, except delete |
   | `assistant` | `assistant` / `assistant123` | Like the dentist, but no care: no act, prescription, tooth correction, step done or unlocked, follow-up closed |
   | `prothesiste` | `prothesiste` / `prothesiste123` | Only `/api/laboratoires` and `/api/protheses` |
-  | `patient` | `patient-paul-henry` / `paul123` | Only reads his plans, appointments and messages: `?patientId=` must be his user name |
+  | `patient` | `patient-paul-henry` / `paul123`, `patient-ahmed` / `patient123` | Reads their own plans, appointments and messages (`?patientId=` must be their user name) and accepts their own quotation. Nothing else |
 
   The first role `user` (`amine` / `amine123`) stays, with the same rights as before: everything except delete.
 - OpenFeign calls carry a token (`JetonFeignInterceptor`): the token of the connected user, or the token of the service account `dentalcare-services` (Client Credentials, no role) when the call starts from a RabbitMQ message or a scheduled task.
@@ -249,7 +251,7 @@ npm start
 ```
 
 You are sent to the Keycloak login page first. The app then calls only the gateway, with your token.
-Screens: home (what needs attention, patients in treatment, next appointments), treatment plans, act catalog, and one page per list of the other services (left menu, under "Services").
+Screens (left menu): dashboard, patient files, treatment plans, agenda, odontogram and acts, laboratory, post-operative follow-up, coordination centre with the three agents, notifications and settings. The menu depends on the role in the Keycloak token.
 
 The dental arch (`features/odontogram/arcade-dentaire.ts`) is an SVG of the 32 teeth with their FDI numbers. It reads `GET /api/odontogrammes/{patientId}` and adds the steps of the plans. It is used on the home page, on a plan, in "Nouveau plan" and in "Enregistrer un acte". Click a tooth, or use Tab, the arrow keys and Enter. The font and the drawings are in the project, so the page works without Internet.
 
@@ -346,7 +348,8 @@ Conception : `Documentation/DentalCare_Dossier_Technique_Conception.pdf`. Les 7 
 | 5 rôles : PATIENT, DENTISTE, ASSISTANT, PROTHESISTE, ADMIN | Oui, en minuscules, avec en plus le premier rôle `user` | `user` garde les droits du début, pour ne pas changer la démonstration |
 | Règles liées à un rôle (ordonnance et clôture d'un suivi par le dentiste, un prothésiste limité à son laboratoire) | Oui pour le dentiste. Le prothésiste voit les commandes de tous les laboratoires | Le compte Keycloak n'est pas lié à un laboratoire |
 | H2 pour Dossier Médical, Plan et Agenda | PostgreSQL dans Docker, H2 pour les tests et le lancement avec Maven | H2 en mémoire perd les données au redémarrage |
-| Saga : l'agenda planifie les séances tout seul | Oui, avec le bouton « Accepter et réserver les séances ». Avec « Accepter le plan », une personne choisit les créneaux | Le patient doit être d'accord avec les heures : la clinique choisit le bouton |
+| Saga : l'agenda planifie les séances tout seul | Oui, après l'accord du patient, avec le bouton « Réserver toutes les séances ». Sinon, une personne choisit les créneaux | Le patient doit être d'accord avec les heures : la clinique choisit |
+| Le patient reçoit le devis et l'accepte | Oui, avec son compte. L'équipe peut aussi enregistrer un accord donné à la clinique, avec le nom de la personne | Un patient sans compte doit pouvoir accepter |
 | Le patient est prévenu par e-mail et SMS | Le message est écrit et gardé dans l'application (page « Messages aux patients »). L'envoi par e-mail est codé et testé, mais désactivé. Pas de SMS | Il faut un serveur de messagerie, et le dossier médical n'a pas d'adresse e-mail |
 | Prestataire de paiement externe | Absent. Le devis, l'échéancier et les factures existent | Service externe payant, hors du sujet du module |
 | Agenda : un praticien compétent pour l'acte | La compétence est écrite dans le catalogue, mais aucun service ne la vérifie | L'agenda ne connaît pas les compétences des praticiens. La personne qui réserve choisit |
@@ -360,7 +363,7 @@ Conception : `Documentation/DentalCare_Dossier_Technique_Conception.pdf`. Les 7 
 | Prothèse prête : rendez-vous de pose, ou proposition de l'agent | L'acte est marqué « prothèse prête » dans l'agenda, et la coordination écrit un message | L'agent traite seulement le retard |
 | Compte de service limité à la lecture | Il n'a aucun rôle et notre code lit seulement avec lui, mais Keycloak ne bloque pas une écriture | Il faudrait un rôle de plus sur chaque POST et PATCH |
 | `POST /api/assistant/messages` | `POST /api/assistant/messages` pour le message d'un patient, `/conversations/{id}/messages` pour une conversation, `/plans` pour la note du dentiste | Trois usages différents |
-| Un espace pour chaque rôle, dont le patient | Le menu suit le rôle. Le patient voit ses rendez-vous et ses messages ; ses plans se lisent par l'API | La liste d'attente, les offres et la réponse à un suivi restent faites par la clinique ou dans Swagger |
+| Un espace pour chaque rôle, dont le patient | Le menu suit le rôle. Le patient voit ses plans, ses rendez-vous et ses messages, et accepte son devis | La liste d'attente, les offres et la réponse à un suivi restent faites par la clinique ou dans Swagger |
 | Bonus : dictée vocale, traçage distribué des requêtes | Non faits | Bonus |
 
 Ajouts qui n'étaient pas prévus : un config-server, un circuit breaker sur tous les appels OpenFeign, l'appel OpenFeign de la Coordination vers l'Agenda pour déplacer un rendez-vous, des événements d'annulation (`plan.abandonne`, `plan.acceptation.annulee`, `prothese.commande.refusee`) et une queue pour les messages en erreur.

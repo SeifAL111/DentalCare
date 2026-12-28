@@ -15,7 +15,7 @@ curl -s http://localhost:8080/api/fauteuils | python3 -m json.tool
 Swagger for all services: `http://localhost:8080/swagger-ui.html`. With Docker, the services publish no port of their own.
 
 Do not run the approval command until you are in front of the teacher.
-Proposition **4** is the one still waiting (`EN_ATTENTE`). On a new Docker database it is proposition **1**: check the number on the "Propositions" page, and use it below.
+Proposition **4** is the one still waiting (`EN_ATTENTE`). On a new Docker database it is proposition **1**: check the number with `GET /api/propositions`, and use it below.
 
 ## 1. Demo, in this order
 
@@ -78,21 +78,28 @@ The gateway needs a moment to see the services in Eureka.
 
 ## 1b. The events, on the web page
 
-Open `http://localhost:4200` and sign in. No command is needed. All the pages are in the left menu under "Services", except the plans ("Plans de traitement"). On a small window, click "Menu" first. An event takes about one second: click "Actualiser" if the page was already open.
+Open `http://localhost:4200` and sign in. No command is needed. Everything is in the left menu. On a small window, open it with the button at the top left. An event takes about one second: open the page again if it was already open. "Déconnexion" is at the top right. Sign in as `dentiste` for these points: this role has every button used below, except "Accepter le devis" in point 2, which is for the patient (`patient-ahmed`). A private window keeps both accounts open.
 
-Before the demo, "Plans de traitement" → "Nouveau plan": patient `patient-ahmed`, step 1 "Dévitalisation", step 2 "Pose de couronne", the same tooth for both. Take a tooth that has no act yet in "Actes réalisés" (for example 26). Use `patient-ahmed`: this patient signed the consent for the root canal. For another patient, the act can be refused with "Consentement signé obligatoire", which is also a rule worth showing.
+Before the demo, "Plans & devis" → "Nouveau plan": patient `patient-ahmed`, step 1 "Dévitalisation", step 2 "Pose de couronne", the same tooth for both. Take a tooth that has no act yet in "Odontogramme & actes" (for example 26 on a new database). Use `patient-ahmed`: this patient signed the consent for the root canal. For another patient, the act can be refused with "Consentement signé obligatoire", which is also a rule worth showing.
 
-1. **Undo (Saga).** "Laboratoires" → "Suspendre". On the plan: "Proposer au patient", then "Accepter le plan". After one second the plan is back to "Proposé", with the message "Refus du laboratoire". Then "Laboratoires" → "Reprendre", and "Accepter le plan" again.
-2. **`plan.accepte`.** "Commandes de prothèses": the crown is ordered. "Actes à planifier": the two acts are listed.
-3. **`acte.realise`.** "Actes réalisés" → "Enregistrer un acte": patient Ahmed, then choose the step of the plan (it fills the act and the tooth) → "Enregistrer". Plan page: step 1 is "Réalisée" and invoiced, one follow-up is open, step 2 is locked ("Cicatrisation").
-4. **`prothese.prete`.** "Commandes de prothèses": "Accepter", "Lancer la fabrication", "Contrôler", "Déclarer prête". "Actes à planifier" shows "Prothèse prête" (if the crown has no appointment yet).
-5. **`suivi.patient.sans.reponse`.** "Suivis post-opératoires", first line → "Vérifier les réponses": simulated date three days after the opening → "Vérifier". The status is "Sans réponse". "Propositions": "Relancer le patient".
-6. **`suivi.complication.suspectee`.** Same line → "Enregistrer une réponse": day J+3, value 9 → "Enregistrer". The page shows "Alerte levée". "Rendez-vous": a new line with the badge "Urgent". "Journal d'audit": "Complication suspectée".
-7. **`suivi.cicatrisation.confirmee`.** Same line → "Clôturer". Plan page: step 2 is no longer locked. (Without closing the follow-up: "Débloquer" on the plan page.)
-8. **`prothese.en.retard`.** "Actes à planifier" → "Prendre rendez-vous" for the crown, in the next days. Then "Commandes de prothèses" → "Nouvelle commande": patient Ahmed, the crown step of the plan, a promised date in the past → "Commander". In less than 30 seconds, "Propositions" shows "Reporter la pose", with "Choisi par": "IA" (the agent, up to 30 seconds more) or "Règle fixe" (Ollama stopped: `docker compose stop ollama`). "Approuver": the appointment is really moved ("Rendez-vous"). Without an appointment for the crown, the proposition is "Relancer le laboratoire".
-9. **`creneau.libere`.** Sent by the move of point 8, or directly: "Rendez-vous" → "Annuler le rendez-vous". "Journal d'audit": "Créneau libéré". If a patient of the waiting list can take the slot, "Propositions" also shows "Prévenir le patient". (Only adding a patient to the waiting list has no button: `POST /api/liste-attente` in Swagger.)
+Or let the agent write the plan, with the three steps of the design document: "Plans & devis" → "À partir d’une note", patient Ahmed, "Dévitalisation, empreinte et couronne sur la 36." Then "Centre de coordination", agent "Clinique" → "Approuver": the plan is a draft. In this case step 2 is the "Empreinte" (this is the step locked in points 3 and 7), and the crown is step 3.
 
-To show that messages wait: `docker stop coordination-intelligente`, do point 6, show the queue `coordination.suivi` in RabbitMQ (`http://localhost:15672`), then `docker start coordination-intelligente`.
+1. **Undo (Saga).** "Laboratoire & prothèses", panel "Laboratoires partenaires" → "Suspendre". On the plan: "Proposer au patient" (the page says "En attente de la réponse du patient"), then "Accord donné à la clinique" → "Enregistrer l'accord". After about one second the plan is back to "Proposé", with the message "Refus du laboratoire". Then "Reprendre" on the same panel.
+2. **The patient accepts: `plan.accepte`.** As `patient-ahmed`: "Plans & devis" → "Voir le plan" → "Accepter le devis" → "Oui, j’accepte". As `dentiste`: the plan shows "Accepté par le patient le …". "Laboratoire & prothèses": the crown is ordered. "Agenda clinique", panel "Actes à planifier": the acts are listed. On the plan, "Réserver toutes les séances" books them all at once; for points 4 and 8, do not click it, the crown must not have an appointment yet.
+3. **`acte.realise`.** "Odontogramme & actes": patient Ahmed, then choose the "Étape du plan" (it fills the act and the tooth) → "Enregistrer l’acte". Plan page: step 1 is "Réalisée" and invoiced, one follow-up is open, step 2 is locked ("Cicatrisation").
+4. **`prothese.prete`.** "Laboratoire & prothèses": on the card of the crown, click "Passer à « … »" until it is "Prête". "Agenda clinique", panel "Actes à planifier" shows "Prothèse prête" (if the crown has no appointment yet).
+5. **`suivi.patient.sans.reponse`.** "Suivi post-opératoire", card of the patient → "Examiner" → "Vérifier les réponses": simulated date three days after the opening → "Vérifier". The status is "Sans réponse". "Centre de coordination", agent "Clinique": "Relancer le patient".
+6. **`suivi.complication.suspectee`.** Same card → "Examiner" → "Ajouter une réponse": day 3, value 9 → "Envoyer". The follow-up goes to "En alerte". "Agenda clinique": a new urgent appointment. "Centre de coordination" → "Journal des décisions": "Complication suspectée".
+7. **`suivi.cicatrisation.confirmee`.** Same card → "Examiner" → "Clôturer". Plan page: step 2 is no longer locked. (Without closing the follow-up: "Débloquer" on the plan page.)
+8. **`prothese.en.retard`.** "Agenda clinique", panel "Actes à planifier" → "Prendre rendez-vous" for the crown, in the next days. Then "Laboratoire & prothèses" → "Nouvelle commande": patient Ahmed, the crown step of the plan, a promised date in the past → "Commander". In less than 30 seconds, "Centre de coordination", agent "Laboratoire", shows "Reporter la pose", with the badge "Choisi par l’IA" (the agent, up to 30 seconds more) or "Règle fixe" (Ollama stopped: `docker compose stop ollama`). "Approuver": the appointment is really moved ("Agenda clinique"). Without an appointment for the crown, the proposition is "Relancer le laboratoire".
+9. **`creneau.libere`.** Sent by the move of point 8, or directly: "Agenda clinique", click the appointment → "Annuler le rendez-vous". "Journal des décisions": "Créneau libéré". If a patient of the waiting list can take the slot, "Centre de coordination" also shows "Prévenir le patient". (To add a patient to the waiting list: "Agenda clinique" → "Nouveau rendez-vous", on a day without a free slot → "Inscrire en liste d’attente"; or `POST /api/liste-attente` in Swagger.)
+
+The two other agents, on the same page:
+
+- **Secrétaire.** "Message d’un patient": a patient who has an appointment, and "Je ne suis pas libre demain matin, je peux venir plutôt l’après-midi ?". The agent proposes "Déplacer le rendez-vous"; "Approuver" moves it and writes to the patient. A message with an urgent word ("très mal", "gonflée") gives "Rappeler le patient en priorité" by a fixed rule, without the AI.
+- **Clinique.** "Plan à partir d’une note" (`dentiste` or `ahmed` only): "Détartrage, puis dévitalisation et couronne sur la 16." The agent reads the acts and the teeth; "Approuver" creates the plan as a draft. The role `assistant` cannot approve a plan (403).
+
+To show that messages wait: `docker compose stop coordination-intelligente`, do point 6, show the queue `coordination.suivi` in RabbitMQ (`http://localhost:15672`), then `docker compose start coordination-intelligente`.
 
 To show that a bad message does not block the others: in RabbitMQ, "Queues" → `coordination.agenda` → "Publish message", property `content_type` = `application/json`, payload `{ bad message`. It is tried 4 times in about 8 seconds, then it waits in the queue `dentalcare.erreurs`. To remove it: `dentalcare.erreurs` → "Get messages" with "Automatic ack".
 
@@ -178,6 +185,7 @@ Base URL: `http://localhost:8080`. Replace `{id}` with a real id from a GET.
 | GET, PUT, DELETE | `/api/plans/{id}/etapes/{etapeId}` |
 | PATCH | `/api/plans/{id}/proposer` |
 | PATCH | `/api/plans/{id}/accepter` |
+| PATCH | `/api/plans/{id}/reserver-seances` |
 | PATCH | `/api/plans/{id}/demarrer` |
 | PATCH | `/api/plans/{id}/abandonner` |
 | POST | `/api/plans/{id}/etapes/{etapeId}/realiser` |
