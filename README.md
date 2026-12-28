@@ -324,6 +324,10 @@ One click in the application can cross several services. Zipkin shows the whole 
 
 To see one: open Zipkin, "+" → `serviceName` → `plan-traitement`, "Run query", then "Show" on a line.
 
+## Online demonstration: Odontogramme on KillerCoda
+
+`Backend/cloud/docker-compose.yml` runs one service, Odontogramme, with its MySQL database on a small Linux machine in the browser. The steps, in French, are in `Backend/cloud/README.md`. It runs alone, without Keycloak: demonstration data only.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on each push and pull request: the tests of the 8 back-end services, Eureka and the config-server (one job for each), then the tests and the build of the front-end. The tests use H2, so no database, RabbitMQ or Keycloak is needed.

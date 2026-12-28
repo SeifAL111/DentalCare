@@ -1,0 +1,54 @@
+# Odontogramme et sa base MySQL, seuls, sur une petite machine Linux (KillerCoda). Guide : README.md de ce dossier.
+# Lancer depuis la racine du dépôt :  docker compose -f Backend/cloud/docker-compose.yml up -d --build --wait
+name: dentalcare-cloud
+
+services:
+  mysql:
+    image: mysql:8.4
+    # Réglages pour une petite machine : environ 200 Mo de mémoire au lieu de 450
+    command: ["--performance-schema=OFF", "--innodb-buffer-pool-size=64M"]
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: odontogramme_actes
+      MYSQL_USER: dentalcare
+      MYSQL_PASSWORD: dentalcare
+    # Aucun port publié : seul l'odontogramme peut joindre la base
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      # Par le réseau, et pas par le fichier local : MySQL redémarre une fois pendant sa première installation
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-udentalcare", "-pdentalcare", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    mem_limit: 512m
+    restart: unless-stopped
+
+  odontogramme-actes:
+    build: ../odontogramme-actes
+    ports: ["8084:8084"]
+    environment:
+      ODONTOGRAMME_DB_URL: jdbc:mysql://mysql:3306/odontogramme_actes
+      ODONTOGRAMME_DB_USER: dentalcare
+      ODONTOGRAMME_DB_PASSWORD: dentalcare
+      # Le service est seul : pas de Keycloak, pas d'Eureka, et pas d'appel au Dossier ni au Suivi
+      SECURITY_ENABLED: "false"
+      EUREKA_CLIENT_ENABLED: "false"
+      DENTALCARE_FEIGN_ENABLED: "false"
+      # L'adresse publique est en https derrière un proxy : Swagger doit appeler cette adresse
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      TZ: Africa/Tunis
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8084/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    mem_limit: 640m
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
